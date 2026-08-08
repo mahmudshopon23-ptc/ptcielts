@@ -616,10 +616,29 @@ app.get("/api/listening-html", async (req, res) => {
     const scriptToInject = `
 <style>
   #play-overlay, [id*="play-overlay"] {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
+    position: fixed !important;
+    top: 15px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 2147483647 !important;
+    background: #002147 !important;
+    color: #ffffff !important;
+    padding: 10px 22px !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 8px 24px rgba(0, 33, 71, 0.4) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    cursor: pointer !important;
+    border: 2px solid #3b82f6 !important;
+    transition: all 0.2s ease !important;
+  }
+  #play-overlay:hover, [id*="play-overlay"]:hover {
+    background: #1d4ed8 !important;
+    transform: translateX(-50%) scale(1.03) !important;
   }
   .custom-highlight-yellow {
     background-color: #fef08a !important;
@@ -744,27 +763,54 @@ app.get("/api/listening-html", async (req, res) => {
 
 <script>
 (function() {
-  // Override and disable any overlay button generator
-  window.showPlayButton = function() {};
-  window.showPlayOverlay = function() {};
-
-  function removePlayOverlays() {
-    const overlays = document.querySelectorAll('#play-overlay, [id*="play-overlay"]');
-    overlays.forEach(function(el) { el.remove(); });
+  function ensurePlayButton() {
+    let playBtn = document.getElementById('play-pause-btn');
+    if (playBtn) {
+      playBtn.style.setProperty('display', 'inline-flex', 'important');
+      playBtn.style.setProperty('visibility', 'visible', 'important');
+      playBtn.style.setProperty('opacity', '1', 'important');
+      playBtn.style.setProperty('cursor', 'pointer', 'important');
+    }
   }
 
+  function showStartAudioBanner() {
+    let overlay = document.getElementById('play-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'play-overlay';
+      overlay.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> <span>Click to Start Listening Audio</span>';
+      document.body.appendChild(overlay);
+    }
+    overlay.style.setProperty('display', 'flex', 'important');
+    overlay.onclick = function() {
+      const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
+      if (audioPlayer) {
+        audioPlayer.play().then(function() {
+          if (overlay) overlay.remove();
+        }).catch(function(e) { console.warn("Audio play failed on overlay click:", e); });
+      }
+    };
+  }
+
+  window.showPlayButton = showStartAudioBanner;
+  window.showPlayOverlay = showStartAudioBanner;
+
   function tryAutoPlayAudio() {
-    removePlayOverlays();
+    ensurePlayButton();
     const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
     if (audioPlayer && audioPlayer.src) {
       const p = audioPlayer.play();
       if (p !== undefined) {
         p.then(function() {
-          removePlayOverlays();
-        }).catch(function() {
-          // Automatic playback will resume on user gesture
+          const overlay = document.getElementById('play-overlay');
+          if (overlay) overlay.remove();
+        }).catch(function(err) {
+          console.log("Autoplay blocked, showing play banner:", err);
+          showStartAudioBanner();
         });
       }
+    } else {
+      showStartAudioBanner();
     }
   }
 
@@ -777,18 +823,40 @@ app.get("/api/listening-html", async (req, res) => {
   }
   window.addEventListener('load', tryAutoPlayAudio);
 
-  // Seamless auto-start audio on first user gesture anywhere
-  const gestureEvents = ['pointerdown', 'click', 'keydown', 'touchstart', 'mousemove'];
+  // Unblock audio on user gesture anywhere inside the frame
+  const gestureEvents = ['pointerdown', 'click', 'keydown', 'touchstart'];
   function onGesture() {
-    tryAutoPlayAudio();
+    const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
+    if (audioPlayer && audioPlayer.paused && audioPlayer.src) {
+      audioPlayer.play().then(function() {
+        const overlay = document.getElementById('play-overlay');
+        if (overlay) overlay.remove();
+      }).catch(function() {});
+    }
   }
   gestureEvents.forEach(function(evt) {
     document.addEventListener(evt, onGesture, { passive: true });
-    window.addEventListener(evt, onGesture, { passive: true });
   });
 
-  // Keep play overlays permanently removed
-  setInterval(removePlayOverlays, 200);
+  // Ensure header playPauseBtn toggles play/pause
+  document.addEventListener('DOMContentLoaded', function() {
+    ensurePlayButton();
+    const playBtn = document.getElementById('play-pause-btn');
+    const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
+    if (playBtn && audioPlayer) {
+      playBtn.onclick = function(e) {
+        e.stopPropagation();
+        if (audioPlayer.paused) {
+          audioPlayer.play().then(function() {
+            const overlay = document.getElementById('play-overlay');
+            if (overlay) overlay.remove();
+          }).catch(showStartAudioBanner);
+        } else {
+          audioPlayer.pause();
+        }
+      };
+    }
+  });
 
   const urlParams = new URLSearchParams(window.location.search);
   const testUrl = urlParams.get('url') || '';
