@@ -4292,7 +4292,7 @@ app.post("/api/payments/manual-submit", async (req, res) => {
   store.manual_payments.push(newPayment);
   saveLocalStore(store);
 
-  // Attempt to save to Supabase "payments" table as "pending"
+  // Attempt to save to Supabase "payments" table as "pending" (if table exists)
   try {
     const supabase = getSupabase();
     if (supabase) {
@@ -4306,11 +4306,15 @@ app.post("/api/payments/manual-submit", async (req, res) => {
           status: "pending"
         });
       if (sbError) {
-        console.warn("Supabase payments table log bypassed or errored:", sbError.message);
+        if (sbError.message && (sbError.message.includes("Could not find the table") || sbError.message.includes("schema cache"))) {
+          console.log("Note: Supabase 'payments' table not in remote schema. Payment saved in primary local store.");
+        } else {
+          console.log("Supabase payments table log notice:", sbError.message);
+        }
       }
     }
   } catch (err: any) {
-    console.warn("Failed to insert pending payment into Supabase:", err.message || err);
+    console.log("Note: Optional Supabase payments sync skipped:", err.message || err);
   }
 
   // Send email notification to Admin (ieltsptcofficial@gmail.com)
@@ -4507,23 +4511,27 @@ app.post("/api/payments/manual-approve", async (req, res) => {
         console.warn("Supabase profile update failed during approval:", profileError.message);
       }
 
-      // Update subscriptions table
-      await supabase.from("subscriptions").insert({
-        user_id: userId,
-        plan: payment.planId === "monthly" ? "Monthly" : "Premium",
-        status: "active",
-        start_date: startDate,
-        end_date: endDate
-      });
+      // Update subscriptions table (if present in schema)
+      try {
+        await supabase.from("subscriptions").insert({
+          user_id: userId,
+          plan: payment.planId === "monthly" ? "Monthly" : "Premium",
+          status: "active",
+          start_date: startDate,
+          end_date: endDate
+        });
+      } catch (e) {}
 
-      // Update payment status in payments table
-      await supabase
-        .from("payments")
-        .update({ status: "completed" })
-        .eq("transaction_id", payment.transactionId);
+      // Update payment status in payments table (if present in schema)
+      try {
+        await supabase
+          .from("payments")
+          .update({ status: "completed" })
+          .eq("transaction_id", payment.transactionId);
+      } catch (e) {}
     }
   } catch (err: any) {
-    console.warn("Supabase manual approval sync error:", err.message || err);
+    console.log("Note: Supabase manual approval sync notice:", err.message || err);
   }
 
   // Send purchase receipt/unlocked email to student
@@ -4633,7 +4641,7 @@ app.post("/api/payments/manual-reject", async (req, res) => {
         .eq("transaction_id", payment.transactionId);
     }
   } catch (err: any) {
-    console.warn("Supabase manual rejection sync error:", err.message || err);
+    console.log("Note: Supabase manual rejection sync notice:", err.message || err);
   }
 
   res.json({ success: true, message: "Payment request successfully rejected." });

@@ -104,7 +104,7 @@ export const subscriptionService = {
       });
 
     if (error) {
-      console.warn("Note: Payment record creation bypassed on Supabase:", error.message);
+      console.log("Note: Supabase payment table log notice:", error.message);
       return false;
     }
     return true;
