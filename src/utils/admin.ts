@@ -16,7 +16,6 @@ export function checkIsAdmin(email?: string | null, directFlag?: boolean): boole
   if (!email) return false;
 
   const cleanEmail = email.trim().toLowerCase();
-  if (cleanEmail.includes("admin")) return true;
 
   const envAdmins = (((import.meta as any).env?.VITE_ADMIN_EMAILS as string) || "")
     .split(",")

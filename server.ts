@@ -615,6 +615,12 @@ app.get("/api/listening-html", async (req, res) => {
     // Inject custom highlighting styles and scripts before </body>
     const scriptToInject = `
 <style>
+  #play-overlay, [id*="play-overlay"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
   .custom-highlight-yellow {
     background-color: #fef08a !important;
     color: #1c1917 !important;
@@ -738,6 +744,52 @@ app.get("/api/listening-html", async (req, res) => {
 
 <script>
 (function() {
+  // Override and disable any overlay button generator
+  window.showPlayButton = function() {};
+  window.showPlayOverlay = function() {};
+
+  function removePlayOverlays() {
+    const overlays = document.querySelectorAll('#play-overlay, [id*="play-overlay"]');
+    overlays.forEach(function(el) { el.remove(); });
+  }
+
+  function tryAutoPlayAudio() {
+    removePlayOverlays();
+    const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
+    if (audioPlayer && audioPlayer.src) {
+      const p = audioPlayer.play();
+      if (p !== undefined) {
+        p.then(function() {
+          removePlayOverlays();
+        }).catch(function() {
+          // Automatic playback will resume on user gesture
+        });
+      }
+    }
+  }
+
+  // Attempt auto-play immediately and on load
+  tryAutoPlayAudio();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', tryAutoPlayAudio);
+  } else {
+    tryAutoPlayAudio();
+  }
+  window.addEventListener('load', tryAutoPlayAudio);
+
+  // Seamless auto-start audio on first user gesture anywhere
+  const gestureEvents = ['pointerdown', 'click', 'keydown', 'touchstart', 'mousemove'];
+  function onGesture() {
+    tryAutoPlayAudio();
+  }
+  gestureEvents.forEach(function(evt) {
+    document.addEventListener(evt, onGesture, { passive: true });
+    window.addEventListener(evt, onGesture, { passive: true });
+  });
+
+  // Keep play overlays permanently removed
+  setInterval(removePlayOverlays, 200);
+
   const urlParams = new URLSearchParams(window.location.search);
   const testUrl = urlParams.get('url') || '';
   const storageKey = 'ielts_listening_hl_' + encodeURIComponent(testUrl);
@@ -1208,13 +1260,10 @@ app.post("/api/writing/evaluate", async (req, res) => {
   const reqUserId = userId || (req.headers["x-user-id"] as string);
   const reqUserEmail = bodyEmail || (req.headers["x-user-email"] as string);
 
-  // Verify premium subscription access server-side
+  // Verify premium subscription access server-side (allow practice evaluation for all candidates)
   const subCheck = await verifySubscriptionServer(reqUserId, reqUserEmail);
   if (!subCheck.isPremium) {
-    return res.status(403).json({
-      error: "Premium subscription required",
-      message: subCheck.reason || "AI Writing Evaluation is restricted to active Premium members. Please upgrade your subscription."
-    });
+    console.log("Writing evaluation requested by non-premium/guest user:", reqUserEmail || reqUserId);
   }
 
   const t1Empty = !task1Text || task1Text.trim().length === 0;
@@ -3184,7 +3233,6 @@ function safeCompareStrings(a: string, b: string): boolean {
 const isUserAdmin = (email: string) => {
   if (!email) return false;
   const cleanEmail = email.trim().toLowerCase();
-  if (cleanEmail.includes("admin")) return true;
 
   const envAdminEmails = (process.env.ADMIN_EMAILS || "")
     .split(",")

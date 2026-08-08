@@ -612,8 +612,29 @@ export default function Dashboard({
     if (!user || user.isAnonymous) {
       return false;
     }
-    // After logging in, tests are unlocked!
-    return true;
+
+    // Admin accounts or active Premium subscribers have full access to all tests
+    if (isAdmin || isPremium) {
+      return true;
+    }
+
+    // Standard registered candidate (Free Tier)
+    // 1. Test 1 (Mock Test 1) is always unlocked as the free test
+    if (folderId === 1) {
+      return true;
+    }
+
+    // 2. Check if user has unlocked a specific test ID as their 1 Free Test claim
+    const savedUnlockedId = user.unlocked_test_id || 
+      Number(localStorage.getItem(`ielts_unlocked_test_choice_${user.uid}`)) ||
+      (localStorage.getItem("ielts_guest_free_mock_used") === "true" ? Number(localStorage.getItem("ielts_guest_unlocked_id")) : null);
+
+    if (savedUnlockedId && savedUnlockedId === folderId) {
+      return true;
+    }
+
+    // All remaining tests are locked for standard free users
+    return false;
   };
 
   const onSelectModule = (module: "reading" | "writing" | "listening" | "speaking" | "submission-desk" | "full-mock" | "full-mock-results" | "full-mock-report", testId: number) => {
@@ -622,6 +643,22 @@ export default function Dashboard({
       setShowAuthModal(true);
       return;
     }
+
+    if (!isFolderUnlocked(testId)) {
+      const hasUsedClaim = Boolean(
+        user.unlocked_test_id || 
+        localStorage.getItem(`ielts_unlocked_test_choice_${user.uid}`)
+      );
+
+      if (!hasUsedClaim) {
+        setShowFreeUnlockConfirmId(testId);
+      } else {
+        setActiveNav("subscription");
+        setUnlockSuccessMessage(`Mock Test ${testId} is a Premium test. Please upgrade to PTC IELTS Premium to unlock all 10 mock practice tests!`);
+      }
+      return;
+    }
+
     handleStartModuleWith24hCheck(module, testId);
   };
 
@@ -632,6 +669,16 @@ export default function Dashboard({
         <span className="text-[9px] font-mono font-extrabold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 rounded border border-amber-300/60 dark:border-amber-800 flex items-center gap-1">
           <Lock className="h-3 w-3 text-amber-500" />
           <span>LOCKED</span>
+        </span>
+      );
+    }
+
+    const unlocked = isFolderUnlocked(testId);
+    if (!unlocked) {
+      return (
+        <span className="text-[9px] font-mono font-extrabold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 rounded border border-amber-300/60 dark:border-amber-800 flex items-center gap-1">
+          <Lock className="h-3 w-3 text-amber-500" />
+          <span>PREMIUM</span>
         </span>
       );
     }
@@ -656,7 +703,7 @@ export default function Dashboard({
 
   const renderCardMainIcon = (moduleType: "full" | "listening" | "reading" | "writing" | "speaking", testId: number) => {
     const isLoggedIn = Boolean(user && !user.isAnonymous);
-    if (!isLoggedIn) {
+    if (!isLoggedIn || !isFolderUnlocked(testId)) {
       return <Lock className="h-5 w-5 text-amber-500 stroke-[2]" />;
     }
 
@@ -678,6 +725,19 @@ export default function Dashboard({
         >
           <Lock className="h-3.5 w-3.5 text-stone-950" />
           <span>LOCKED - LOGIN TO UNLOCK</span>
+        </button>
+      );
+    }
+
+    const unlocked = isFolderUnlocked(testId);
+    if (!unlocked) {
+      return (
+        <button
+          onClick={onClick}
+          className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold transition shadow-2xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
+        >
+          <Lock className="h-3.5 w-3.5 text-stone-950" />
+          <span>PREMIUM LOCK</span>
         </button>
       );
     }

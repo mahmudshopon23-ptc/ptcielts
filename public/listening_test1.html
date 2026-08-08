@@ -1498,44 +1498,9 @@
             }
         }
         
-        // Show play button if auto-play is blocked
+        // Auto-play audio without showing overlay button
         function showPlayButton() {
-            let overlay = document.getElementById('play-overlay');
-            if (!overlay) {
-                overlay = document.createElement('div');
-                overlay.id = 'play-overlay';
-                overlay.style.cssText = `
-                    position: fixed;
-                    top: 70px;
-                    left: 50%;
-                    transform: translateX(-50%);
-                    background: #4a90e2;
-                    color: white;
-                    padding: 12px 24px;
-                    border-radius: 8px;
-                    cursor: pointer;
-                    z-index: 1000;
-                    font-size: 16px;
-                    font-weight: bold;
-                    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                `;
-                overlay.innerHTML = `
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white">
-                        <path d="M8 5v14l11-7z"/>
-                    </svg>
-                    Click to Start Audio
-                `;
-                overlay.addEventListener('click', function() {
-                    audioPlayer.play().then(() => {
-                        overlay.remove();
-                    }).catch(e => console.log('Play failed:', e));
-                });
-                document.body.appendChild(overlay);
-            }
-            overlay.style.display = 'flex';
+            // Disabled: audio auto-starts on test start or user gesture
         }
 
         function updateNavigation() {
