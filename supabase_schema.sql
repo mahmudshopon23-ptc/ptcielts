@@ -1,0 +1,310 @@
+-- Enable UUID extension
+create extension if not exists "uuid-ossp";
+
+-- 1. Create PROFILES table
+create table public.profiles (
+  id uuid references auth.users on delete cascade primary key,
+  email text unique not null,
+  full_name text,
+  avatar_url text,
+  plan text default 'Free' check (plan in ('Free', 'Monthly', 'Premium')),
+  free_mock_used boolean default false,
+  subscription_status text default 'free',
+  subscription_start timestamptz,
+  subscription_end timestamptz,
+  created_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- 2. Create MOCK_RESULTS table
+create table public.mock_results (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  module text check (module in ('Listening', 'Reading', 'Writing', 'Speaking')) not null,
+  score numeric,
+  band numeric,
+  submitted_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- 3. Create SUBSCRIPTIONS table
+create table public.subscriptions (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  plan text not null,
+  status text not null,
+  start_date timestamptz not null,
+  end_date timestamptz not null
+);
+
+-- 4. Create PAYMENTS table
+create table public.payments (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  amount numeric not null,
+  payment_method text not null,
+  transaction_id text unique,
+  status text not null,
+  created_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- Enable Row Level Security (RLS)
+alter table public.profiles enable row level security;
+alter table public.mock_results enable row level security;
+alter table public.subscriptions enable row level security;
+alter table public.payments enable row level security;
+
+-- Create Policies for RLS
+
+-- Profiles Policies
+create policy "Users can view their own profile" on public.profiles
+  for select using (auth.uid() = id);
+
+create policy "Users can update non-sensitive profile fields" on public.profiles
+  for update using (auth.uid() = id)
+  with check (
+    auth.uid() = id AND
+    plan IS NOT DISTINCT FROM (select plan from public.profiles where id = auth.uid()) AND
+    subscription_status IS NOT DISTINCT FROM (select subscription_status from public.profiles where id = auth.uid()) AND
+    subscription_start IS NOT DISTINCT FROM (select subscription_start from public.profiles where id = auth.uid()) AND
+    subscription_end IS NOT DISTINCT FROM (select subscription_end from public.profiles where id = auth.uid())
+  );
+
+create policy "Users can insert their own profile" on public.profiles
+  for insert with check (auth.uid() = id);
+
+-- Mock Results Policies
+create policy "Users can view their own mock results" on public.mock_results
+  for select using (auth.uid() = user_id);
+
+create policy "Users can insert their own mock results" on public.mock_results
+  for insert with check (auth.uid() = user_id);
+
+create policy "Users can update their own mock results" on public.mock_results
+  for update using (auth.uid() = user_id);
+
+-- Subscriptions Policies
+create policy "Users can view their own subscriptions" on public.subscriptions
+  for select using (auth.uid() = user_id);
+
+create policy "Users can insert their own subscriptions" on public.subscriptions
+  for insert with check (auth.uid() = user_id);
+
+-- Payments Policies
+create policy "Users can view their own payments" on public.payments
+  for select using (auth.uid() = user_id);
+
+create policy "Users can insert their own payments" on public.payments
+  for insert with check (auth.uid() = user_id);
+
+-- Create a trigger to automatically insert a profile when a new user signs up in auth.users
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, email, full_name, avatar_url, plan, free_mock_used, subscription_status)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data->>'full_name', 'IELTS Candidate'),
+    new.raw_user_meta_data->>'avatar_url',
+    'Free',
+    false,
+    'free'
+  );
+  return new;
+end;
+$$ language plpgsql security definer;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- ========================================================
+-- COMMUNITY MULTIPLAYER ENGINE AND SYSTEM TABLES
+-- ========================================================
+
+-- 5. Create USER_ROLES table (Muting/Banning/Mod Roles)
+create table if not exists public.user_roles (
+  user_id uuid references public.profiles(id) on delete cascade primary key,
+  role text default 'student' check (role in ('student', 'moderator', 'admin')),
+  is_muted boolean default false,
+  is_banned boolean default false,
+  updated_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- 6. Create COMMUNITY_CHANNELS table
+create table if not exists public.community_channels (
+  id text primary key,
+  name text not null,
+  description text,
+  is_vip boolean default false,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- 7. Create COMMUNITY_MESSAGES table
+create table if not exists public.community_messages (
+  id uuid default gen_random_uuid() primary key,
+  channel_id text references public.community_channels(id) on delete cascade not null,
+  sender_id uuid references public.profiles(id) on delete cascade,
+  sender_name text not null,
+  sender_email text not null,
+  sender_avatar text,
+  sender_is_premium boolean default false,
+  sender_is_admin boolean default false,
+  content text not null,
+  timestamp timestamptz default timezone('utc'::text, now()) not null,
+  parent_id uuid references public.community_messages(id) on delete cascade, -- Reply Support
+  reactions jsonb default '[]'::jsonb, -- Emoji Reactions Storage
+  is_pinned boolean default false, -- Pinned status
+  edited_at timestamptz,
+  deleted_at timestamptz,
+  files jsonb default '[]'::jsonb -- Shared file links [ { name, url, type } ]
+);
+
+-- 8. Create NOTIFICATIONS table
+create table if not exists public.notifications (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  type text check (type in ('new_message', 'mention', 'reply')) not null,
+  source_user_name text,
+  message_id uuid references public.community_messages(id) on delete cascade,
+  content text not null,
+  is_read boolean default false,
+  created_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- 9. Create STUDY_STREAKS table
+create table if not exists public.study_streaks (
+  user_id uuid references public.profiles(id) on delete cascade primary key,
+  current_streak integer default 0 not null,
+  highest_streak integer default 0 not null,
+  last_activity_date date,
+  updated_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- 10. Create LEADERBOARDS table
+create table if not exists public.leaderboards (
+  id uuid default gen_random_uuid() primary key,
+  category text check (category in ('Reading', 'Listening', 'Writing', 'Speaking', 'Overall', 'Activity')) not null,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  score numeric not null,
+  rank integer,
+  week_start date default current_date not null,
+  updated_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- 11. Create ACHIEVEMENTS table
+create table if not exists public.achievements (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  badge_key text not null,
+  unlocked_at timestamptz default timezone('utc'::text, now()) not null,
+  constraint unique_user_badge unique (user_id, badge_key)
+);
+
+-- 12. Create RESOURCES table
+create table if not exists public.resources (
+  id uuid default gen_random_uuid() primary key,
+  title text not null,
+  description text,
+  file_url text not null,
+  category text not null, -- PDF, Vocabulary, Cambridge, Grammar, Sample
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- ========================================================
+-- ROW LEVEL SECURITY (RLS) FOR NEW TABLES
+-- ========================================================
+
+alter table public.user_roles enable row level security;
+alter table public.community_channels enable row level security;
+alter table public.community_messages enable row level security;
+alter table public.notifications enable row level security;
+alter table public.study_streaks enable row level security;
+alter table public.leaderboards enable row level security;
+alter table public.achievements enable row level security;
+alter table public.resources enable row level security;
+
+-- Roles Policies
+create policy "Anyone can view user roles" on public.user_roles
+  for select using (true);
+
+create policy "Admins can update user roles" on public.user_roles
+  for all using (
+    exists (
+      select 1 from public.user_roles
+      where user_roles.user_id = auth.uid() and user_roles.role = 'admin'
+    )
+  );
+
+-- Channels Policies
+create policy "Authenticated users can select channels" on public.community_channels
+  for select using (auth.uid() is not null);
+
+create policy "Admins can manage channels" on public.community_channels
+  for all using (
+    exists (
+      select 1 from public.user_roles
+      where user_roles.user_id = auth.uid() and user_roles.role = 'admin'
+    )
+  );
+
+-- Messages Policies
+create policy "Authenticated users can select community messages" on public.community_messages
+  for select using (auth.uid() is not null);
+
+create policy "Users can insert their own messages if not muted" on public.community_messages
+  for insert with check (
+    auth.uid() = sender_id and not exists (
+      select 1 from public.user_roles
+      where user_roles.user_id = auth.uid() and user_roles.is_muted = true
+    )
+  );
+
+create policy "Users can update their own messages" on public.community_messages
+  for update using (auth.uid() = sender_id);
+
+create policy "Users can delete their own messages" on public.community_messages
+  for delete using (auth.uid() = sender_id);
+
+create policy "Admins and moderators can delete any message" on public.community_messages
+  for delete using (
+    exists (
+      select 1 from public.user_roles
+      where user_roles.user_id = auth.uid() and user_roles.role in ('admin', 'moderator')
+    )
+  );
+
+-- Notifications Policies
+create policy "Users can manage their own notifications" on public.notifications
+  for all using (auth.uid() = user_id);
+
+-- Study Streaks Policies
+create policy "Users can view all study streaks" on public.study_streaks
+  for select using (auth.uid() is not null);
+
+create policy "Users can manage their own study streaks" on public.study_streaks
+  for all using (auth.uid() = user_id);
+
+-- Leaderboards Policies
+create policy "Anyone can view leaderboards" on public.leaderboards
+  for select using (true);
+
+-- Achievements Policies
+create policy "Anyone can view achievements" on public.achievements
+  for select using (true);
+
+create policy "System can manage achievements" on public.achievements
+  for all using (auth.uid() is not null);
+
+-- Resources Policies
+create policy "Anyone can view resources" on public.resources
+  for select using (true);
+
+create policy "Admins can manage resources" on public.resources
+  for all using (
+    exists (
+      select 1 from public.user_roles
+      where user_roles.user_id = auth.uid() and user_roles.role = 'admin'
+    )
+  );

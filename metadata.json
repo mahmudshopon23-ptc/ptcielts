@@ -1,0 +1,11 @@
+{
+  "name": "PTC IELTS",
+  "description": "An elite exam simulation platform for IELTS Academic with 15 complete high-difficulty mock test suites, interactive split-screen testing, persistent highlight/annotation tools, instant band score estimation, and detailed review mode.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,5 @@
+name = "ptc-ielts"
+pages_build_output_dir = "./dist"
+
+[site]
+bucket = "./dist"

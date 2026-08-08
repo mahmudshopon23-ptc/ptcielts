@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Listening Test 08</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16px;color:#222}
+.header{background:#fff;padding:12px 20px;border-bottom:1px solid #e0e0e0;display:flex;justify-content:space-between;align-items:center;position:fixed;top:0;left:0;right:0;z-index:100;height:60px}
+.test-title{font-weight:bold;font-size:15px;color:#333}
+.header-icons{display:flex;gap:10px;align-items:center}
+#volume-slider{-webkit-appearance:none;width:120px;height:6px;background:linear-gradient(to right,#4a90e2 100%,#ddd 100%);outline:none;border-radius:3px;cursor:pointer}
+#volume-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:#333;cursor:pointer}
+.icon{width:22px;height:22px;cursor:pointer;opacity:.75;color:#333;display:flex;align-items:center;justify-content:center;background:none;border:none;padding:0}
+.icon:hover{opacity:1}
+.main-container{margin-top:60px;padding:20px 20px 110px}
+.hidden{display:none!important}
+.part-header{background:#f1f2ec;padding:15px;border-radius:5px;margin-bottom:16px;border:1px solid #e0e0e0}
+.part-header p{margin:0 0 4px}
+.questions-container{max-width:920px}
+.question{margin-bottom:34px}
+.question p{margin-bottom:10px}
+.question-prompt{margin-bottom:16px}
+.question ul{list-style:none;padding-left:0}
+.question ul li{margin-bottom:6px}
+.answer-input{border:1px solid #888;border-radius:4px;background:#fff;padding:3px 6px;font-size:16px;text-align:center;margin:0 4px}
+.answer-input::placeholder{color:#999;font-weight:bold}
+.answer-input.correct{border-color:#28a745;background:#e9f7ef}
+.answer-input.incorrect{border-color:#dc3545;background:#f8d7da;color:#721c24}
+.notes-block{background:#fafafa;border:1px solid #e0e0e0;border-radius:6px;padding:20px 24px;line-height:1.75}
+.notes-block h3{font-size:18px;margin-bottom:12px}
+.notes-block h4{font-size:16px;margin:16px 0 8px}
+.notes-block ul{list-style:disc;padding-left:22px}
+.notes-block ul li{margin-bottom:8px}
+.notes-block ul ul{list-style:circle;margin-top:6px}
+.drag-item{background:#fff;border:1px solid #ddd;padding:8px 12px;border-radius:4px;cursor:move;font-size:14px;user-select:none;margin-bottom:8px}
+.drag-item:hover{background:#e9ecef}
+.drag-item.dragging{opacity:.5}
+.drag-item.selected{border-color:#4a90e2;box-shadow:0 0 0 1px #4a90e2}
+.drop-zone{border:1px dashed #ccc;border-radius:4px;min-height:48px;padding:5px;display:flex;align-items:center;justify-content:center}
+.drop-zone.drag-over{background:#e6f4ff;border-color:#4a90e2}
+.drop-zone.correct{background:#e9f7ef;border-color:#28a745;border-style:solid}
+.drop-zone.incorrect{background:#f8d7da;border-color:#dc3545;border-style:solid}
+.drop-zone .drag-item{width:100%;margin:0;cursor:default}
+.match-layout{display:flex;gap:24px;margin-top:16px;align-items:flex-start;flex-wrap:wrap}
+.match-options-box{flex:0 0 300px;background:#f8f9fa;border:1px solid #ddd;border-radius:5px;padding:14px}
+.match-options-box p{font-weight:bold;margin-bottom:10px;font-size:14px}
+.match-questions-box{flex:1;min-width:280px}
+.matching-table{border-collapse:collapse;width:100%}
+.matching-table th,.matching-table td{border:1px solid #ddd;padding:12px;text-align:left;vertical-align:middle}
+.matching-table th{background:#f8f9fa}
+.matching-options-list{display:flex;flex-direction:column;gap:6px;min-height:80px}
+.question li.correct{color:#155724;font-weight:bold}
+.question li.incorrect{color:#721c24}
+.question li.correct::before{content:'✔ ';color:#28a745}
+.question li.incorrect::before{content:'✖ ';color:#dc3545}
+label.correct{color:#155724;font-weight:bold}
+label.incorrect{color:#721c24}
+@keyframes flash{0%{background:#e6f4ff}100%{background:transparent}}
+.question.flash{animation:flash 1s ease-out}
+.nav-arrows{position:fixed;bottom:100px;right:20px;display:flex;gap:5px;z-index:101}
+.nav-arrow{width:50px;height:50px;background:#333;color:#fff;border:none;cursor:pointer;font-size:22px;font-weight:bold}
+.nav-arrow:hover{background:#555}
+.nav-arrow:disabled{background:#ccc;cursor:not-allowed}
+.nav-row{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;align-items:center;height:80px;z-index:100;border-top:1px solid #e0e0e0;overflow-x:auto;padding:0 8px}
+.footer__questionWrapper___1tZ46{display:flex;align-items:center;margin-right:12px}
+.footer__questionNo___3WNct{background:none;border:none;padding:10px 12px;font-size:14px;font-weight:600;color:#333;cursor:pointer}
+.footer__questionNo___3WNct:hover{background:#f8f9fa}
+.attemptedCount{font-size:12px;color:#666;margin-left:4px;font-weight:400}
+@media(max-width:768px){.attemptedCount{display:none}}
+.footer__questionWrapper___1tZ46.selected .attemptedCount{display:none}
+.footer__subquestionWrapper___9GgoP{display:none;gap:2px;margin-left:6px}
+.footer__questionWrapper___1tZ46.selected .footer__subquestionWrapper___9GgoP{display:flex}
+.subQuestion{width:30px;height:30px;border:1px solid #ccc;background:#fff;color:#333;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:2px}
+.subQuestion.answered{background:#e9ecef}
+.subQuestion.correct{background:#28a745;color:#fff;border-color:#28a745}
+.subQuestion.incorrect{background:#dc3545;color:#fff;border-color:#dc3545}
+.subQuestion.active{background:#4a90e2;color:#fff;border-color:#4a90e2}
+.footer__deliverButton___3FM07{margin-left:auto;margin-right:12px;background:#f0f0f0;color:#333;border:1px solid #ccc;padding:12px 16px;border-radius:4px;font-size:14px;font-weight:600;cursor:pointer;min-width:150px;white-space:nowrap}
+.footer__deliverButton___3FM07:hover{background:#e0e0e0}
+.footer__deliverButton___3FM07:disabled{background:#e9ecef;color:#6c757d;cursor:not-allowed}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:2000;display:flex;justify-content:center;align-items:center;padding:20px}
+.modal-content{background:#fff;padding:24px;border-radius:8px;width:100%;max-width:900px;max-height:90vh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd;padding-bottom:12px;margin-bottom:16px}
+.modal-header h2{font-size:22px}
+.modal-close-btn{background:none;border:none;font-size:28px;cursor:pointer;color:#888}
+#score-summary{font-size:18px;font-weight:bold;margin-bottom:10px}
+.analysis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0 18px}
+.analysis-card{background:#f8f9fa;border:1px solid #e0e0e0;border-radius:8px;padding:12px}
+.analysis-card .label{font-size:11px;color:#666;text-transform:uppercase}
+.analysis-card .value{font-size:20px;font-weight:700;margin-top:4px}
+#result-details table{width:100%;border-collapse:collapse;font-size:13px}
+#result-details th,#result-details td{border:1px solid #ddd;padding:8px;text-align:left}
+#result-details th{background:#f8f9fa}
+#result-details td:first-child{font-weight:bold;text-align:center}
+.result-correct{color:#28a745;font-weight:bold}
+.result-incorrect{color:#dc3545;font-weight:bold}
+.two-col-checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0 12px}
+.two-col-checks label{display:flex;align-items:center;gap:6px;min-width:240px}
+.context-menu{position:absolute;background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:1000;display:none;min-width:130px}
+.context-menu-item{padding:11px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid #f0f0f0}
+.context-menu-item:hover{background:#f8f9fa}
+.context-menu-item:last-child{border-bottom:none}
+.highlight{background:#ffff00}
+.comment-highlight{background:#90EE90;position:relative;cursor:help}
+.comment-tooltip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:6px 10px;border-radius:4px;font-size:12px;white-space:nowrap;opacity:0;pointer-events:none}
+.comment-highlight:hover .comment-tooltip{opacity:1}
+.select-answer{width:90px;padding:6px 8px;font-size:15px;border:1px solid #888;border-radius:4px;background:#fff}
+.select-answer.correct{border-color:#28a745;background:#e9f7ef}
+.select-answer.incorrect{border-color:#dc3545;background:#f8d7da}
+.people-table{width:100%;border-collapse:collapse;border:1px solid #ccc;margin-top:10px}
+.people-table th,.people-table td{border:1px solid #ddd;padding:10px;text-align:left;vertical-align:middle}
+.people-table th{background:#f8f9fa}
+.map-container{margin:16px 0;text-align:center}
+.map-container img{max-width:100%;height:auto;border:1px solid #ccc;border-radius:4px}
+.flow-box{border:1px solid #ccc;border-radius:6px;padding:14px;margin:10px 0;background:#fafafa}
+.flow-arrow{text-align:center;font-size:22px;color:#666;margin:4px 0}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="test-title">Listening Test 08</div>
+  <div class="header-icons">
+    <button id="play-pause-btn" class="icon" title="Play/Pause">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <div class="icon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+    </div>
+    <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="1">
+  </div>
+</div>
+
+<div class="main-container">
+
+<div id="part-1" class="question-part">
+  <div class="part-header">
+    <p><strong>Part 1</strong></p>
+    <p>Listen and answer questions 1–10.</p>
+  </div>
+  <div class="questions-container">
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 1–10</strong></p>
+        <p>Complete the table below.</p>
+        <p>Write <strong>ONE WORD AND/OR A NUMBER</strong> for each answer.</p>
+      </div>
+      <table class="people-table">
+        <thead>
+          <tr><th>Cookery Class</th><th>Focus</th><th>Other Information</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>The Food Studio <em>(example)</em></td>
+            <td>how to <input type="text" class="answer-input" id="q1" placeholder="1" style="width:100px"> and cook with seasonal products</td>
+            <td>small classes<br>also offers <input type="text" class="answer-input" id="q2" placeholder="2" style="width:100px"> classes<br>clients who return get a <input type="text" class="answer-input" id="q3" placeholder="3" style="width:100px"> discount</td>
+          </tr>
+          <tr>
+            <td>Bond’s Cookery School</td>
+            <td>food that is <input type="text" class="answer-input" id="q4" placeholder="4" style="width:100px"></td>
+            <td>includes recipes to strengthen your <input type="text" class="answer-input" id="q5" placeholder="5" style="width:100px"><br>they have a free <input type="text" class="answer-input" id="q6" placeholder="6" style="width:100px"> every Thursday</td>
+          </tr>
+          <tr>
+            <td>The <input type="text" class="answer-input" id="q7" placeholder="7" style="width:110px"> Centre</td>
+            <td>mainly <input type="text" class="answer-input" id="q8" placeholder="8" style="width:110px"> food</td>
+            <td>located near the <input type="text" class="answer-input" id="q9" placeholder="9" style="width:100px"><br>a special course in skills with a <input type="text" class="answer-input" id="q10" placeholder="10" style="width:100px"> is sometimes available</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="part-2" class="question-part hidden">
+  <div class="part-header">
+    <p><strong>Part 2</strong></p>
+    <p>Listen and answer questions 11–20.</p>
+  </div>
+  <div class="questions-container">
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 11–14</strong></p>
+        <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
+      </div>
+      <p><strong>11</strong> The park was originally established</p>
+      <ul>
+        <li><label><input type="radio" name="q11" value="A"> <strong>A</strong> as an amenity provided by the city council.</label></li>
+        <li><label><input type="radio" name="q11" value="B"> <strong>B</strong> as land belonging to a private house.</label></li>
+        <li><label><input type="radio" name="q11" value="C"> <strong>C</strong> as a shared area set up by the local community.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>12</strong> Why is there a statue of Diane Gosforth in the park?</p>
+      <ul>
+        <li><label><input type="radio" name="q12" value="A"> <strong>A</strong> She was a resident who helped to lead a campaign.</label></li>
+        <li><label><input type="radio" name="q12" value="B"> <strong>B</strong> She was a council member responsible for giving the public access.</label></li>
+        <li><label><input type="radio" name="q12" value="C"> <strong>C</strong> She was a senior worker at the park for many years.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>13</strong> During the First World War, the park was mainly used for</p>
+      <ul>
+        <li><label><input type="radio" name="q13" value="A"> <strong>A</strong> exercises by troops.</label></li>
+        <li><label><input type="radio" name="q13" value="B"> <strong>B</strong> growing vegetables.</label></li>
+        <li><label><input type="radio" name="q13" value="C"> <strong>C</strong> public meetings.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>14</strong> When did the physical transformation of the park begin?</p>
+      <ul>
+        <li><label><input type="radio" name="q14" value="A"> <strong>A</strong> 2013</label></li>
+        <li><label><input type="radio" name="q14" value="B"> <strong>B</strong> 2015</label></li>
+        <li><label><input type="radio" name="q14" value="C"> <strong>C</strong> 2016</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 15–20</strong></p>
+        <p>Label the map below.</p>
+        <p>Write the correct letter, <strong>A–I</strong>, next to Questions 15–20.</p>
+      </div>
+      <div class="map-container">
+        <img src="/assets/test9_map.jpg" alt="Minster Park map">
+      </div>
+      <table class="matching-table" style="margin-top:12px">
+        <thead><tr><th>Feature</th><th>Location</th></tr></thead>
+        <tbody>
+          <tr><td><strong>15</strong> statue of Diane Gosforth</td><td>
+            <select class="select-answer answer-input" id="q15"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>16</strong> wooden sculptures</td><td>
+            <select class="select-answer answer-input" id="q16"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>17</strong> playground</td><td>
+            <select class="select-answer answer-input" id="q17"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>18</strong> maze</td><td>
+            <select class="select-answer answer-input" id="q18"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>19</strong> tennis courts</td><td>
+            <select class="select-answer answer-input" id="q19"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>20</strong> fitness area</td><td>
+            <select class="select-answer answer-input" id="q20"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="part-3" class="question-part hidden">
+  <div class="part-header">
+    <p><strong>Part 3</strong></p>
+    <p>Listen and answer questions 21–30.</p>
+  </div>
+  <div class="questions-container">
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 21–25</strong></p>
+        <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
+        <p><em>Science experiment for Year 12 students</em></p>
+      </div>
+      <p><strong>21</strong> How does Clare feel about the students in her Year 12 science class?</p>
+      <ul>
+        <li><label><input type="radio" name="q21" value="A"> <strong>A</strong> worried that they are not making progress</label></li>
+        <li><label><input type="radio" name="q21" value="B"> <strong>B</strong> challenged by their poor behaviour in class</label></li>
+        <li><label><input type="radio" name="q21" value="C"> <strong>C</strong> frustrated at their lack of interest in the subject</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>22</strong> How does Jake react to Clare’s suggestion about an experiment based on children’s diet?</p>
+      <ul>
+        <li><label><input type="radio" name="q22" value="A"> <strong>A</strong> He is concerned that the results might not be meaningful.</label></li>
+        <li><label><input type="radio" name="q22" value="B"> <strong>B</strong> He feels some of the data might be difficult to obtain.</label></li>
+        <li><label><input type="radio" name="q22" value="C"> <strong>C</strong> He suspects that the conclusions might be upsetting.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>23</strong> What problem do they agree may be involved in an experiment involving animals?</p>
+      <ul>
+        <li><label><input type="radio" name="q23" value="A"> <strong>A</strong> Any results may not apply to humans.</label></li>
+        <li><label><input type="radio" name="q23" value="B"> <strong>B</strong> It may be complicated to get permission.</label></li>
+        <li><label><input type="radio" name="q23" value="C"> <strong>C</strong> Students may not be happy about animal experiments.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>24</strong> What question do they decide the experiment should address?</p>
+      <ul>
+        <li><label><input type="radio" name="q24" value="A"> <strong>A</strong> Are mice capable of controlling their food intake?</label></li>
+        <li><label><input type="radio" name="q24" value="B"> <strong>B</strong> Does an increase in sugar lead to health problems?</label></li>
+        <li><label><input type="radio" name="q24" value="C"> <strong>C</strong> How much do supplements of different kinds affect health?</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>25</strong> Clare might also consider doing another experiment involving</p>
+      <ul>
+        <li><label><input type="radio" name="q25" value="A"> <strong>A</strong> other types of food supplement.</label></li>
+        <li><label><input type="radio" name="q25" value="B"> <strong>B</strong> different genetic strains of mice.</label></li>
+        <li><label><input type="radio" name="q25" value="C"> <strong>C</strong> varying amounts of exercise.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 26–30</strong></p>
+        <p>Complete the flowchart below.</p>
+        <p>Choose <strong>FIVE</strong> answers from the box and write the correct letter, <strong>A–H</strong>, next to Questions 26–30.</p>
+      </div>
+      <div class="match-layout">
+        <div class="match-options-box">
+          <p>Options</p>
+          <div class="matching-options-list" id="part3-options">
+            <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> size</div>
+            <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> escape</div>
+            <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> age</div>
+            <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> water</div>
+            <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> cereal</div>
+            <div class="drag-item" draggable="true" data-value="F"><strong>F</strong> calculations</div>
+            <div class="drag-item" draggable="true" data-value="G"><strong>G</strong> changes</div>
+            <div class="drag-item" draggable="true" data-value="H"><strong>H</strong> colour</div>
+          </div>
+        </div>
+        <div class="match-questions-box">
+          <div class="flow-box">
+            <p>Choose mice which are all the same <span style="display:inline-block"><div class="drop-zone" data-question="q26" style="display:inline-flex;min-width:90px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">26</span></div></span>.</p>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-box">
+            <p>Divide the mice into two groups, each with a different <span style="display:inline-block"><div class="drop-zone" data-question="q27" style="display:inline-flex;min-width:90px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">27</span></div></span>.</p>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-box">
+            <p>Put each group in a separate cage.<br>Feed group A commercial mouse food.<br>Feed group B the same, but also sugar contained in <span style="display:inline-block"><div class="drop-zone" data-question="q28" style="display:inline-flex;min-width:90px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">28</span></div></span>.</p>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-box">
+            <p>Take measurements using an electronic scale.<br>Place them in a weighing chamber to prevent <span style="display:inline-block"><div class="drop-zone" data-question="q29" style="display:inline-flex;min-width:90px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">29</span></div></span>.</p>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-box">
+            <p>Do all necessary <span style="display:inline-block"><div class="drop-zone" data-question="q30" style="display:inline-flex;min-width:90px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">30</span></div></span>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="part-4" class="question-part hidden">
+  <div class="part-header">
+    <p><strong>Part 4</strong></p>
+    <p>Listen and answer questions 31–40.</p>
+  </div>
+  <div class="questions-container">
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 31–40</strong></p>
+        <p>Complete the notes below.</p>
+        <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
+      </div>
+      <div class="notes-block">
+        <h3>The hunt for sunken settlements and ancient shipwrecks</h3>
+        <h4>ATLIT-YAM</h4>
+        <ul>
+          <li>was a village on coast of eastern Mediterranean</li>
+          <li>thrived until about 7,000 BC</li>
+          <li>stone homes had a courtyard</li>
+          <li>had a semicircle of large stones round a <input type="text" class="answer-input" id="q31" placeholder="31" style="width:120px"></li>
+          <li>cause of destruction unknown – now under the sea</li>
+          <li>biggest settlement from the prehistoric period found on the seabed</li>
+          <li>research carried out into structures, <input type="text" class="answer-input" id="q32" placeholder="32" style="width:120px"> and human remains</li>
+        </ul>
+        <h4>TRADITIONAL AUTONOMOUS UNDERWATER VEHICLES (AUVs)</h4>
+        <ul>
+          <li>used in the oil industry, e.g. to make <input type="text" class="answer-input" id="q33" placeholder="33" style="width:120px"></li>
+          <li>problems: they were expensive and <input type="text" class="answer-input" id="q34" placeholder="34" style="width:120px"></li>
+        </ul>
+        <h4>LATEST AUVs</h4>
+        <ul>
+          <li>much easier to use, relatively cheap, sophisticated</li>
+        </ul>
+        <p><strong>Tests:</strong></p>
+        <ul>
+          <li>Marzamemi, Sicily: found ancient Roman ships carrying architectural elements made of <input type="text" class="answer-input" id="q35" placeholder="35" style="width:120px"></li>
+        </ul>
+        <p><strong>Underwater internet:</strong></p>
+        <ul>
+          <li><input type="text" class="answer-input" id="q36" placeholder="36" style="width:120px"> is used for short distance communication, acoustic waves for long distance</li>
+          <li>plans for communication with researchers by satellite</li>
+          <li>AUV can send data to another AUV that has better <input type="text" class="answer-input" id="q37" placeholder="37" style="width:120px">, for example</li>
+        </ul>
+        <h4>Planned research in Gulf of Baratti:</h4>
+        <ul>
+          <li>to find out more about wrecks of ancient Roman ships, including
+            <ul>
+              <li>one carrying <input type="text" class="answer-input" id="q38" placeholder="38" style="width:120px"> supplies; tables may have been used for cleaning the <input type="text" class="answer-input" id="q39" placeholder="39" style="width:120px"></li>
+              <li>others carrying containers of olive oil or <input type="text" class="answer-input" id="q40" placeholder="40" style="width:120px"></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<audio id="global-audio-player" class="hidden" preload="auto"></audio>
+
+<div class="nav-arrows">
+  <button class="nav-arrow" onclick="previousQ()" id="prevBtn">‹</button>
+  <button class="nav-arrow" onclick="nextQ()" id="nextBtn">›</button>
+</div>
+
+<nav class="nav-row" aria-label="Questions">
+  <div class="footer__questionWrapper___1tZ46 multiple">
+    <button class="footer__questionNo___3WNct" onclick="switchToPart(1)">Part <strong>1</strong><span class="attemptedCount">0 of 10</span></button>
+    <div class="footer__subquestionWrapper___9GgoP">
+      <button class="subQuestion" onclick="goToQuestion(1)">1</button>
+      <button class="subQuestion" onclick="goToQuestion(2)">2</button>
+      <button class="subQuestion" onclick="goToQuestion(3)">3</button>
+      <button class="subQuestion" onclick="goToQuestion(4)">4</button>
+      <button class="subQuestion" onclick="goToQuestion(5)">5</button>
+      <button class="subQuestion" onclick="goToQuestion(6)">6</button>
+      <button class="subQuestion" onclick="goToQuestion(7)">7</button>
+      <button class="subQuestion" onclick="goToQuestion(8)">8</button>
+      <button class="subQuestion" onclick="goToQuestion(9)">9</button>
+      <button class="subQuestion" onclick="goToQuestion(10)">10</button>
+    </div>
+  </div>
+  <div class="footer__questionWrapper___1tZ46 multiple">
+    <button class="footer__questionNo___3WNct" onclick="switchToPart(2)">Part <strong>2</strong><span class="attemptedCount">0 of 10</span></button>
+    <div class="footer__subquestionWrapper___9GgoP">
+      <button class="subQuestion" onclick="goToQuestion(11)">11</button>
+      <button class="subQuestion" onclick="goToQuestion(12)">12</button>
+      <button class="subQuestion" onclick="goToQuestion(13)">13</button>
+      <button class="subQuestion" onclick="goToQuestion(14)">14</button>
+      <button class="subQuestion" onclick="goToQuestion(15)">15</button>
+      <button class="subQuestion" onclick="goToQuestion(16)">16</button>
+      <button class="subQuestion" onclick="goToQuestion(17)">17</button>
+      <button class="subQuestion" onclick="goToQuestion(18)">18</button>
+      <button class="subQuestion" onclick="goToQuestion(19)">19</button>
+      <button class="subQuestion" onclick="goToQuestion(20)">20</button>
+    </div>
+  </div>
+  <div class="footer__questionWrapper___1tZ46 multiple">
+    <button class="footer__questionNo___3WNct" onclick="switchToPart(3)">Part <strong>3</strong><span class="attemptedCount">0 of 10</span></button>
+    <div class="footer__subquestionWrapper___9GgoP">
+      <button class="subQuestion" onclick="goToQuestion(21)">21</button>
+      <button class="subQuestion" onclick="goToQuestion(22)">22</button>
+      <button class="subQuestion" onclick="goToQuestion(23)">23</button>
+      <button class="subQuestion" onclick="goToQuestion(24)">24</button>
+      <button class="subQuestion" onclick="goToQuestion(25)">25</button>
+      <button class="subQuestion" onclick="goToQuestion(26)">26</button>
+      <button class="subQuestion" onclick="goToQuestion(27)">27</button>
+      <button class="subQuestion" onclick="goToQuestion(28)">28</button>
+      <button class="subQuestion" onclick="goToQuestion(29)">29</button>
+      <button class="subQuestion" onclick="goToQuestion(30)">30</button>
+    </div>
+  </div>
+  <div class="footer__questionWrapper___1tZ46 multiple">
+    <button class="footer__questionNo___3WNct" onclick="switchToPart(4)">Part <strong>4</strong><span class="attemptedCount">0 of 10</span></button>
+    <div class="footer__subquestionWrapper___9GgoP">
+      <button class="subQuestion" onclick="goToQuestion(31)">31</button>
+      <button class="subQuestion" onclick="goToQuestion(32)">32</button>
+      <button class="subQuestion" onclick="goToQuestion(33)">33</button>
+      <button class="subQuestion" onclick="goToQuestion(34)">34</button>
+      <button class="subQuestion" onclick="goToQuestion(35)">35</button>
+      <button class="subQuestion" onclick="goToQuestion(36)">36</button>
+      <button class="subQuestion" onclick="goToQuestion(37)">37</button>
+      <button class="subQuestion" onclick="goToQuestion(38)">38</button>
+      <button class="subQuestion" onclick="goToQuestion(39)">39</button>
+      <button class="subQuestion" onclick="goToQuestion(40)">40</button>
+    </div>
+  </div>
+  <button id="deliver-button" class="footer__deliverButton___3FM07"><span>Check Answers</span></button>
+</nav>
+
+<div id="contextMenu" class="context-menu">
+  <div class="context-menu-item" onclick="highlightText()">Highlight</div>
+  <div class="context-menu-item" onclick="addComment()">Comment</div>
+  <div class="context-menu-item" onclick="clearAllHighlights()">Clear All</div>
+</div>
+
+<div id="result-modal" class="modal-overlay" style="display:none">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Your Results</h2>
+      <button id="modal-close-button" class="modal-close-btn">&times;</button>
+    </div>
+    <p id="score-summary"></p>
+    <div id="analysis-panel" class="analysis-grid"></div>
+    <div id="result-details"></div>
+  </div>
+</div>
+
+<script>
+let currentPart=1,currentQuestion=1,selectedRange=null,draggedElement=null;
+const audioSources={
+ 1:'/assets/test9_part1.mp3',
+ 2:'/assets/test9_part2.m4a',
+ 3:'/assets/test9_part3.m4a',
+ 4:'/assets/test9_part4.mp3'
+};
+const correctAnswers={
+ q1:['choose'],q2:['private'],q3:['20','20 percent','twenty percent','20%','twenty %'],
+ q4:['healthy'],q5:['bones'],q6:['lecture'],q7:['arretsa'],
+ q8:['vegetarian'],q9:['market'],q10:['knife'],
+ q11:['C'],q12:['A'],q13:['B'],q14:['C'],
+ q15:['E'],q16:['C'],q17:['B'],q18:['A'],q19:['G'],q20:['D'],
+ q21:['C'],q22:['B'],q23:['A'],q24:['A'],q25:['C'],
+ q26:['C'],q27:['H'],q28:['E'],q29:['B'],q30:['F'],
+ q31:['spring'],q32:['tools'],q33:['maps'],q34:['heavy'],
+ q35:['marble'],q36:['light'],q37:['camera','cameras'],
+ q38:['medical'],q39:['eyes'],q40:['wine']
+};
+const displayAnswers={
+ q1:'choose',q2:'private',q3:'20 / twenty percent',q4:'healthy',q5:'bones',
+ q6:'lecture',q7:'Arretsa',q8:'vegetarian',q9:'market',q10:'knife',
+ q11:'C',q12:'A',q13:'B',q14:'C',
+ q15:'E',q16:'C',q17:'B',q18:'A',q19:'G',q20:'D',
+ q21:'C',q22:'B',q23:'A',q24:'A',q25:'C',
+ q26:'C',q27:'H',q28:'E',q29:'B',q30:'F',
+ q31:'spring',q32:'tools',q33:'maps',q34:'heavy',q35:'marble',
+ q36:'light',q37:'camera(s)',q38:'medical',q39:'eyes',q40:'wine'
+};
+const audioPlayer=document.getElementById('global-audio-player');
+const volumeSlider=document.getElementById('volume-slider');
+const playPauseBtn=document.getElementById('play-pause-btn');
+audioPlayer.volume=1;
+function norm(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ').replace(/%/g,' percent');}
+function isTextOk(key,user){return (correctAnswers[key]||[]).some(a=>norm(a)===norm(user)||norm(a).replace(/\s/g,'')===norm(user).replace(/\s/g,''));}
+function updateAnsweredIndicators(){
+ for(let q=1;q<=40;q++){
+  const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
+  if(!btn||btn.classList.contains('correct')||btn.classList.contains('incorrect')) continue;
+  let ok=false;const t=document.getElementById('q'+q);const r=document.querySelector(`input[name="q${q}"]:checked`);const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);
+  if(t&&t.tagName==='SELECT')ok=t.value!=='';
+  else if(t&&t.value&&t.value.trim())ok=true;
+  else if(r)ok=true;
+  else if(dz&&dz.querySelector('.drag-item'))ok=true;
+  btn.classList.toggle('answered',ok);
+ }
+ for(let p=1;p<=4;p++)updateAttemptedCount(p);
+}
+function updateAttemptedCount(p){
+ let c=0;for(let q=(p-1)*10+1;q<=p*10;q++){const t=document.getElementById('q'+q);const r=document.querySelector(`input[name="q${q}"]:checked`);const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);let ok=false;if(t&&t.tagName==='SELECT')ok=t.value!=='';else if(t&&t.value&&t.value.trim())ok=true;else if(r)ok=true;else if(dz&&dz.querySelector('.drag-item'))ok=true;if(ok)c++;}
+ const w=document.querySelectorAll('.footer__questionWrapper___1tZ46')[p-1];const el=w&&w.querySelector('.attemptedCount');if(el)el.textContent=c+' of 10';
+}
+function updatePlayIcon(){playPauseBtn.innerHTML=audioPlayer.paused?'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>':'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';}
+function showPlayOverlay(){let o=document.getElementById('play-overlay');if(!o){o=document.createElement('div');o.id='play-overlay';o.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#4a90e2;color:#fff;padding:12px 22px;border-radius:8px;cursor:pointer;z-index:1000;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.2)';o.textContent='▶ Click to Start Audio';o.onclick=()=>audioPlayer.play().then(()=>{o.remove();updatePlayIcon();});document.body.appendChild(o);}}
+function switchToPart(p,andPlay=true){if(currentPart!==p)currentQuestion=(p-1)*10+1;currentPart=p;audioPlayer.src=audioSources[p];audioPlayer.load();document.querySelectorAll('.question-part').forEach(el=>el.classList.add('hidden'));document.getElementById('part-'+p).classList.remove('hidden');updateNav();if(andPlay){const pr=audioPlayer.play();if(pr)pr.catch(showPlayOverlay);}updatePlayIcon();}
+function updateNav(){document.querySelectorAll('.footer__questionWrapper___1tZ46').forEach((w,i)=>{w.classList.remove('selected');updateAttemptedCount(i+1);});const cur=document.querySelectorAll('.footer__questionWrapper___1tZ46')[currentPart-1];if(cur)cur.classList.add('selected');document.getElementById('prevBtn').disabled=currentQuestion===1;document.getElementById('nextBtn').disabled=currentQuestion===40;}
+function goToQuestion(q){currentQuestion=q;let p=1;if(q>10&&q<=20)p=2;else if(q>20&&q<=30)p=3;else if(q>30)p=4;if(currentPart!==p)switchToPart(p,false);document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn)btn.classList.add('active');let el=document.getElementById('q'+q)||document.querySelector(`input[name="q${q}"]`)||document.querySelector(`.drop-zone[data-question="q${q}"]`);if(el){const box=el.closest('.question');if(box){box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),1000);}}updateNav();}
+function nextQ(){if(currentQuestion<40)goToQuestion(currentQuestion+1);}function previousQ(){if(currentQuestion>1)goToQuestion(currentQuestion-1);}
+function scoreToBand(s){if(s>=39)return'9.0';if(s>=37)return'8.5';if(s>=35)return'8.0';if(s>=32)return'7.5';if(s>=30)return'7.0';if(s>=26)return'6.5';if(s>=23)return'6.0';if(s>=18)return'5.5';if(s>=16)return'5.0';if(s>=13)return'4.5';if(s>=10)return'4.0';return'3.5 or below';}
+function checkAnswers(){
+ let score=0;const results=[];document.querySelectorAll('.correct,.incorrect').forEach(el=>el.classList.remove('correct','incorrect'));
+ [1,2,3,4,5,6,7,8,9,10,31,32,33,34,35,36,37,38,39,40].forEach(q=>{const key='q'+q;const el=document.getElementById(key);const user=el?el.value.trim():'';const ok=isTextOk(key,user);if(el)el.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ [11,12,13,14,21,22,23,24,25].forEach(q=>{const key='q'+q;const r=document.querySelector(`input[name="${key}"]:checked`);const user=r?r.value:'';const ok=!!r&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(r){const li=r.closest('li');if(li)li.classList.add(ok?'correct':'incorrect');}if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ [15,16,17,18,19,20].forEach(q=>{const key='q'+q;const el=document.getElementById(key);const user=el?el.value:'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(el)el.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ [26,27,28,29,30].forEach(q=>{const key='q'+q;const dz=document.querySelector(`.drop-zone[data-question="${key}"]`);const item=dz&&dz.querySelector('.drag-item');const user=item?item.getAttribute('data-value'):'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(dz)dz.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ results.sort((a,b)=>a.q-b.q);
+ const partScores=[0,0,0,0];for(let p=1;p<=4;p++){let c=0;for(let q=(p-1)*10+1;q<=p*10;q++){const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn&&btn.classList.contains('correct'))c++;}partScores[p-1]=c;}
+ const deliver=document.getElementById('deliver-button');deliver.innerHTML=`<span>Score: ${score} / 40</span>`;deliver.disabled=true;document.querySelectorAll('.answer-input,input[type=radio],input[type=checkbox],select').forEach(i=>i.disabled=true);document.querySelectorAll('.drag-item').forEach(i=>{i.setAttribute('draggable','false');i.style.cursor='default';});
+ const band=scoreToBand(score);document.getElementById('score-summary').textContent=`You scored ${score} out of 40 · Approx. Band ${band}`;
+ document.getElementById('analysis-panel').innerHTML=`<div class="analysis-card"><div class="label">Overall</div><div class="value">${score}/40</div></div><div class="analysis-card"><div class="label">Band</div><div class="value">${band}</div></div><div class="analysis-card"><div class="label">Part 1</div><div class="value">${partScores[0]}/10</div></div><div class="analysis-card"><div class="label">Part 2</div><div class="value">${partScores[1]}/10</div></div><div class="analysis-card"><div class="label">Part 3</div><div class="value">${partScores[2]}/10</div></div><div class="analysis-card"><div class="label">Part 4</div><div class="value">${partScores[3]}/10</div></div>`;
+ let table='<table><tr><th>Q</th><th>Your Answer</th><th>Correct</th><th>Result</th></tr>';results.forEach(r=>{table+=`<tr><td>${r.q}</td><td>${r.user}</td><td>${r.correct}</td><td class="${r.ok?'result-correct':'result-incorrect'}">${r.ok?'✔ Correct':'✖ Incorrect'}</td></tr>`;});table+='</table>';document.getElementById('result-details').innerHTML=table;document.getElementById('result-modal').style.display='flex';
+}
+function setupDrag(item){item.addEventListener('dragstart',function(e){draggedElement=this;this.classList.add('dragging');e.dataTransfer.effectAllowed='move';});item.addEventListener('dragend',function(){this.classList.remove('dragging');});}
+document.querySelectorAll('.drag-item').forEach(setupDrag);
+function homeListFor(item){const layout=item.closest('.match-layout');return layout?layout.querySelector('.matching-options-list'):null;}
+document.querySelectorAll('.drop-zone').forEach(zone=>{
+ zone.addEventListener('dragover',function(e){e.preventDefault();this.classList.add('drag-over');});
+ zone.addEventListener('dragleave',function(){this.classList.remove('drag-over');});
+ zone.addEventListener('drop',function(e){e.preventDefault();this.classList.remove('drag-over');if(!draggedElement)return;const existing=this.querySelector('.drag-item');if(existing&&existing!==draggedElement){const list=homeListFor(existing)||homeListFor(draggedElement);if(list)list.appendChild(existing);}const ph=this.querySelector('span');if(ph)ph.remove();this.appendChild(draggedElement);draggedElement.classList.remove('dragging','selected');draggedElement=null;updateAnsweredIndicators();});
+});
+document.body.addEventListener('click',function(e){const item=e.target.closest('.drag-item');if(item&&item.getAttribute('draggable')==='true'){document.querySelectorAll('.drag-item.selected').forEach(i=>i.classList.remove('selected'));item.classList.add('selected');draggedElement=item;return;}const dz=e.target.closest('.drop-zone');if(dz&&draggedElement){const existing=dz.querySelector('.drag-item');if(existing&&existing!==draggedElement){const list=homeListFor(existing)||homeListFor(draggedElement);if(list)list.appendChild(existing);}const ph=dz.querySelector('span');if(ph)ph.remove();dz.appendChild(draggedElement);draggedElement.classList.remove('selected');draggedElement=null;updateAnsweredIndicators();}});
+document.querySelectorAll('.matching-options-list').forEach(list=>{list.addEventListener('dragover',e=>{e.preventDefault();});list.addEventListener('drop',function(e){e.preventDefault();if(draggedElement){this.appendChild(draggedElement);draggedElement.classList.remove('dragging','selected');draggedElement=null;updateAnsweredIndicators();}});});
+function highlightText(){if(!selectedRange||selectedRange.collapsed){closeCM();return;}try{const s=document.createElement('span');s.className='highlight';selectedRange.surroundContents(s);}catch(e){}closeCM();}
+function addComment(){const t=prompt('Enter comment:');if(!t||!selectedRange||selectedRange.collapsed){closeCM();return;}try{const s=document.createElement('span');s.className='comment-highlight';const tip=document.createElement('span');tip.className='comment-tooltip';tip.textContent=t;s.appendChild(tip);selectedRange.surroundContents(s);}catch(e){}closeCM();}
+function clearAllHighlights(){document.querySelectorAll('.highlight,.comment-highlight').forEach(el=>{const p=el.parentNode;while(el.firstChild){if(el.firstChild.classList&&el.firstChild.classList.contains('comment-tooltip'))el.removeChild(el.firstChild);else p.insertBefore(el.firstChild,el);}p.removeChild(el);});closeCM();}
+function closeCM(){document.getElementById('contextMenu').style.display='none';}
+playPauseBtn.addEventListener('click',()=>{if(audioPlayer.paused)audioPlayer.play().then(updatePlayIcon).catch(showPlayOverlay);else{audioPlayer.pause();updatePlayIcon();}});
+window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,true),400));
+document.addEventListener('click',function once(){if(audioPlayer.paused&&audioPlayer.src)audioPlayer.play().then(()=>{const o=document.getElementById('play-overlay');if(o)o.remove();updatePlayIcon();}).catch(()=>{});document.removeEventListener('click',once);},{once:true});
+audioPlayer.addEventListener('ended',()=>{updatePlayIcon();if(currentPart<4)setTimeout(()=>switchToPart(currentPart+1,true),1000);});
+audioPlayer.addEventListener('play',updatePlayIcon);audioPlayer.addEventListener('pause',updatePlayIcon);
+volumeSlider.addEventListener('input',e=>{audioPlayer.volume=parseFloat(e.target.value);const pct=audioPlayer.volume*100;e.target.style.background=`linear-gradient(to right,#4a90e2 ${pct}%,#ddd ${pct}%)`;});
+document.getElementById('deliver-button').addEventListener('click',checkAnswers);
+document.getElementById('modal-close-button').addEventListener('click',()=>document.getElementById('result-modal').style.display='none');
+document.addEventListener('click',e=>{if(e.target.id==='result-modal')document.getElementById('result-modal').style.display='none';});
+document.addEventListener('keyup',e=>{if(e.key==='Escape')document.getElementById('result-modal').style.display='none';});
+document.addEventListener('input',updateAnsweredIndicators);document.addEventListener('change',updateAnsweredIndicators);
+document.addEventListener('contextmenu',e=>{const sel=window.getSelection();if(sel.rangeCount&&!sel.isCollapsed){selectedRange=sel.getRangeAt(0);const m=document.getElementById('contextMenu');m.style.display='block';m.style.left=e.pageX+'px';m.style.top=e.pageY+'px';e.preventDefault();}});
+document.addEventListener('click',e=>{if(!e.target.closest('.context-menu'))closeCM();});
+updateNav();updateAnsweredIndicators();
+</script>
+</body>
+</html>

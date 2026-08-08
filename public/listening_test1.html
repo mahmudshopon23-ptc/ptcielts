@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cambridge IELTS 20 - Listening Test 3</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffffff;
+            line-height: 1.4;
+            font-size: 16px;
+        }
+
+        .header {
+            background-color: #ffffff;
+            padding: 12px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            height: 60px;
+        }
+
+        .test-title {
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .header-icons {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .telegram-link {
+            color: #0088cc;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .telegram-link:hover {
+            text-decoration: underline;
+        }
+
+        .telegram-link::before {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background-color: currentColor;
+            -webkit-mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23l7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3L3.64 12c-.88-.25-.89-1.37.2-1.64l16.56-6.4c.75-.29 1.4.22 1.2.94l-2.67 12.61c-.22.95-1.13 1.18-1.78.73l-4.5-3.32l-2.23 2.15c-.47.44-1.29.21-1.48-.37z"/></svg>');
+            mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23l7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3L3.64 12c-.88-.25-.89-1.37.2-1.64l16.56-6.4c.75-.29 1.4.22 1.2.94l-2.67 12.61c-.22.95-1.13 1.18-1.78.73l-4.5-3.32l-2.23 2.15c-.47.44-1.29.21-1.48-.37z"/></svg>');
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+
+        #volume-slider {
+            -webkit-appearance: none;
+            width: 120px;
+            height: 6px;
+            background: linear-gradient(to right, #4a90e2 100%, #ddd 100%);
+            outline: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        #volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #333;
+            cursor: pointer;
+        }
+
+        #volume-slider::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #333;
+            cursor: pointer;
+            border: none;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            opacity: 0.7;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .icon:hover {
+            opacity: 1;
+        }
+        
+        #play-pause-btn {
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .main-container {
+            margin-top: 60px;
+            display: flex;
+            background: #ffffff;
+            padding-bottom: 100px;
+        }
+
+        .left-panel {
+            width: 100%;
+            padding: 20px;
+        }
+
+        .right-panel {
+            display: none;
+            width: 50%;
+            padding: 20px;
+            position: relative;
+        }
+
+        .questions-section {
+            margin-bottom: 20px;
+        }
+
+        .question-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .instruction {
+            margin-bottom: 20px;
+            font-size: 16px;
+            color: #666;
+        }
+
+        .people-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #ccc;
+        }
+
+        .people-table th {
+            text-align: left;
+            padding: 10px;
+            font-weight: bold;
+            border: 1px solid #ddd;
+            background-color: #f8f9fa;
+        }
+
+        .people-table td {
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+        }
+
+        .question-number {
+            background: white;
+            border: 1px solid #4a90e2;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 14px;
+            color: #4a90e2;
+            min-width: 30px;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .nav-arrows {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            display: flex;
+            gap: 5px;
+            z-index: 101;
+        }
+
+        .nav-arrow {
+            width: 50px;
+            height: 50px;
+            background: #333;
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .nav-arrow:hover {
+            background: #555;
+        }
+
+        .nav-arrow:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .nav-row {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            height: 80px;
+            z-index: 100;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .footer__questionWrapper___1tZ46 {
+            display: flex;
+            align-items: center;
+            margin-right: 20px;
+        }
+
+        .footer__questionNo___3WNct {
+            background: none;
+            border: none;
+            padding: 10px 15px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: background-color 0.2s;
+        }
+
+        .footer__questionNo___3WNct:hover {
+            background-color: #f8f9fa;
+        }
+
+        .section-prefix {
+            font-size: 16px;
+        }
+
+        .sectionNr {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .attemptedCount {
+            font-size: 14px;
+            color: #666;
+            margin-left: 5px;
+            font-weight: 400;
+        }
+
+        @media (max-width: 768px) {
+            .attemptedCount {
+                display: none;
+            }
+        }
+
+        .footer__questionWrapper___1tZ46.selected .attemptedCount {
+            display: none;
+        }
+
+        .footer__subquestionWrapper___9GgoP {
+            display: none;
+            gap: 2px;
+            margin-left: 10px;
+        }
+
+        .footer__questionWrapper___1tZ46.selected .footer__subquestionWrapper___9GgoP {
+            display: flex;
+        }
+
+        .subQuestion {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #ccc;
+            background: white;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            border-radius: 2px;
+        }
+
+        .subQuestion.answered {
+            background-color: #e9ecef;
+            border-color: #ddd;
+        }
+        .subQuestion.correct {
+            background-color: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+        .subQuestion.incorrect {
+            background-color: #dc3545;
+            color: white;
+            border-color: #dc3545;
+        }
+
+        .subQuestion:hover {
+            background-color: #f0f0f0;
+            border-color: #999;
+        }
+
+        .subQuestion.active {
+            background-color: #4a90e2;
+            color: white;
+            border-color: #4a90e2;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .footer__deliverButton___3FM07 {
+            margin-left: auto;
+            margin-right: 20px;
+            background-color: #f0f0f0;
+            color: #333;
+            border: 1px solid #ccc;
+            padding: 12px 20px;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s, border-color 0.2s;
+            min-width: 170px;
+            justify-content: center;
+        }
+
+        .footer__deliverButton___3FM07:hover {
+            background-color: #e0e0e0;
+            border-color: #bbb;
+        }
+
+        .footer__deliverButton___3FM07:disabled {
+            background: #e9ecef;
+            color: #6c757d;
+            cursor: not-allowed;
+            border-color: #ddd;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .context-menu {
+            position: absolute;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            display: none;
+            min-width: 140px;
+        }
+
+        .context-menu-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-size: 16px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .context-menu-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .context-menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .highlight {
+            background-color: #ffff00;
+        }
+
+        .comment-highlight {
+            background-color: #90EE90;
+            position: relative;
+            cursor: help;
+        }
+
+        .comment-tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            white-space: nowrap;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .comment-highlight:hover .comment-tooltip {
+            opacity: 1;
+        }
+
+        .question {
+            margin-bottom: 40px;
+        }
+        .question p {
+            margin-bottom: 10px;
+        }
+        .question-prompt {
+            margin-bottom: 20px;
+        }
+        .question ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .question ul li {
+            margin-bottom: 5px;
+        }
+        .answer-input {
+            border: 1px solid #888;
+            border-radius: 4px;
+            background-color: #fff;
+            padding: 2px 5px;
+            font-size: 16px;
+            text-align: center;
+            margin-right: 4px;
+            margin-left: 4px;
+        }
+        .answer-input::placeholder {
+            color: #999;
+            font-weight: bold;
+            text-align: center;
+        }
+        .answer-input.correct {
+            border-color: #28a745;
+            background-color: #e9f7ef;
+        }
+        .answer-input.incorrect {
+            border-color: #dc3545;
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .answer-input {
+            z-index: 10;
+            position: relative;
+            pointer-events: auto;
+        }
+        .drag-item {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: move;
+            font-size: 16px;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .drag-item:hover {
+            background: #e9ecef;
+        }
+        .drag-item.dragging {
+            opacity: 0.5;
+            transform: rotate(2deg);
+        }
+        .drop-zone {
+            border: 1px dashed #ccc;
+            border-radius: 4px;
+            height: 48px;
+            transition: background-color 0.2s, border-color 0.2s;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .drop-zone.drag-over {
+            background-color: #e6f4ff;
+            border-color: #4a90e2;
+        }
+        .drop-zone.correct {
+            background-color: #e9f7ef;
+            border-color: #28a745;
+            border-style: solid;
+        }
+        .drop-zone.incorrect {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            border-style: solid;
+        }
+        .drop-zone .drag-item {
+            cursor: default;
+        }
+        .drag-item.selected {
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 1px #4a90e2;
+        }
+        .questions-container {
+            width: 75%;
+        }
+        audio {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .part-header {
+            background-color: #f1f2ec;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        .part-header p {
+            margin: 0;
+        }
+
+        .question li.correct {
+            color: #155724;
+            font-weight: bold;
+        }
+        .question li.incorrect {
+            color: #721c24;
+        }
+        .question li.correct::before {
+            content: '✔ ';
+            color: #28a745;
+        }
+        .question li.incorrect::before {
+            content: '✖ ';
+            color: #dc3545;
+        }
+
+        .timer-container {
+            display: none;
+            color: #333;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        @keyframes flash {
+            0% { background-color: #e6f4ff; }
+            100% { background-color: transparent; }
+        }
+
+        .question.flash {
+            animation: flash 1s ease-out;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .modal-header h2 {
+            font-size: 24px;
+            color: #333;
+        }
+        .modal-close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #888;
+            line-height: 1;
+        }
+        .modal-close-btn:hover {
+            color: #333;
+        }
+        #score-summary {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        #result-details table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        #result-details th, #result-details td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        #result-details th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        #result-details td:nth-child(1) {
+            font-weight: bold;
+            text-align: center;
+        }
+        .result-correct {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .result-incorrect {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+        .context-menu-icon {
+            width: 16px;
+            height: 16px;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .matching-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 40px;
+            margin-top: 20px;
+            align-items: flex-start;
+        }
+        .matching-table {
+            flex: 2;
+            border-collapse: collapse;
+            width: 100%;
+        }
+        .matching-table th, .matching-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        .matching-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        .matching-table .drop-zone {
+            height: 48px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #fff;
+            border: 1px dashed #ccc;
+            border-radius: 4px;
+        }
+        .matching-table .drop-zone .drag-item {
+            width: 100%;
+            text-align: left;
+            padding: 8px 12px;
+            font-size: 14px;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            cursor: default;
+        }
+        .matching-options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1.5;
+            background-color: transparent;
+            padding: 0;
+            border: none;
+            min-height: 250px;
+        }
+
+        .option strong,
+        .question ul li label strong {
+            display: none;
+        }
+
+        .mobile-selection-menu {
+            position: absolute;
+            background: #333;
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 6px;
+            display: flex;
+            gap: 8px;
+            z-index: 3000;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+        .mobile-selection-menu button {
+            background: transparent;
+            border: 1px solid #fff;
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .mobile-selection-menu.hidden {
+            display: none;
+        }
+
+        .map-container {
+            position: relative;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .map-svg {
+            border: 2px solid #333;
+            background: white;
+        }
+
+        .map-room {
+            fill: #f9f9f9;
+            stroke: #333;
+            stroke-width: 1;
+        }
+
+        .map-text {
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+            text-anchor: middle;
+            fill: #333;
+        }
+
+        .map-number {
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            font-weight: bold;
+            text-anchor: middle;
+            fill: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="test-title">Cambridge IELTS 20 - Listening Test 3</div>
+        <div class="header-icons">
+            <button id="play-pause-btn" class="icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <div class="icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+            </div>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="1">
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="left-panel">
+            
+            <!-- PART 1 -->
+            <div id="part-1" class="question-part">
+                <div class="part-header">
+                    <p><strong>Part 1</strong></p>
+                    <p>Listen and answer questions 1–10.</p>
+                </div>
+                <div class="questions-container">  
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 1-10</strong></p>
+                            <p>Complete the notes below.</p>
+                            <p>Write <strong>ONE WORD AND/OR A NUMBER</strong> for each answer.</p>
+                        </div>
+                        <p style="margin-top: 20px; margin-bottom: 15px; font-weight: bold; font-size: 17px;">Furniture Rental Companies</p>
+                        <table class="people-table" style="margin-bottom: 30px;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 25%;">Name of company</th>
+                                    <th style="width: 35%;">Information about costs</th>
+                                    <th style="width: 40%;">Additional notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Peak Rentals</strong></td>
+                                    <td>Prices range from $105 to $<input type="text" class="answer-input" id="q1" placeholder="1"> per room per month.</td>
+                                    <td>The furniture is very <input type="text" class="answer-input" id="q2" placeholder="2"><br><br>Delivers in 1-2 days<br><br>Special offer: free <input type="text" class="answer-input" id="q3" placeholder="3"> with every living room set</td>
+                                </tr>
+                                <tr>
+                                    <td><input type="text" class="answer-input" id="q4" placeholder="4"> and Oliver</td>
+                                    <td>Mid-range prices</td>
+                                    <td>12% monthly fee for <input type="text" class="answer-input" id="q5" placeholder="5"><br><br>Also offers a cleaning service</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Larch Furniture</strong></td>
+                                    <td>Offers cheapest prices for renting furniture and <input type="text" class="answer-input" id="q6" placeholder="6"> items</td>
+                                    <td>Must have own <input type="text" class="answer-input" id="q7" placeholder="7"><br><br>Minimum contract length: six months</td>
+                                </tr>
+                                <tr>
+                                    <td><input type="text" class="answer-input" id="q8" placeholder="8"> Rentals</td>
+                                    <td>See the <input type="text" class="answer-input" id="q9" placeholder="9"> for the most up-to-date prices</td>
+                                    <td><input type="text" class="answer-input" id="q10" placeholder="10"> are allowed within 7 days of delivery</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PART 2 -->
+            <div id="part-2" class="question-part hidden">
+                <div class="part-header">
+                    <p><strong>Part 2</strong></p>
+                    <p>Listen and answer questions 11–20.</p>
+                </div>
+                <div class="questions-container">
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 11-16</strong></p>
+                            <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
+                        </div>
+                        <p><strong>11</strong> Who was responsible for starting the community project?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q11" value="A"> <strong>A</strong> The castle owners</label></li>
+                            <li><label><input type="radio" name="q11" value="B"> <strong>B</strong> A national charity</label></li>
+                            <li><label><input type="radio" name="q11" value="C"> <strong>C</strong> The local council</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>12</strong> How was the gold coin found?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q12" value="A"> <strong>A</strong> Heavy rain had removed some of the soil</label></li>
+                            <li><label><input type="radio" name="q12" value="B"> <strong>B</strong> The ground was dug up by wild rabbits</label></li>
+                            <li><label><input type="radio" name="q12" value="C"> <strong>C</strong> A person with a metal detector searched the area</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>13</strong> What led the archaeologists to believe there was an ancient village on this site?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q13" value="A"> <strong>A</strong> The lucky discovery of old records</label></li>
+                            <li><label><input type="radio" name="q13" value="B"> <strong>B</strong> The bases of several structures visible in the grass</label></li>
+                            <li><label><input type="radio" name="q13" value="C"> <strong>C</strong> The unusual stones found near the castle</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>14</strong> What are the team still hoping to find?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q14" value="A"> <strong>A</strong> Everyday pottery</label></li>
+                            <li><label><input type="radio" name="q14" value="B"> <strong>B</strong> Animal bones</label></li>
+                            <li><label><input type="radio" name="q14" value="C"> <strong>C</strong> Pieces of jewellery</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>15</strong> What was found on the other side of the river to the castle?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q15" value="A"> <strong>A</strong> The remains of a large palace</label></li>
+                            <li><label><input type="radio" name="q15" value="B"> <strong>B</strong> The outline of fields</label></li>
+                            <li><label><input type="radio" name="q15" value="C"> <strong>C</strong> A number of small huts</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>16</strong> What do the team plan to do after work ends this summer?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q16" value="A"> <strong>A</strong> Prepare a display for a museum</label></li>
+                            <li><label><input type="radio" name="q16" value="B"> <strong>B</strong> Take part in a television programme</label></li>
+                            <li><label><input type="radio" name="q16" value="C"> <strong>C</strong> Start to organise school visits</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 17-20</strong></p>
+                            <p>Label the map below.</p>
+                            <p>Drag the correct letter, <strong>A–G</strong>, next to Questions 17-20.</p>
+                        </div>
+                        
+                        <!-- Map Image -->
+                        <div class="map-container">
+                            <img src="/assets/map1.png" 
+                                 alt="Bidcaster Castle Archaeological Site Map" 
+                                 style="max-width: 100%; height: auto; border: 2px solid #333; border-radius: 5px;">
+                        </div>
+
+                        <table class="people-table">
+                            <thead>
+                                <tr>
+                                    <th>Feature</th>
+                                    <th>Location</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>17</strong> bridge foundations</td>
+                                    <td>
+                                        <select class="answer-input" id="q17" style="width: 100px;">
+                                            <option value="">Select</option>
+                                            <option value="A">A</option>
+                                            <option value="B">B</option>
+                                            <option value="C">C</option>
+                                            <option value="D">D</option>
+                                            <option value="E">E</option>
+                                            <option value="F">F</option>
+                                            <option value="G">G</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>18</strong> rubbish pit</td>
+                                    <td>
+                                        <select class="answer-input" id="q18" style="width: 100px;">
+                                            <option value="">Select</option>
+                                            <option value="A">A</option>
+                                            <option value="B">B</option>
+                                            <option value="C">C</option>
+                                            <option value="D">D</option>
+                                            <option value="E">E</option>
+                                            <option value="F">F</option>
+                                            <option value="G">G</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>19</strong> meeting hall</td>
+                                    <td>
+                                        <select class="answer-input" id="q19" style="width: 100px;">
+                                            <option value="">Select</option>
+                                            <option value="A">A</option>
+                                            <option value="B">B</option>
+                                            <option value="C">C</option>
+                                            <option value="D">D</option>
+                                            <option value="E">E</option>
+                                            <option value="F">F</option>
+                                            <option value="G">G</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>20</strong> fish pond</td>
+                                    <td>
+                                        <select class="answer-input" id="q20" style="width: 100px;">
+                                            <option value="">Select</option>
+                                            <option value="A">A</option>
+                                            <option value="B">B</option>
+                                            <option value="C">C</option>
+                                            <option value="D">D</option>
+                                            <option value="E">E</option>
+                                            <option value="F">F</option>
+                                            <option value="G">G</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PART 3 -->
+            <div id="part-3" class="question-part hidden">
+                <div class="part-header">
+                    <p><strong>Part 3</strong></p>
+                    <p>Listen and answer questions 21–30.</p>
+                </div>
+                <div class="questions-container">
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 21-26</strong></p>
+                            <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
+                        </div>
+                        <p><strong>21</strong> Finn was pleased to discover that their topic</p>
+                        <ul>
+                            <li><label><input type="radio" name="q21" value="A"> <strong>A</strong> was not familiar to their module leader.</label></li>
+                            <li><label><input type="radio" name="q21" value="B"> <strong>B</strong> had not been chosen by other students.</label></li>
+                            <li><label><input type="radio" name="q21" value="C"> <strong>C</strong> did not prove to be difficult to research.</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>22</strong> Maya says a mistaken belief about theatre programmes is that</p>
+                        <ul>
+                            <li><label><input type="radio" name="q22" value="A"> <strong>A</strong> theatres pay companies to produce them.</label></li>
+                            <li><label><input type="radio" name="q22" value="B"> <strong>B</strong> few theatre-goers buy them nowadays.</label></li>
+                            <li><label><input type="radio" name="q22" value="C"> <strong>C</strong> they contain far more adverts than previously.</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>23</strong> Finn was surprised that, in early British theatre, programmes</p>
+                        <ul>
+                            <li><label><input type="radio" name="q23" value="A"> <strong>A</strong> were difficult for audiences to obtain.</label></li>
+                            <li><label><input type="radio" name="q23" value="B"> <strong>B</strong> were given out free of charge.</label></li>
+                            <li><label><input type="radio" name="q23" value="C"> <strong>C</strong> were seen as a kind of contract.</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>24</strong> Maya feels their project should include an explanation of why companies of actors</p>
+                        <ul>
+                            <li><label><input type="radio" name="q24" value="A"> <strong>A</strong> promoted their own plays.</label></li>
+                            <li><label><input type="radio" name="q24" value="B"> <strong>B</strong> performed plays outdoors.</label></li>
+                            <li><label><input type="radio" name="q24" value="C"> <strong>C</strong> had to tour with their plays.</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>25</strong> Finn and Maya both think that, compared to nineteenth-century programmes, those from the eighteenth century</p>
+                        <ul>
+                            <li><label><input type="radio" name="q25" value="A"> <strong>A</strong> were more original.</label></li>
+                            <li><label><input type="radio" name="q25" value="B"> <strong>B</strong> were more colourful.</label></li>
+                            <li><label><input type="radio" name="q25" value="C"> <strong>C</strong> were more informative.</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <p><strong>26</strong> Maya doesn't fully understand why, in the twentieth century,</p>
+                        <ul>
+                            <li><label><input type="radio" name="q26" value="A"> <strong>A</strong> very few theatre programmes were printed in the USA.</label></li>
+                            <li><label><input type="radio" name="q26" value="B"> <strong>B</strong> British theatre programmes failed to develop for so long.</label></li>
+                            <li><label><input type="radio" name="q26" value="C"> <strong>C</strong> theatre programmes in Britain copied fashions from the USA.</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 27-30</strong></p>
+                            <p>What comment is made about the programme for each of the following shows?</p>
+                            <p>Choose <strong>FOUR</strong> answers from the box and write the correct letter, <strong>A–F</strong>, next to Questions 27-30.</p>
+                        </div>
+                        
+                        <div style="display: flex; gap: 40px; margin-top: 25px; align-items: flex-start; flex-wrap: wrap;">
+                            <!-- Questions Table on Left -->
+                            <div style="flex: 1.2; min-width: 320px;">
+                                <table style="width: 100%; border-collapse: collapse; border: 1px solid #e0e0e0; font-family: Arial, sans-serif;">
+                                    <thead>
+                                        <tr style="border-bottom: 2px solid #e0e0e0;">
+                                            <th style="width: 60%; padding: 12px 16px; text-align: left; font-weight: bold; font-size: 16px; background-color: #fcfcfc; border-right: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; color: #000;">Show</th>
+                                            <th style="width: 40%; padding: 12px 16px; text-align: left; font-weight: bold; font-size: 16px; background-color: #fcfcfc; border-bottom: 1px solid #e0e0e0; color: #000;">Comment</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                                            <td style="padding: 16px; font-size: 16px; color: #000; vertical-align: middle; border-right: 1px solid #e0e0e0;">
+                                                <strong style="font-weight: bold; margin-right: 8px;">27</strong> Ruy Blas
+                                            </td>
+                                            <td style="padding: 8px 16px; vertical-align: middle;">
+                                                <div class="drop-zone" data-question="q27" style="border: 1px dashed #cccccc; border-style: dashed; border-radius: 4px; min-height: 46px; display: flex; align-items: center; justify-content: center; background-color: #ffffff;">
+                                                    <span style="display: none;"></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                                            <td style="padding: 16px; font-size: 16px; color: #000; vertical-align: middle; border-right: 1px solid #e0e0e0;">
+                                                <strong style="font-weight: bold; margin-right: 8px;">28</strong> Man of La Mancha
+                                            </td>
+                                            <td style="padding: 8px 16px; vertical-align: middle;">
+                                                <div class="drop-zone" data-question="q28" style="border: 1px dashed #cccccc; border-style: dashed; border-radius: 4px; min-height: 46px; display: flex; align-items: center; justify-content: center; background-color: #ffffff;">
+                                                    <span style="display: none;"></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                                            <td style="padding: 16px; font-size: 16px; color: #000; vertical-align: middle; border-right: 1px solid #e0e0e0;">
+                                                <strong style="font-weight: bold; margin-right: 8px;">29</strong> The Tragedy of Jane Shore
+                                            </td>
+                                            <td style="padding: 8px 16px; vertical-align: middle;">
+                                                <div class="drop-zone" data-question="q29" style="border: 1px dashed #cccccc; border-style: dashed; border-radius: 4px; min-height: 46px; display: flex; align-items: center; justify-content: center; background-color: #ffffff;">
+                                                    <span style="display: none;"></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 16px; font-size: 16px; color: #000; vertical-align: middle; border-right: 1px solid #e0e0e0;">
+                                                <strong style="font-weight: bold; margin-right: 8px;">30</strong> The Sailors' Festival
+                                            </td>
+                                            <td style="padding: 8px 16px; vertical-align: middle;">
+                                                <div class="drop-zone" data-question="q30" style="border: 1px dashed #cccccc; border-style: dashed; border-radius: 4px; min-height: 46px; display: flex; align-items: center; justify-content: center; background-color: #ffffff;">
+                                                    <span style="display: none;"></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Options List on Right -->
+                            <div style="flex: 1; min-width: 300px;">
+                                <div class="matching-options-list" style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+                                    <div class="drag-item" draggable="true" data-value="A" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px 16px; font-size: 15px; cursor: move; transition: all 0.2s;">
+                                        <strong style="font-weight: bold; margin-right: 8px;">A</strong> Its origin is somewhat controversial
+                                    </div>
+                                    <div class="drag-item" draggable="true" data-value="B" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px 16px; font-size: 15px; cursor: move; transition: all 0.2s;">
+                                        <strong style="font-weight: bold; margin-right: 8px;">B</strong> It is historically significant for a country
+                                    </div>
+                                    <div class="drag-item" draggable="true" data-value="C" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px 16px; font-size: 15px; cursor: move; transition: all 0.2s;">
+                                        <strong style="font-weight: bold; margin-right: 8px;">C</strong> It was effective at attracting audiences
+                                    </div>
+                                    <div class="drag-item" draggable="true" data-value="D" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px 16px; font-size: 15px; cursor: move; transition: all 0.2s;">
+                                        <strong style="font-weight: bold; margin-right: 8px;">D</strong> It is included in a recent project
+                                    </div>
+                                    <div class="drag-item" draggable="true" data-value="E" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px 16px; font-size: 15px; cursor: move; transition: all 0.2s;">
+                                        <strong style="font-weight: bold; margin-right: 8px;">E</strong> It contains insights into the show
+                                    </div>
+                                    <div class="drag-item" draggable="true" data-value="F" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px 16px; font-size: 15px; cursor: move; transition: all 0.2s;">
+                                        <strong style="font-weight: bold; margin-right: 8px;">F</strong> It resembles an artwork
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PART 4 -->
+            <div id="part-4" class="question-part hidden">
+                <div class="part-header">
+                    <p><strong>Part 4</strong></p>
+                    <p>Listen and answer questions 31–40.</p>
+                </div>
+                <div class="questions-container">
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 31-40</strong></p>
+                            <p>Complete the notes below.</p>
+                            <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
+                        </div>
+                        <p><strong>Inclusive Design</strong></p>
+                        <br>
+                        <p><strong>Definition</strong></p>
+                        <p>- Designing products that can be accessed by a diverse range of people without the need for any <input type="text" class="answer-input" id="q31" placeholder="31"></p>
+                        <p>- Not the same as universal design: that is design for everyone, including catering for people with <input type="text" class="answer-input" id="q32" placeholder="32"> problems.</p>
+                        <br>
+                        <p><strong>Examples of Inclusive Design</strong></p>
+                        <p>- <input type="text" class="answer-input" id="q33" placeholder="33"> which are adjustable, avoiding back or neck problems</p>
+                        <p>- <input type="text" class="answer-input" id="q34" placeholder="34"> in public toilets which are easier to use</p>
+                        <br>
+                        <p>To assist the elderly:</p>
+                        <p>- Designers avoid using <input type="text" class="answer-input" id="q35" placeholder="35"> in interfaces</p>
+                        <p>- People can make commands using a mouse, keyboard, or their <input type="text" class="answer-input" id="q36" placeholder="36"></p>
+                        <br>
+                        <p><strong>Impact of Non-Inclusive Designs</strong></p>
+                        <br>
+                        <p>Access:</p>
+                        <p>- Loss of independence for disabled people.</p>
+                        <br>
+                        <p>Safety:</p>
+                        <p>- Seatbelts are especially problematic for <input type="text" class="answer-input" id="q37" placeholder="37"> women.</p>
+                        <p>- PPE jackets are often unsuitable because of the size of women's <input type="text" class="answer-input" id="q38" placeholder="38"></p>
+                        <p>- PPE for female <input type="text" class="answer-input" id="q39" placeholder="39"> officers dealing with emergencies is the worst.</p>
+                        <br>
+                        <p>Comfort in the Workplace:</p>
+                        <p>- The <input type="text" class="answer-input" id="q40" placeholder="40"> in offices is often too low for women.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+        </div>
+    </div>
+
+    <audio id="global-audio-player" class="hidden" preload="auto"></audio>
+
+    <!-- Navigation Arrows -->
+    <div class="nav-arrows">
+        <button class="nav-arrow" onclick="previousPart()" id="prevBtn">‹</button>
+        <button class="nav-arrow" onclick="nextPart()" id="nextBtn">›</button>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="nav-row perScorableItem" aria-label="Questions">
+        <div class="footer__questionWrapper___1tZ46 multiple" role="tablist">
+            <button role="tab" class="footer__questionNo___3WNct" onclick="switchToPart(1)">
+                <span>
+                    <span aria-hidden="true" class="section-prefix">Part </span>
+                    <span class="sectionNr" aria-hidden="true">1</span>
+                    <span class="attemptedCount" aria-hidden="true">0 of 10</span>
+                </span>
+            </button>
+            <div class="footer__subquestionWrapper___9GgoP">
+                <button class="subQuestion scorable-item" onclick="goToQuestion(1)"><span class="sr-only">Question 1</span><span aria-hidden="true">1</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(2)"><span class="sr-only">Question 2</span><span aria-hidden="true">2</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(3)"><span class="sr-only">Question 3</span><span aria-hidden="true">3</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(4)"><span class="sr-only">Question 4</span><span aria-hidden="true">4</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(5)"><span class="sr-only">Question 5</span><span aria-hidden="true">5</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(6)"><span class="sr-only">Question 6</span><span aria-hidden="true">6</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(7)"><span class="sr-only">Question 7</span><span aria-hidden="true">7</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(8)"><span class="sr-only">Question 8</span><span aria-hidden="true">8</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(9)"><span class="sr-only">Question 9</span><span aria-hidden="true">9</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(10)"><span class="sr-only">Question 10</span><span aria-hidden="true">10</span></button>
+            </div>
+        </div>
+        
+        <div class="footer__questionWrapper___1tZ46 multiple" role="tablist">
+            <button role="tab" class="footer__questionNo___3WNct" onclick="switchToPart(2)">
+                <span>
+                    <span aria-hidden="true" class="section-prefix">Part </span>
+                    <span class="sectionNr" aria-hidden="true">2</span>
+                    <span class="attemptedCount" aria-hidden="true">0 of 10</span>
+                </span>
+            </button>
+            <div class="footer__subquestionWrapper___9GgoP">
+                <button class="subQuestion scorable-item" onclick="goToQuestion(11)"><span class="sr-only">Question 11</span><span aria-hidden="true">11</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(12)"><span class="sr-only">Question 12</span><span aria-hidden="true">12</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(13)"><span class="sr-only">Question 13</span><span aria-hidden="true">13</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(14)"><span class="sr-only">Question 14</span><span aria-hidden="true">14</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(15)"><span class="sr-only">Question 15</span><span aria-hidden="true">15</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(16)"><span class="sr-only">Question 16</span><span aria-hidden="true">16</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(17)"><span class="sr-only">Question 17</span><span aria-hidden="true">17</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(18)"><span class="sr-only">Question 18</span><span aria-hidden="true">18</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(19)"><span class="sr-only">Question 19</span><span aria-hidden="true">19</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(20)"><span class="sr-only">Question 20</span><span aria-hidden="true">20</span></button>
+            </div>
+        </div>
+        
+        <div class="footer__questionWrapper___1tZ46 multiple" role="tablist">
+            <button role="tab" class="footer__questionNo___3WNct" onclick="switchToPart(3)">
+                <span>
+                    <span aria-hidden="true" class="section-prefix">Part </span>
+                    <span class="sectionNr" aria-hidden="true">3</span>
+                    <span class="attemptedCount" aria-hidden="true">0 of 10</span>
+                </span>
+            </button>
+            <div class="footer__subquestionWrapper___9GgoP">
+                <button class="subQuestion scorable-item" onclick="goToQuestion(21)"><span class="sr-only">Question 21</span><span aria-hidden="true">21</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(22)"><span class="sr-only">Question 22</span><span aria-hidden="true">22</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(23)"><span class="sr-only">Question 23</span><span aria-hidden="true">23</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(24)"><span class="sr-only">Question 24</span><span aria-hidden="true">24</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(25)"><span class="sr-only">Question 25</span><span aria-hidden="true">25</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(26)"><span class="sr-only">Question 26</span><span aria-hidden="true">26</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(27)"><span class="sr-only">Question 27</span><span aria-hidden="true">27</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(28)"><span class="sr-only">Question 28</span><span aria-hidden="true">28</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(29)"><span class="sr-only">Question 29</span><span aria-hidden="true">29</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(30)"><span class="sr-only">Question 30</span><span aria-hidden="true">30</span></button>
+            </div>
+        </div>
+        
+        <div class="footer__questionWrapper___1tZ46 multiple" role="tablist">
+            <button role="tab" class="footer__questionNo___3WNct" onclick="switchToPart(4)">
+                <span>
+                    <span aria-hidden="true" class="section-prefix">Part </span>
+                    <span class="sectionNr" aria-hidden="true">4</span>
+                    <span class="attemptedCount" aria-hidden="true">0 of 10</span>
+                </span>
+            </button>
+            <div class="footer__subquestionWrapper___9GgoP">
+                <button class="subQuestion scorable-item" onclick="goToQuestion(31)"><span class="sr-only">Question 31</span><span aria-hidden="true">31</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(32)"><span class="sr-only">Question 32</span><span aria-hidden="true">32</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(33)"><span class="sr-only">Question 33</span><span aria-hidden="true">33</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(34)"><span class="sr-only">Question 34</span><span aria-hidden="true">34</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(35)"><span class="sr-only">Question 35</span><span aria-hidden="true">35</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(36)"><span class="sr-only">Question 36</span><span aria-hidden="true">36</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(37)"><span class="sr-only">Question 37</span><span aria-hidden="true">37</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(38)"><span class="sr-only">Question 38</span><span aria-hidden="true">38</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(39)"><span class="sr-only">Question 39</span><span aria-hidden="true">39</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(40)"><span class="sr-only">Question 40</span><span aria-hidden="true">40</span></button>
+            </div>
+        </div>
+        
+        <button id="deliver-button" aria-label="Review your answers" class="footer__deliverButton___3FM07">
+            <i class="fa fa fa-check" aria-hidden="true"></i>
+            <span>Check Answers</span>
+        </button>
+    </nav>
+
+    <!-- Context Menu -->
+    <div id="contextMenu" class="context-menu">
+        <div class="context-menu-item" onclick="highlightText()">
+            <span class="context-menu-icon">
+                <svg viewBox="0 0 24 24" fill="black"><path d="M15.24 12.32L12.28 9.36l-1.04 1.04-1.04-1.04-1.04 1.04-1.04-1.04-1.04 1.04-1.04-1.04-3.12 3.12c-.59.58-1.54.58-2.12 0l-1.04-1.04c-.58-.59-.58-1.54 0-2.12L7.88.88c.59-.58 1.54-.58 2.12 0l1.04 1.04 1.04-1.04 1.04 1.04 1.04-1.04 1.04 1.04 1.04-1.04 3.12 3.12c.58.59.58 1.54 0 2.12l-1.04 1.04c-.58.59-1.54.59-2.12 0zM12 15l-3 3-7-7 3-3 7 7zm-9-5l-2.29 2.29c-.39.39-.39 1.02 0 1.41l8.29 8.29c.39.39 1.02.39 1.41 0L22.7 8.41c.39-.39.39-1.02 0-1.41L14.42.29c-.39-.39-1.02-.39-1.41 0L3 10z"/></svg>
+            </span>
+            <span>Highlight</span>
+        </div>
+        <div class="context-menu-item" onclick="addComment()">
+            <span class="context-menu-icon">
+                <svg viewBox="0 0 24 24" fill="black"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 12H5.17L4 15.17V4h16v10z"/></svg>
+            </span>
+            <span>Comment</span>
+        </div>
+        <div class="context-menu-item" onclick="clearHighlight()">
+            <span class="context-menu-icon">
+                <svg viewBox="0 0 24 24" fill="black"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            </span>
+            <span>Clear</span>
+        </div>
+        <div class="context-menu-item" onclick="clearAllHighlights()">
+            <span class="context-menu-icon">
+                <svg viewBox="0 0 24 24" fill="black"><path d="M16 9h-2.29l3-3-1.42-1.42-3 3V5h-2v2.29l-3-3-1.42 1.42 3 3H5v2h2.29l-3 3 1.42 1.42 3-3V17h2v-2.29l3 3 1.42-1.42-3-3H17V9h-2zm-4 4h-2v-2h2v2z"/></svg>
+            </span>
+            <span>Clear All</span>
+        </div>
+    </div>
+
+    <!-- Mobile highlight/comment toolbar -->
+    <div id="mobile-selection-menu" class="mobile-selection-menu hidden">
+        <button onclick="highlightText()">Highlight</button>
+        <button onclick="addComment()">Comment</button>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Your Results</h2>
+                <button id="modal-close-button" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="score-summary"></p>
+                <div id="result-details"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPart = 1;
+        let currentQuestion = 1;
+        let selectedText = '';
+        let selectedRange = null;
+        let draggedElement = null;
+        let timeInSeconds = 3600;
+        let isHovering = false;
+        let timerInterval;
+        let contextElement = null;
+
+        function updateAnsweredIndicators() {
+            for (let qNum = 1; qNum <= 40; qNum++) {
+                const btn = document.querySelector(`.subQuestion[onclick="goToQuestion(${qNum})"]`);
+                if (!btn) continue;
+
+                if (btn.classList.contains('correct') || btn.classList.contains('incorrect')) {
+                    continue;
+                }
+
+                let isAnswered = false;
+                const textInput = document.getElementById(`q${qNum}`);
+                const radioInput = document.querySelector(`input[name="q${qNum}"]:checked`);
+                const dropZone = document.querySelector(`.drop-zone[data-question="q${qNum}"]`);
+                const selectInput = document.getElementById(`q${qNum}`);
+
+                if (textInput && textInput.value.trim() !== '') {
+                    isAnswered = true;
+                } else if (radioInput) {
+                    isAnswered = true;
+                } else if (dropZone && dropZone.children.length > 0) {
+                    isAnswered = true;
+                } else if (selectInput && selectInput.tagName === 'SELECT' && selectInput.value !== '') {
+                    isAnswered = true;
+                }
+
+                if (isAnswered) {
+                    btn.classList.add('answered');
+                } else {
+                    btn.classList.remove('answered');
+                }
+            }
+        }
+
+        const audioPlayer = document.getElementById('global-audio-player');
+        const volumeSlider = document.getElementById('volume-slider');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+
+        // Set default volume to maximum
+        audioPlayer.volume = 1.0;
+
+        // Audio Sources
+        const audioSources = {
+            1: '/assets/part1.mp3',
+            2: '/assets/part2.mp3',
+            3: '/assets/part3.mp3',
+            4: '/assets/part4.mp3'
+        };
+
+        const correctAnswers = {
+            'q1': '239',
+            'q2': 'modern',
+            'q3': 'lamp',
+            'q4': 'Aaron',
+            'q5': 'damage',
+            'q6': 'electronic',
+            'q7': 'insurance',
+            'q8': 'Space',
+            'q9': 'app',
+            'q10': 'Exchanges',
+            'q11': 'B',
+            'q12': 'A',
+            'q13': 'A',
+            'q14': 'C',
+            'q15': 'B',
+            'q16': 'C',
+            'q17': 'F',
+            'q18': 'C',
+            'q19': 'A',
+            'q20': 'G',
+            'q21': 'B',
+            'q22': 'A',
+            'q23': 'C',
+            'q24': 'A',
+            'q25': 'C',
+            'q26': 'B',
+            'q27': 'F',
+            'q28': 'E',
+            'q29': 'B',
+            'q30': 'D',
+            'q31': 'adaptation',
+            'q32': 'cognitive',
+            'q33': 'Desks',
+            'q34': 'Taps',
+            'q35': 'blue',
+            'q36': 'voice',
+            'q37': 'pregnant',
+            'q38': 'shoulders',
+            'q39': 'police',
+            'q40': 'temperature'
+        };
+
+        function switchToPart(partNumber, andPlay = true) {
+            if (currentPart !== partNumber) {
+                const firstQuestionOfPart = (partNumber - 1) * 10 + 1;
+                currentQuestion = firstQuestionOfPart;
+            }
+            
+            currentPart = partNumber;
+            
+            // Set new audio source
+            audioPlayer.src = audioSources[partNumber];
+            audioPlayer.load();
+
+            // Show the correct part
+            document.querySelectorAll('.question-part').forEach(part => part.classList.add('hidden'));
+            const partToShow = document.getElementById(`part-${partNumber}`);
+            if (partToShow) {
+                partToShow.classList.remove('hidden');
+            }
+            updateNavigation();
+            
+            // Try to auto-play audio
+            if (andPlay) {
+                const playPromise = audioPlayer.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.log('Auto-play prevented, showing play button:', error);
+                        // Show a play button overlay if auto-play is blocked
+                        showPlayButton();
+                    });
+                }
+            }
+        }
+        
+        // Show play button if auto-play is blocked
+        function showPlayButton() {
+            let overlay = document.getElementById('play-overlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'play-overlay';
+                overlay.style.cssText = `
+                    position: fixed;
+                    top: 70px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    background: #4a90e2;
+                    color: white;
+                    padding: 12px 24px;
+                    border-radius: 8px;
+                    cursor: pointer;
+                    z-index: 1000;
+                    font-size: 16px;
+                    font-weight: bold;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                `;
+                overlay.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    Click to Start Audio
+                `;
+                overlay.addEventListener('click', function() {
+                    audioPlayer.play().then(() => {
+                        overlay.remove();
+                    }).catch(e => console.log('Play failed:', e));
+                });
+                document.body.appendChild(overlay);
+            }
+            overlay.style.display = 'flex';
+        }
+
+        function updateNavigation() {
+            document.querySelectorAll('.footer__questionWrapper___1tZ46').forEach((wrapper, index) => {
+                wrapper.classList.remove('selected');
+                updateAttemptedCount(index + 1);
+            });
+            const currentWrapper = document.querySelectorAll('.footer__questionWrapper___1tZ46')[currentPart - 1];
+            if (currentWrapper) {
+                currentWrapper.classList.add('selected');
+            }
+            document.getElementById('prevBtn').disabled = currentQuestion === 1;
+            document.getElementById('nextBtn').disabled = currentQuestion === 40;
+        }
+
+        function goToQuestion(questionNumber) {
+            currentQuestion = questionNumber;
+            let partNumber = 1;
+            if (questionNumber > 10 && questionNumber <= 20) partNumber = 2;
+            else if (questionNumber > 20 && questionNumber <= 30) partNumber = 3;
+            else if (questionNumber > 30) partNumber = 4;
+            if (currentPart !== partNumber) {
+                switchToPart(partNumber);
+            }
+            document.querySelectorAll('.subQuestion').forEach(btn => btn.classList.remove('active'));
+            const questionBtn = document.querySelector(`.subQuestion[onclick="goToQuestion(${questionNumber})"]`);
+            if (questionBtn) questionBtn.classList.add('active');
+
+            let questionElement;
+            questionElement = document.getElementById(`q${questionNumber}`) || 
+                              document.querySelector(`[data-question="q${questionNumber}"]`) || 
+                              document.querySelector(`input[name="q${questionNumber}"]`);
+            
+            if (questionElement) {
+                const questionContainer = questionElement.closest('.question');
+                if(questionContainer) {
+                    questionContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    questionContainer.classList.add('flash');
+                    setTimeout(() => {
+                        questionContainer.classList.remove('flash');
+                    }, 1000);
+                }
+            }
+            updateNavigation();
+        }
+
+        function nextPart() {
+            if (currentQuestion < 40) {
+                goToQuestion(currentQuestion + 1);
+            }
+        }
+
+        function previousPart() {
+            if (currentQuestion > 1) {
+                goToQuestion(currentQuestion - 1);
+            }
+        }
+
+        function highlightText() {
+            if (!selectedRange || selectedRange.collapsed) {
+                closeContextMenu();
+                return;
+            }
+
+            const highlightId = `highlight-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+            const treeWalker = document.createTreeWalker(
+                selectedRange.commonAncestorContainer,
+                NodeFilter.SHOW_TEXT,
+                (node) => {
+                    const nodeRange = document.createRange();
+                    nodeRange.selectNode(node);
+                    return selectedRange.intersectsNode(node) && node.textContent.trim() !== ''
+                        ? NodeFilter.FILTER_ACCEPT
+                        : NodeFilter.FILTER_REJECT;
+                }
+            );
+
+            const nodesToWrap = [];
+            while (treeWalker.nextNode()) {
+                nodesToWrap.push(treeWalker.currentNode);
+            }
+
+            nodesToWrap.slice().reverse().forEach(node => {
+                const highlightSpan = document.createElement('span');
+                highlightSpan.className = 'highlight';
+                highlightSpan.setAttribute('data-highlight-id', highlightId);
+
+                const range = document.createRange();
+                range.selectNode(node);
+
+                if (node === selectedRange.startContainer) {
+                    range.setStart(node, selectedRange.startOffset);
+                }
+                if (node === selectedRange.endContainer) {
+                    range.setEnd(node, selectedRange.endOffset);
+                }
+                
+                try {
+                    const contents = range.extractContents();
+                    highlightSpan.appendChild(contents);
+                    range.insertNode(highlightSpan);
+                } catch (e) {
+                    console.error("Could not highlight a segment of text.", e);
+                }
+            });
+
+            closeContextMenu();
+        }
+
+        function addComment() {
+            const commentText = prompt('Enter your comment:');
+            if (!commentText || !selectedRange || selectedRange.collapsed) {
+                closeContextMenu();
+                return;
+            }
+
+            const highlightId = `highlight-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+            const treeWalker = document.createTreeWalker(
+                selectedRange.commonAncestorContainer,
+                NodeFilter.SHOW_TEXT,
+                (node) => {
+                    const nodeRange = document.createRange();
+                    nodeRange.selectNode(node);
+                    return selectedRange.intersectsNode(node) && node.textContent.trim() !== ''
+                        ? NodeFilter.FILTER_ACCEPT
+                        : NodeFilter.FILTER_REJECT;
+                }
+            );
+
+            const nodesToWrap = [];
+            while (treeWalker.nextNode()) {
+                nodesToWrap.push(treeWalker.currentNode);
+            }
+
+            const spans = nodesToWrap.map(() => {
+                const highlightSpan = document.createElement('span');
+                highlightSpan.className = 'comment-highlight';
+                highlightSpan.setAttribute('data-highlight-id', highlightId);
+                return highlightSpan;
+            });
+
+            if (spans.length > 0) {
+                const tooltip = document.createElement('span');
+                tooltip.className = 'comment-tooltip';
+                tooltip.textContent = commentText;
+                spans[0].appendChild(tooltip);
+            }
+
+            nodesToWrap.slice().reverse().forEach((node, index) => {
+                const spanIndex = nodesToWrap.length - 1 - index;
+                const highlightSpan = spans[spanIndex];
+
+                const range = document.createRange();
+                range.selectNode(node);
+
+                if (node === selectedRange.startContainer) {
+                    range.setStart(node, selectedRange.startOffset);
+                }
+                if (node === selectedRange.endContainer) {
+                    range.setEnd(node, selectedRange.endOffset);
+                }
+                
+                try {
+                    const contents = range.extractContents();
+                    highlightSpan.appendChild(contents);
+                    range.insertNode(highlightSpan);
+                } catch (e) {
+                    console.error("Could not add comment to a segment of text.", e);
+                }
+            });
+
+            closeContextMenu();
+        }
+
+        function clearHighlight() {
+            const elementToClear = contextElement;
+            if (!elementToClear) {
+                closeContextMenu();
+                return;
+            }
+
+            const highlightId = elementToClear.getAttribute('data-highlight-id');
+            const elementsToClear = highlightId
+                ? Array.from(document.querySelectorAll(`[data-highlight-id="${highlightId}"]`))
+                : [elementToClear];
+
+            let commonParent = null;
+            if (elementsToClear.length > 0) {
+                commonParent = elementsToClear[0].parentNode;
+            }
+
+            elementsToClear.forEach(element => {
+                const parent = element.parentNode;
+                const fragment = document.createDocumentFragment();
+
+                while (element.firstChild) {
+                    if (element.firstChild.nodeType === 1 && element.firstChild.classList.contains('comment-tooltip')) {
+                        element.removeChild(element.firstChild);
+                    } else {
+                        fragment.appendChild(element.firstChild);
+                    }
+                }
+                parent.replaceChild(fragment, element);
+            });
+            
+            if (commonParent) {
+                commonParent.normalize();
+            }
+            
+            closeContextMenu();
+        }
+
+        function clearAllHighlights() {
+            document.querySelectorAll('.highlight, .comment-highlight').forEach(element => {
+                const parent = element.parentNode;
+                const fragment = document.createDocumentFragment();
+
+                while (element.firstChild) {
+                    if (element.firstChild.nodeType === 1 && element.firstChild.classList.contains('comment-tooltip')) {
+                        element.removeChild(element.firstChild);
+                    } else {
+                        fragment.appendChild(element.firstChild);
+                    }
+                }
+                parent.replaceChild(fragment, element);
+            });
+            closeContextMenu();
+        }
+        
+        function closeContextMenu() {
+            document.getElementById('contextMenu').style.display = 'none';
+            contextElement = null;
+        }
+
+        function updateAttemptedCount(partNumber) {
+            const partContainer = document.getElementById(`part-${partNumber}`);
+            if (!partContainer) return;
+            const inputs = partContainer.querySelectorAll('input.answer-input:not([disabled]), input[type="radio"]:not([disabled]), select.answer-input:not([disabled])');
+            let answeredCount = 0;
+            const answeredGroups = {};
+            inputs.forEach(input => {
+                if (input.type === 'radio') {
+                    if (input.checked && !answeredGroups[input.name]) {
+                        answeredCount++;
+                        answeredGroups[input.name] = true;
+                    }
+                } else if (input.tagName === 'SELECT') {
+                    if (input.value !== '') answeredCount++;
+                } else {
+                    if (input.value.trim() !== '') answeredCount++;
+                }
+            });
+            const countDisplay = document.querySelector(`.footer__questionWrapper___1tZ46:nth-child(${partNumber}) .attemptedCount`);
+            if (countDisplay) countDisplay.textContent = `${answeredCount} of 10`;
+        }
+
+        function checkAnswers() {
+            let score = 0;
+            let resultsData = [];
+            document.querySelectorAll('.correct, .incorrect').forEach(el => el.classList.remove('correct', 'incorrect'));
+            
+            Object.keys(correctAnswers).forEach(key => {
+                const correctAnswer = correctAnswers[key];
+                let userAnswer = '';
+                let isCorrect = false;
+                const qNum = parseInt(key.replace('q', ''), 10);
+                const btn = document.querySelector(`.subQuestion[onclick="goToQuestion(${qNum})"]`);
+
+                const element = document.getElementById(key);
+                const radioChecked = document.querySelector(`input[name="${key}"]:checked`);
+                const dropZone = document.querySelector(`.drop-zone[data-question="${key}"]`);
+
+                if (element) {
+                    if (element.tagName === 'SELECT') {
+                        userAnswer = element.value;
+                        if (userAnswer === correctAnswer) {
+                            isCorrect = true;
+                            element.classList.add('correct');
+                        } else {
+                            element.classList.add('incorrect');
+                        }
+                    } else {
+                        userAnswer = element.value.trim();
+                        if (userAnswer.toLowerCase() === String(correctAnswer).toLowerCase()) {
+                            isCorrect = true;
+                            element.classList.add('correct');
+                        } else {
+                            element.classList.add('incorrect');
+                        }
+                    }
+                } else if (radioChecked) {
+                    userAnswer = radioChecked.value;
+                    const label = radioChecked.closest('li');
+                    if (radioChecked.value === correctAnswer) {
+                        isCorrect = true;
+                        if(label) label.classList.add('correct');
+                    } else {
+                        if(label) label.classList.add('incorrect');
+                    }
+                } else if (dropZone) {
+                    const droppedItem = dropZone.querySelector('.drag-item');
+                    userAnswer = droppedItem ? droppedItem.getAttribute('data-value') : '';
+                    if (droppedItem && droppedItem.getAttribute('data-value') === correctAnswer) {
+                        isCorrect = true;
+                        dropZone.classList.add('correct');
+                    } else {
+                        dropZone.classList.add('incorrect');
+                    }
+                }
+
+                if (isCorrect) score++;
+
+                if (btn) {
+                    btn.classList.remove('answered');
+                    btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+                }
+
+                resultsData.push({
+                    question: qNum,
+                    userAnswer: userAnswer || 'No Answer',
+                    correctAnswer: String(correctAnswer),
+                    isCorrect: isCorrect
+                });
+            });
+
+            const deliverButton = document.getElementById('deliver-button');
+            deliverButton.innerHTML = `<span>Score: ${score} / 40</span>`;
+            deliverButton.disabled = true;
+            document.querySelectorAll('.answer-input, input[type="radio"], select.answer-input').forEach(input => {
+                input.disabled = true;
+            });
+            document.querySelectorAll('.drag-item').forEach(item => {
+                item.setAttribute('draggable', 'false');
+                item.style.cursor = 'default';
+            });
+
+            const modal = document.getElementById('result-modal');
+            const scoreSummary = document.getElementById('score-summary');
+            const resultDetails = document.getElementById('result-details');
+            
+            scoreSummary.textContent = `You scored ${score} out of 40.`;
+            
+            let tableHTML = '<table><tr><th>Question</th><th>Your Answer</th><th>Correct Answer</th><th>Result</th></tr>';
+            resultsData.forEach(res => {
+                tableHTML += `
+                    <tr>
+                        <td>${res.question}</td>
+                        <td>${res.userAnswer}</td>
+                        <td>${res.correctAnswer}</td>
+                        <td class="${res.isCorrect ? 'result-correct' : 'result-incorrect'}">
+                            ${res.isCorrect ? '✔ Correct' : '✖ Incorrect'}
+                        </td>
+                    </tr>
+                `;
+            });
+            tableHTML += '</table>';
+            resultDetails.innerHTML = tableHTML;
+
+            modal.style.display = 'flex';
+        }
+
+        // Event Listeners - Audio auto-starts and cannot be paused
+        
+        // Hide the play/pause button since audio is auto-play and cannot be stopped
+        playPauseBtn.style.display = 'none';
+        
+        // Start test when page loads - auto-play Part 1
+        window.addEventListener('load', () => {
+            // Small delay to ensure page is fully loaded
+            setTimeout(() => {
+                switchToPart(1, true);
+            }, 500);
+        });
+        
+        // Also start on first click (for mobile browsers that block auto-play)
+        document.addEventListener('click', function startOnFirstClick() {
+            if (audioPlayer.paused && audioPlayer.src) {
+                audioPlayer.play().then(() => {
+                    const overlay = document.getElementById('play-overlay');
+                    if (overlay) overlay.remove();
+                }).catch(e => console.log('Play failed:', e));
+            }
+            document.removeEventListener('click', startOnFirstClick);
+        }, { once: true });
+
+        // When audio ends, auto-advance to next part
+        audioPlayer.addEventListener('ended', () => {
+            // Remove any play overlay
+            const overlay = document.getElementById('play-overlay');
+            if (overlay) overlay.remove();
+            
+            if (currentPart < 4) {
+                setTimeout(() => {
+                    switchToPart(currentPart + 1, true);
+                }, 1000); // 1 second delay between parts
+            }
+        });
+
+        // Prevent audio from being paused by keyboard
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target === document.body) {
+                e.preventDefault();
+            }
+        });
+
+        volumeSlider.addEventListener('input', (e) => {
+            const volume = parseFloat(e.target.value);
+            audioPlayer.volume = volume;
+            // Update slider background
+            const percentage = volume * 100;
+            e.target.style.background = `linear-gradient(to right, #4a90e2 ${percentage}%, #ddd ${percentage}%)`;
+        });
+        
+        // Initialize slider at full volume
+        volumeSlider.value = 1;
+        volumeSlider.style.background = 'linear-gradient(to right, #4a90e2 100%, #ddd 100%)';
+        document.getElementById('deliver-button').addEventListener('click', checkAnswers);
+        
+        document.getElementById('modal-close-button').addEventListener('click', () => {
+            document.getElementById('result-modal').style.display = 'none';
+        });
+
+        // Drag and Drop functionality - Desktop & Mobile
+        
+        // Make all drag items draggable
+        document.querySelectorAll('.drag-item').forEach(item => {
+            // Desktop drag events
+            item.addEventListener('dragstart', function(e) {
+                draggedElement = this;
+                this.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/html', this.innerHTML);
+                e.dataTransfer.setData('text/plain', this.getAttribute('data-value'));
+            });
+            
+            item.addEventListener('dragend', function(e) {
+                this.classList.remove('dragging');
+                draggedElement = null;
+            });
+            
+            // Touch events for mobile
+            item.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                draggedElement = this;
+                document.querySelectorAll('.drag-item.selected').forEach(i => i.classList.remove('selected'));
+                this.classList.add('selected');
+            });
+        });
+        
+        // Make all drop zones droppable
+        document.querySelectorAll('.drop-zone').forEach(zone => {
+            // Desktop drop events
+            zone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                this.classList.add('drag-over');
+            });
+            
+            zone.addEventListener('dragleave', function(e) {
+                this.classList.remove('drag-over');
+            });
+            
+            zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+                
+                if (draggedElement) {
+                    // If drop zone already has an item, move it back to options
+                    const existingItem = this.querySelector('.drag-item');
+                    if (existingItem) {
+                        const optionsList = document.querySelector('.matching-options-list');
+                        if (optionsList) {
+                            optionsList.appendChild(existingItem);
+                        }
+                    }
+                    
+                    // Remove placeholder text if exists
+                    const placeholder = this.querySelector('span');
+                    if (placeholder) {
+                        placeholder.remove();
+                    }
+                    
+                    // Append the dragged item
+                    this.appendChild(draggedElement);
+                    draggedElement.classList.remove('dragging', 'selected');
+                    draggedElement = null;
+                    updateAnsweredIndicators();
+                }
+            });
+        });
+        
+        // Tap-to-select & tap-to-drop for mobile support
+        document.body.addEventListener('click', function(e){
+            const item = e.target.closest('.drag-item');
+            if(item && item.getAttribute('draggable') === 'true'){
+                // Toggle selection
+                document.querySelectorAll('.drag-item.selected').forEach(i => i.classList.remove('selected'));
+                item.classList.add('selected');
+                draggedElement = item;
+                return;
+            }
+            
+            const dz = e.target.closest('.drop-zone');
+            if(dz && draggedElement){
+                // If already filled, move old item back to options
+                const existingItem = dz.querySelector('.drag-item');
+                if(existingItem && existingItem !== draggedElement){
+                    const optionsList = document.querySelector('.matching-options-list');
+                    if(optionsList){
+                        optionsList.appendChild(existingItem);
+                    }
+                }
+                
+                // Remove placeholder text
+                const placeholder = dz.querySelector('span');
+                if(placeholder) placeholder.remove();
+                
+                // Append dragged element
+                dz.appendChild(draggedElement);
+                draggedElement.classList.remove('selected');
+                draggedElement = null;
+                updateAnsweredIndicators();
+            }
+        });
+
+        // Mobile highlight/comment toolbar
+        const mobileToolbar = document.getElementById('mobile-selection-menu');
+        function positionToolbar(){
+            const sel = window.getSelection();
+            if(sel.rangeCount===0 || sel.isCollapsed){
+                mobileToolbar.classList.add('hidden');
+                return;
+            }
+            const range = sel.getRangeAt(0);
+            const rect = range.getBoundingClientRect();
+            mobileToolbar.style.top = window.scrollY + rect.top - mobileToolbar.offsetHeight - 8 + 'px';
+            mobileToolbar.style.left = window.scrollX + rect.left + 'px';
+            mobileToolbar.classList.remove('hidden');
+        }
+        document.addEventListener('selectionchange', () => {
+            if('ontouchstart' in window || navigator.maxTouchPoints>0){
+                setTimeout(positionToolbar, 0);
+            }
+        });
+        document.addEventListener('click', (e)=>{
+            if(!e.target.closest('#mobile-selection-menu')){
+                mobileToolbar.classList.add('hidden');
+            }
+        });
+
+        // Right-click context menu
+        document.addEventListener('contextmenu', function(e) {
+            const selection = window.getSelection();
+            if (selection.rangeCount > 0 && !selection.isCollapsed) {
+                selectedRange = selection.getRangeAt(0);
+                selectedText = selection.toString();
+                
+                const contextMenu = document.getElementById('contextMenu');
+                contextMenu.style.display = 'block';
+                contextMenu.style.left = e.pageX + 'px';
+                contextMenu.style.top = e.pageY + 'px';
+                
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.context-menu')) {
+                closeContextMenu();
+            }
+        });
+
+        // Make the options list also a drop zone to receive items back
+        const optionsLists = document.querySelectorAll('.matching-options-list');
+        optionsLists.forEach(list => {
+            list.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+            });
+            
+            list.addEventListener('drop', function(e) {
+                e.preventDefault();
+                if (draggedElement) {
+                    this.appendChild(draggedElement);
+                    draggedElement.classList.remove('dragging', 'selected');
+                    draggedElement = null;
+                    updateAnsweredIndicators();
+                }
+            });
+        });
+
+        // Global listeners to ensure the results modal can always be closed
+        document.addEventListener('click', function(e) {
+            if (e.target.id === 'modal-close-button' || e.target.id === 'result-modal') {
+                const modal = document.getElementById('result-modal');
+                if (modal) modal.style.display = 'none';
+            }
+        });
+        document.addEventListener('keyup', function(e) {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('result-modal');
+                if (modal) modal.style.display = 'none';
+            }
+        });
+
+        // Initialize
+        updateNavigation();
+    </script>
+</body>
+</html>
