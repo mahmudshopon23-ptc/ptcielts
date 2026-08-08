@@ -1976,15 +1976,20 @@ export default function Dashboard({
 
                   {/* Top Level Mode Choice: Google / Gmail Fast Auth or Form */}
                   <div className="space-y-4">
-                    {/* Primary Google / Gmail OAuth & Chooser Button */}
+                    {/* Primary Google / Gmail OAuth Button */}
                     <button
                       type="button"
+                      disabled={authIsLoading}
                       onClick={async () => {
-                        setShowGoogleChooser(true);
+                        setAuthIsLoading(true);
+                        setAuthError("");
                         try {
-                          signIn().catch(() => {});
-                        } catch {
-                          // ignore iframe popup limits
+                          await signIn();
+                          setShowAuthModal(false);
+                        } catch (err: any) {
+                          setAuthError(err?.message || "Google Sign-In failed. Please try again.");
+                        } finally {
+                          setAuthIsLoading(false);
                         }
                       }}
                       className="w-full py-3 px-4 bg-stone-50 hover:bg-stone-100 dark:bg-stone-800/60 dark:hover:bg-stone-800 border border-stone-250 dark:border-stone-700/80 text-stone-800 dark:text-stone-200 rounded-2xl text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-3 shadow-2xs hover:shadow-xs active:scale-[0.99]"
@@ -1997,112 +2002,6 @@ export default function Dashboard({
                       </svg>
                       <span>Continue with Google / Gmail</span>
                     </button>
-
-                    {/* Google Account Selector Overlay */}
-                    {showGoogleChooser && (
-                      <div className="p-4 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-2xl space-y-3 animate-fade-in text-left">
-                        <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-stone-800">
-                          <span className="text-xs font-bold text-stone-800 dark:text-stone-200">Select Google Account</span>
-                          <button 
-                            type="button" 
-                            onClick={() => { setShowGoogleChooser(false); setShowCustomGoogleInput(false); }}
-                            className="text-[11px] text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
-                          >
-                            Close
-                          </button>
-                        </div>
-
-                        <div className="space-y-1.5 pt-1">
-                          <button
-                            type="button"
-                            disabled={authIsLoading}
-                            onClick={() => handleSelectGoogleAccount("mahmudshoponbd@gmail.com", "Mahmud Shopon")}
-                            className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-white dark:hover:bg-stone-900 border border-transparent hover:border-stone-200 dark:hover:border-stone-800 transition cursor-pointer text-left group"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">M</div>
-                              <div className="flex flex-col">
-                                <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">Mahmud Shopon</span>
-                                <span className="text-[10px] text-stone-500 font-mono">mahmudshoponbd@gmail.com</span>
-                              </div>
-                            </div>
-                            <span className="text-[9px] bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-bold">Admin</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={authIsLoading}
-                            onClick={() => handleSelectGoogleAccount("ieltsptcofficial@gmail.com", "PTC IELTS Official")}
-                            className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-white dark:hover:bg-stone-900 border border-transparent hover:border-stone-200 dark:hover:border-stone-800 transition cursor-pointer text-left group"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-7 h-7 rounded-full bg-amber-500 text-stone-950 font-bold text-xs flex items-center justify-center shrink-0">P</div>
-                              <div className="flex flex-col">
-                                <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">PTC IELTS Official</span>
-                                <span className="text-[10px] text-stone-500 font-mono">ieltsptcofficial@gmail.com</span>
-                              </div>
-                            </div>
-                            <span className="text-[9px] bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold">Admin</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={authIsLoading}
-                            onClick={() => handleSelectGoogleAccount("student.scholar@gmail.com", candidateName || "PTC Student Scholar")}
-                            className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-white dark:hover:bg-stone-900 border border-transparent hover:border-stone-200 dark:hover:border-stone-800 transition cursor-pointer text-left group"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0">S</div>
-                              <div className="flex flex-col">
-                                <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">{candidateName || "PTC Student"}</span>
-                                <span className="text-[10px] text-stone-500 font-mono">student.scholar@gmail.com</span>
-                              </div>
-                            </div>
-                            <span className="text-[9px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">Free Test</span>
-                          </button>
-
-                          {!showCustomGoogleInput ? (
-                            <button
-                              type="button"
-                              onClick={() => setShowCustomGoogleInput(true)}
-                              className="w-full flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-white dark:hover:bg-stone-900 border border-dashed border-stone-300 dark:border-stone-700 transition cursor-pointer text-left text-xs font-medium text-stone-600 dark:text-stone-300"
-                            >
-                              <div className="w-7 h-7 rounded-full bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-bold text-xs flex items-center justify-center shrink-0">+</div>
-                              <span>Use another Gmail account...</span>
-                            </button>
-                          ) : (
-                            <form
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                if (!customGoogleEmail.trim()) return;
-                                const formattedEmail = customGoogleEmail.toLowerCase().endsWith("@gmail.com") 
-                                  ? customGoogleEmail.trim() 
-                                  : `${customGoogleEmail.trim()}@gmail.com`;
-                                const nameFromEmail = formattedEmail.split("@")[0].replace(/[._]/g, " ");
-                                handleSelectGoogleAccount(formattedEmail, nameFromEmail);
-                              }}
-                              className="p-3 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 space-y-2 animate-fade-in"
-                            >
-                              <input
-                                type="email"
-                                required
-                                value={customGoogleEmail}
-                                onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                                placeholder="Enter your Gmail address"
-                                className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-700 rounded-lg text-xs font-mono text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
-                              />
-                              <button
-                                type="submit"
-                                disabled={authIsLoading}
-                                className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition cursor-pointer shadow-xs"
-                              >
-                                Continue with Gmail
-                              </button>
-                            </form>
-                          )}
-                        </div>
-                      </div>
-                    )}
 
                     {/* Minimalist Divider */}
                     <div className="relative flex items-center justify-center py-1">

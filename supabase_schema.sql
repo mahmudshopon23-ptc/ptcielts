@@ -2,7 +2,7 @@
 create extension if not exists "uuid-ossp";
 
 -- 1. Create PROFILES table
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid references auth.users on delete cascade primary key,
   email text unique not null,
   full_name text,
@@ -16,7 +16,7 @@ create table public.profiles (
 );
 
 -- 2. Create MOCK_RESULTS table
-create table public.mock_results (
+create table if not exists public.mock_results (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references public.profiles(id) on delete cascade not null,
   module text check (module in ('Listening', 'Reading', 'Writing', 'Speaking')) not null,
@@ -26,7 +26,7 @@ create table public.mock_results (
 );
 
 -- 3. Create SUBSCRIPTIONS table
-create table public.subscriptions (
+create table if not exists public.subscriptions (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references public.profiles(id) on delete cascade not null,
   plan text not null,
@@ -36,7 +36,7 @@ create table public.subscriptions (
 );
 
 -- 4. Create PAYMENTS table
-create table public.payments (
+create table if not exists public.payments (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references public.profiles(id) on delete cascade not null,
   amount numeric not null,
@@ -53,11 +53,11 @@ alter table public.subscriptions enable row level security;
 alter table public.payments enable row level security;
 
 -- Create Policies for RLS
-
--- Profiles Policies
+drop policy if exists "Users can view their own profile" on public.profiles;
 create policy "Users can view their own profile" on public.profiles
   for select using (auth.uid() = id);
 
+drop policy if exists "Users can update non-sensitive profile fields" on public.profiles;
 create policy "Users can update non-sensitive profile fields" on public.profiles
   for update using (auth.uid() = id)
   with check (
@@ -68,30 +68,38 @@ create policy "Users can update non-sensitive profile fields" on public.profiles
     subscription_end IS NOT DISTINCT FROM (select subscription_end from public.profiles where id = auth.uid())
   );
 
+drop policy if exists "Users can insert their own profile" on public.profiles;
 create policy "Users can insert their own profile" on public.profiles
   for insert with check (auth.uid() = id);
 
 -- Mock Results Policies
+drop policy if exists "Users can view their own mock results" on public.mock_results;
 create policy "Users can view their own mock results" on public.mock_results
   for select using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert their own mock results" on public.mock_results;
 create policy "Users can insert their own mock results" on public.mock_results
   for insert with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update their own mock results" on public.mock_results;
 create policy "Users can update their own mock results" on public.mock_results
   for update using (auth.uid() = user_id);
 
 -- Subscriptions Policies
+drop policy if exists "Users can view their own subscriptions" on public.subscriptions;
 create policy "Users can view their own subscriptions" on public.subscriptions
   for select using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert their own subscriptions" on public.subscriptions;
 create policy "Users can insert their own subscriptions" on public.subscriptions
   for insert with check (auth.uid() = user_id);
 
 -- Payments Policies
+drop policy if exists "Users can view their own payments" on public.payments;
 create policy "Users can view their own payments" on public.payments
   for select using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert their own payments" on public.payments;
 create policy "Users can insert their own payments" on public.payments
   for insert with check (auth.uid() = user_id);
 
@@ -113,6 +121,7 @@ begin
 end;
 $$ language plpgsql security definer;
 
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
@@ -212,6 +221,23 @@ create table if not exists public.resources (
   created_at timestamptz default timezone('utc'::text, now()) not null
 );
 
+-- 13. Create PROGRESS table (Test & Practice Station progress state)
+create table if not exists public.progress (
+  id uuid default gen_random_uuid() primary key,
+  user_id text not null,
+  test_id integer not null,
+  answers jsonb default '{}'::jsonb,
+  flags jsonb default '{}'::jsonb,
+  highlights jsonb default '[]'::jsonb,
+  q_highlights jsonb default '[]'::jsonb,
+  time_left integer default 3600,
+  elapsed_time integer default 0,
+  is_submitted boolean default false,
+  is_simulated boolean default false,
+  updated_at timestamptz default timezone('utc'::text, now()) not null,
+  constraint unique_user_test unique (user_id, test_id)
+);
+
 -- ========================================================
 -- ROW LEVEL SECURITY (RLS) FOR NEW TABLES
 -- ========================================================
@@ -224,11 +250,14 @@ alter table public.study_streaks enable row level security;
 alter table public.leaderboards enable row level security;
 alter table public.achievements enable row level security;
 alter table public.resources enable row level security;
+alter table public.progress enable row level security;
 
 -- Roles Policies
+drop policy if exists "Anyone can view user roles" on public.user_roles;
 create policy "Anyone can view user roles" on public.user_roles
   for select using (true);
 
+drop policy if exists "Admins can update user roles" on public.user_roles;
 create policy "Admins can update user roles" on public.user_roles
   for all using (
     exists (
@@ -238,9 +267,11 @@ create policy "Admins can update user roles" on public.user_roles
   );
 
 -- Channels Policies
+drop policy if exists "Authenticated users can select channels" on public.community_channels;
 create policy "Authenticated users can select channels" on public.community_channels
   for select using (auth.uid() is not null);
 
+drop policy if exists "Admins can manage channels" on public.community_channels;
 create policy "Admins can manage channels" on public.community_channels
   for all using (
     exists (
@@ -250,9 +281,11 @@ create policy "Admins can manage channels" on public.community_channels
   );
 
 -- Messages Policies
+drop policy if exists "Authenticated users can select community messages" on public.community_messages;
 create policy "Authenticated users can select community messages" on public.community_messages
   for select using (auth.uid() is not null);
 
+drop policy if exists "Users can insert their own messages if not muted" on public.community_messages;
 create policy "Users can insert their own messages if not muted" on public.community_messages
   for insert with check (
     auth.uid() = sender_id and not exists (
@@ -261,12 +294,15 @@ create policy "Users can insert their own messages if not muted" on public.commu
     )
   );
 
+drop policy if exists "Users can update their own messages" on public.community_messages;
 create policy "Users can update their own messages" on public.community_messages
   for update using (auth.uid() = sender_id);
 
+drop policy if exists "Users can delete their own messages" on public.community_messages;
 create policy "Users can delete their own messages" on public.community_messages
   for delete using (auth.uid() = sender_id);
 
+drop policy if exists "Admins and moderators can delete any message" on public.community_messages;
 create policy "Admins and moderators can delete any message" on public.community_messages
   for delete using (
     exists (
@@ -276,31 +312,39 @@ create policy "Admins and moderators can delete any message" on public.community
   );
 
 -- Notifications Policies
+drop policy if exists "Users can manage their own notifications" on public.notifications;
 create policy "Users can manage their own notifications" on public.notifications
   for all using (auth.uid() = user_id);
 
 -- Study Streaks Policies
+drop policy if exists "Users can view all study streaks" on public.study_streaks;
 create policy "Users can view all study streaks" on public.study_streaks
   for select using (auth.uid() is not null);
 
+drop policy if exists "Users can manage their own study streaks" on public.study_streaks;
 create policy "Users can manage their own study streaks" on public.study_streaks
   for all using (auth.uid() = user_id);
 
 -- Leaderboards Policies
+drop policy if exists "Anyone can view leaderboards" on public.leaderboards;
 create policy "Anyone can view leaderboards" on public.leaderboards
   for select using (true);
 
 -- Achievements Policies
+drop policy if exists "Anyone can view achievements" on public.achievements;
 create policy "Anyone can view achievements" on public.achievements
   for select using (true);
 
+drop policy if exists "System can manage achievements" on public.achievements;
 create policy "System can manage achievements" on public.achievements
   for all using (auth.uid() is not null);
 
 -- Resources Policies
+drop policy if exists "Anyone can view resources" on public.resources;
 create policy "Anyone can view resources" on public.resources
   for select using (true);
 
+drop policy if exists "Admins can manage resources" on public.resources;
 create policy "Admins can manage resources" on public.resources
   for all using (
     exists (
@@ -308,3 +352,14 @@ create policy "Admins can manage resources" on public.resources
       where user_roles.user_id = auth.uid() and user_roles.role = 'admin'
     )
   );
+
+-- Progress Policies
+drop policy if exists "Anyone can view progress" on public.progress;
+create policy "Anyone can view progress" on public.progress
+  for select using (true);
+
+drop policy if exists "Anyone can manage progress" on public.progress;
+create policy "Anyone can manage progress" on public.progress
+  for all using (true);
+
+

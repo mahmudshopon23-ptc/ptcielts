@@ -541,19 +541,58 @@ app.get("/api/health", (req, res) => {
 
 // Proxy route to render Supabase HTML files as proper HTML instead of plain text
 app.get("/api/listening-html", async (req, res) => {
-  const { url } = req.query;
-  if (!url || typeof url !== "string") {
-    return res.status(400).send("URL parameter is required.");
-  }
   try {
-    const fetchResponse = await fetch(url);
-    if (!fetchResponse.ok) {
-      throw new Error(`Failed to fetch URL. Status: ${fetchResponse.status}`);
-    }
-    let htmlText = await fetchResponse.text();
+    const { url, testId } = req.query;
+    const urlStr = typeof url === "string" ? url : "";
+    let htmlText = "";
+    let baseUrl = "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/";
 
-    // Derive base URL to resolve all relative assets (images, audio files, scripts, styles) directly to Supabase storage
-    const baseUrl = url.substring(0, url.lastIndexOf("/") + 1);
+    if (urlStr) {
+      baseUrl = urlStr.substring(0, urlStr.lastIndexOf("/") + 1);
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        const fetchResponse = await fetch(urlStr, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (fetchResponse.ok) {
+          htmlText = await fetchResponse.text();
+        } else {
+          console.warn(`Remote fetch for ${urlStr} returned status ${fetchResponse.status}, switching to local fallback.`);
+        }
+      } catch (err: any) {
+        console.warn("Remote fetch for listening html failed or timed out, switching to local fallback:", err?.message || err);
+      }
+    }
+
+    // Fallback to local file in public/ directory if remote fetch fails or is empty
+    if (!htmlText) {
+      let testNum = 1;
+      if (testId) {
+        const parsed = Number(testId);
+        if (parsed === 100 || parsed === 10) testNum = 10;
+        else if (parsed > 0) testNum = parsed % 10 || 10;
+      } else if (urlStr) {
+        const match = urlStr.match(/Test-?0?(\d+)/i) || urlStr.match(/TEST-?0?(\d+)/i);
+        if (match) testNum = Number(match[1]);
+      }
+
+      const localFileName = `listening_test${testNum}.html`;
+      const localPath = path.join(process.cwd(), "public", localFileName);
+      if (fs.existsSync(localPath)) {
+        try {
+          htmlText = fs.readFileSync(localPath, "utf-8");
+          console.log(`Successfully served local fallback listening test file: ${localFileName}`);
+        } catch (e) {
+          console.error(`Failed to read local fallback ${localPath}:`, e);
+        }
+      }
+    }
+
+    if (!htmlText) {
+      return res.status(404).send("Listening test content not found.");
+    }
+
+    // Derive base tag to resolve all relative assets (images, audio files, scripts, styles) directly to Supabase storage
     const baseTag = `<base href="${baseUrl}">`;
 
     // Prevent top/parent window navigation/redirects
@@ -2591,17 +2630,10 @@ app.post("/api/supabase/progress", async (req, res) => {
   try {
     const supabase = getSupabase();
     if (supabase) {
-      // Try to ensure user exists
-      try {
-        await supabase.from("users").upsert({ id: userId, candidate_name: "Candidate" }, { onConflict: "id" });
-      } catch (e) {
-        // Bypassed
-      }
-
       const { data, error } = await supabase
         .from("progress")
         .upsert({
-          user_id: userId,
+          user_id: String(userId),
           test_id: Number(testId),
           answers,
           flags,
@@ -2616,13 +2648,13 @@ app.post("/api/supabase/progress", async (req, res) => {
         .select();
 
       if (error) {
-        console.log("Supabase progress upsert bypassed (tables might not exist):", error.message);
+        console.log("Supabase progress upsert notice (using server local store fallback):", error.message);
       } else {
         return res.json({ success: true, data });
       }
     }
   } catch (error: any) {
-    console.log("Supabase progress upsert error bypassed:", error.message || error);
+    console.log("Supabase progress upsert error notice (using server local store fallback):", error.message || error);
   }
 
   // Fallback response

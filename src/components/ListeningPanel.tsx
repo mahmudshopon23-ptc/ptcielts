@@ -189,7 +189,8 @@ export default function ListeningPanel({
     ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-02.html" 
     : "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-01.html";
 
-  const proxiedUrl = `/api/listening-html?url=${encodeURIComponent(rawUrl)}`;
+  const testNumStr = getTestNumStr();
+  const proxiedUrl = `/api/listening-html?url=${encodeURIComponent(rawUrl)}&testId=${testNumStr}`;
 
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
   const [isLoadingHtml, setIsLoadingHtml] = useState<boolean>(true);
@@ -201,7 +202,14 @@ export default function ListeningPanel({
     setFetchError(null);
 
     fetch(proxiedUrl)
-      .then((res) => {
+      .then(async (res) => {
+        if (!res.ok) {
+          console.warn(`Primary listening proxy fetch failed (${res.status}), trying static local fallback...`);
+          return fetch(`/listening_test${testNumStr}.html`);
+        }
+        return res;
+      })
+      .then(async (res) => {
         if (!res.ok) {
           throw new Error(`Failed to load listening test content (Status ${res.status})`);
         }
@@ -224,7 +232,7 @@ export default function ListeningPanel({
     return () => {
       isMounted = false;
     };
-  }, [proxiedUrl]);
+  }, [proxiedUrl, testNumStr]);
 
   // Local band score calculator matching official IELTS Academic Listening descriptors
   const getListeningBandScore = (score: number, total: number = 40) => {

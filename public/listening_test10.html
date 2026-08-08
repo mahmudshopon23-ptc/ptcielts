@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Listening Test 10</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:Arial,sans-serif;background-color:#fff;line-height:1.4;font-size:16px}
+        .header{background:#fff;padding:12px 20px;border-bottom:1px solid #e0e0e0;display:flex;justify-content:space-between;align-items:center;position:fixed;top:0;left:0;right:0;z-index:100;height:60px}
+        .test-title{font-weight:bold;font-size:16px;color:#333}
+        .header-icons{display:flex;gap:10px;align-items:center}
+        #volume-slider{-webkit-appearance:none;width:120px;height:6px;background:linear-gradient(to right,#4a90e2 100%,#ddd 100%);outline:none;border-radius:3px;cursor:pointer}
+        #volume-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#333;cursor:pointer}
+        #volume-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#333;cursor:pointer;border:none}
+        .icon{width:20px;height:20px;cursor:pointer;opacity:.7;color:#333;display:flex;align-items:center;justify-content:center}
+        .icon:hover{opacity:1}
+        #play-pause-btn{background:none;border:none;padding:0}
+        .main-container{margin-top:60px;display:flex;background:#fff;padding-bottom:100px}
+        .left-panel{width:100%;padding:20px}
+        .right-panel{display:none;width:50%;padding:20px;position:relative}
+        .question-number{background:#fff;border:1px solid #4a90e2;padding:4px 8px;border-radius:3px;font-weight:bold;font-size:14px;color:#4a90e2;min-width:30px;text-align:center;display:inline-block}
+        .nav-arrows{position:fixed;bottom:100px;right:20px;display:flex;gap:5px;z-index:101}
+        .nav-arrow{width:50px;height:50px;background:#333;color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold}
+        .nav-arrow:hover{background:#555}
+        .nav-arrow:disabled{background:#ccc;cursor:not-allowed}
+        .nav-row{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:0;display:flex;align-items:center;height:80px;z-index:100;border-top:1px solid #e0e0e0;overflow-x:auto}
+        .footer__questionWrapper___1tZ46{display:flex;align-items:center;margin-right:20px}
+        .footer__questionNo___3WNct{background:none;border:none;padding:10px 15px;font-size:16px;font-weight:600;color:#333;cursor:pointer;display:flex;align-items:center;gap:5px;transition:background-color .2s}
+        .footer__questionNo___3WNct:hover{background-color:#f8f9fa}
+        .section-prefix{font-size:16px}
+        .sectionNr{font-size:16px;font-weight:bold}
+        .attemptedCount{font-size:14px;color:#666;margin-left:5px;font-weight:400}
+        @media(max-width:768px){.attemptedCount{display:none}}
+        .footer__questionWrapper___1tZ46.selected .attemptedCount{display:none}
+        .footer__subquestionWrapper___9GgoP{display:none;gap:2px;margin-left:10px}
+        .footer__questionWrapper___1tZ46.selected .footer__subquestionWrapper___9GgoP{display:flex}
+        .subQuestion{width:32px;height:32px;border:1px solid #ccc;background:#fff;color:#333;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;border-radius:2px}
+        .subQuestion.answered{background-color:#e9ecef;border-color:#ddd}
+        .subQuestion.correct{background-color:#28a745;color:#fff;border-color:#28a745}
+        .subQuestion.incorrect{background-color:#dc3545;color:#fff;border-color:#dc3545}
+        .subQuestion:hover{background-color:#f0f0f0;border-color:#999}
+        .subQuestion.active{background-color:#4a90e2;color:#fff;border-color:#4a90e2}
+        .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        .footer__deliverButton___3FM07{margin-left:auto;margin-right:20px;background-color:#f0f0f0;color:#333;border:1px solid #ccc;padding:12px 20px;border-radius:4px;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background-color .2s,border-color .2s;min-width:170px;justify-content:center;white-space:nowrap}
+        .footer__deliverButton___3FM07:hover{background-color:#e0e0e0;border-color:#bbb}
+        .footer__deliverButton___3FM07:disabled{background:#e9ecef;color:#6c757d;cursor:not-allowed;border-color:#ddd}
+        .hidden{display:none}
+        .context-menu{position:absolute;background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:1000;display:none;min-width:140px}
+        .context-menu-item{padding:12px 16px;cursor:pointer;font-size:16px;border-bottom:1px solid #f0f0f0;transition:background-color .2s;display:flex;align-items:center;gap:8px}
+        .context-menu-item:hover{background-color:#f8f9fa}
+        .context-menu-item:last-child{border-bottom:none}
+        .highlight{background-color:#ff0}
+        .comment-highlight{background-color:#90EE90;position:relative;cursor:help}
+        .comment-tooltip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:8px 12px;border-radius:4px;font-size:14px;white-space:nowrap;z-index:1000;opacity:0;pointer-events:none;transition:opacity .3s}
+        .comment-highlight:hover .comment-tooltip{opacity:1}
+        .question{margin-bottom:40px}
+        .question p{margin-bottom:10px}
+        .question-prompt{margin-bottom:20px}
+        .question ul{list-style:none;padding-left:0}
+        .question ul li{margin-bottom:5px}
+        .answer-input{border:1px solid #888;border-radius:4px;background-color:#fff;padding:2px 5px;font-size:16px;text-align:center;margin-right:4px;margin-left:4px}
+        .answer-input::placeholder{color:#999;font-weight:bold;text-align:center}
+        .answer-input.correct{border-color:#28a745;background-color:#e9f7ef}
+        .answer-input.incorrect{border-color:#dc3545;background-color:#f8d7da;color:#721c24}
+        .answer-input{z-index:10;position:relative;pointer-events:auto}
+        .drag-item{background:#fff;border:1px solid #ddd;padding:8px 12px;border-radius:4px;cursor:move;font-size:15px;transition:all .2s;user-select:none}
+        .drag-item:hover{background:#e9ecef}
+        .drag-item.dragging{opacity:.5;transform:rotate(2deg)}
+        .drop-zone{border:1px dashed #ccc;border-radius:4px;min-height:48px;transition:background-color .2s,border-color .2s;padding:5px;display:flex;align-items:center;justify-content:center}
+        .drop-zone.drag-over{background-color:#e6f4ff;border-color:#4a90e2}
+        .drop-zone.correct{background-color:#e9f7ef;border-color:#28a745;border-style:solid}
+        .drop-zone.incorrect{background-color:#f8d7da;border-color:#dc3545;border-style:solid}
+        .drop-zone .drag-item{cursor:default;width:100%}
+        .drag-item.selected{border-color:#4a90e2;box-shadow:0 0 0 1px #4a90e2}
+        .questions-container{width:100%;max-width:900px}
+        audio{width:100%;margin-bottom:20px}
+        .part-header{background-color:#f1f2ec;padding:15px;border-radius:5px;margin-bottom:20px;border:1px solid #e0e0e0}
+        .part-header p{margin:0}
+        .question li.correct{color:#155724;font-weight:bold}
+        .question li.incorrect{color:#721c24}
+        .question li.correct::before{content:'✔ ';color:#28a745}
+        .question li.incorrect::before{content:'✖ ';color:#dc3545}
+        @keyframes flash{0%{background-color:#e6f4ff}100%{background-color:transparent}}
+        .question.flash{animation:flash 1s ease-out}
+        .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background-color:rgba(0,0,0,.6);z-index:2000;display:flex;justify-content:center;align-items:center;padding:20px}
+        .modal-content{background:#fff;padding:25px;border-radius:8px;width:100%;max-width:800px;max-height:90vh;overflow-y:auto;box-shadow:0 5px 15px rgba(0,0,0,.3)}
+        .modal-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd;padding-bottom:15px;margin-bottom:20px}
+        .modal-header h2{font-size:24px;color:#333}
+        .modal-close-btn{background:none;border:none;font-size:28px;cursor:pointer;color:#888;line-height:1}
+        .modal-close-btn:hover{color:#333}
+        #score-summary{font-size:18px;font-weight:bold;margin-bottom:20px}
+        #result-details table{width:100%;border-collapse:collapse;font-size:14px}
+        #result-details th,#result-details td{border:1px solid #ddd;padding:10px;text-align:left;vertical-align:middle}
+        #result-details th{background-color:#f8f9fa;font-weight:600}
+        #result-details td:nth-child(1){font-weight:bold;text-align:center}
+        .result-correct{color:#28a745;font-weight:bold}
+        .result-incorrect{color:#dc3545;font-weight:bold}
+        .context-menu-icon{width:16px;height:16px;display:inline-block;vertical-align:middle;margin-right:8px}
+        .matching-options-list{display:flex;flex-direction:column;gap:10px;flex:1.5;padding:0;border:none;min-height:250px}
+        .option strong,.question ul li label strong{display:none}
+        .mobile-selection-menu{position:absolute;background:#333;color:#fff;padding:6px 10px;border-radius:6px;display:flex;gap:8px;z-index:3000;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+        .mobile-selection-menu button{background:transparent;border:1px solid #fff;color:#fff;padding:4px 8px;border-radius:4px;font-size:14px}
+        .mobile-selection-menu.hidden{display:none}
+        .notes-block{background:#fafafa;border:1px solid #e0e0e0;border-radius:6px;padding:20px 24px;margin-top:10px;line-height:1.7}
+        .notes-block h3{font-size:18px;margin-bottom:12px;color:#222}
+        .notes-block h4{font-size:16px;margin:18px 0 10px;color:#333}
+        .notes-block ul{list-style:disc;padding-left:22px;margin-bottom:8px}
+        .notes-block ul li{margin-bottom:8px}
+        .notes-block ul ul{list-style:circle;margin-top:6px}
+        .match-layout{display:flex;gap:30px;margin-top:20px;align-items:flex-start;flex-wrap:wrap}
+        .match-options-box{flex:0 0 320px;background-color:#f8f9fa;border:1px solid #ddd;border-radius:5px;padding:15px}
+        .match-options-box p{font-weight:bold;margin-bottom:12px;font-size:15px}
+        .match-questions-box{flex:1;min-width:280px}
+        .matching-table{flex:2;border-collapse:collapse;width:100%}
+        .matching-table th,.matching-table td{border:1px solid #ddd;padding:12px;text-align:left;vertical-align:middle}
+        .matching-table th{background-color:#f8f9fa;font-weight:600}
+        .matching-table .drop-zone{min-height:48px;padding:5px;display:flex;align-items:center;justify-content:center;background-color:#fff;border:1px dashed #ccc;border-radius:4px}
+        .matching-table .drop-zone .drag-item{width:100%;text-align:left;padding:8px 5px}
+        .source-tag{display:inline-block;background:#e9ecef;color:#555;font-size:12px;padding:2px 8px;border-radius:3px;margin-left:8px;font-weight:normal}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="test-title">Advanced Listening Test 10</div>
+        <div class="header-icons">
+            <button id="play-pause-btn" class="icon" title="Play/Pause"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+            <div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg></div>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="1">
+        </div>
+    </div>
+    <div class="main-container">
+        <div class="left-panel">
+
+            <!-- PART 1: Cambridge 18 Test 1 – Transport Survey -->
+            <div id="part-1" class="question-part">
+                <div class="part-header">
+                    <p><strong>Part 1</strong> <span class="source-tag">Cambridge IELTS 18 – Test 1</span></p>
+                    <p>Listen and answer questions 1–10.</p>
+                </div>
+                <div class="questions-container">
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 1–10</strong></p>
+                            <p>Complete the notes below.</p>
+                            <p>Write <strong>ONE WORD AND/OR A NUMBER</strong> for each answer.</p>
+                        </div>
+                        <div class="notes-block">
+                            <h3>Transport Survey</h3>
+                            <p>Name: Sadie Jones</p>
+                            <p>Year of birth: 1991</p>
+                            <ul>
+                                <li>Postcode: <input type="text" class="answer-input" id="q1" placeholder="1" style="width:120px;"></li>
+                            </ul>
+                            <h4>Travelling by bus</h4>
+                            <ul>
+                                <li>Date of bus journey: <input type="text" class="answer-input" id="q2" placeholder="2" style="width:140px;"></li>
+                                <li>Reason for trip: shopping and visit to the <input type="text" class="answer-input" id="q3" placeholder="3" style="width:120px;"></li>
+                                <li>Travelled by bus because cost of <input type="text" class="answer-input" id="q4" placeholder="4" style="width:120px;"> too high</li>
+                                <li>Got on bus at <input type="text" class="answer-input" id="q5" placeholder="5" style="width:120px;"> Street</li>
+                            </ul>
+                            <h4>Complaints about bus service</h4>
+                            <ul>
+                                <li>bus today was <input type="text" class="answer-input" id="q6" placeholder="6" style="width:120px;"></li>
+                                <li>frequency of buses in the <input type="text" class="answer-input" id="q7" placeholder="7" style="width:120px;"></li>
+                            </ul>
+                            <h4>Travelling by car</h4>
+                            <ul>
+                                <li>Goes to the <input type="text" class="answer-input" id="q8" placeholder="8" style="width:120px;"> by car</li>
+                            </ul>
+                            <h4>Travelling by bike</h4>
+                            <ul>
+                                <li>Dislikes travelling by bike in the city centre because of the <input type="text" class="answer-input" id="q9" placeholder="9" style="width:120px;"></li>
+                                <li>Doesn't own a bike because of a lack of <input type="text" class="answer-input" id="q10" placeholder="10" style="width:120px;"></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PART 2: Cambridge 19 Test 2 – Lifeboat Volunteer -->
+            <div id="part-2" class="question-part hidden">
+                <div class="part-header">
+                    <p><strong>Part 2</strong> <span class="source-tag">Cambridge IELTS 19 – Test 2</span></p>
+                    <p>Listen and answer questions 11–20.</p>
+                </div>
+                <div class="questions-container">
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 11–16</strong></p>
+                            <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
+                        </div>
+                        <p><strong>11</strong> What made David leave London and move to Northsea?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q11" value="A"> <strong>A</strong> He was eager to develop a hobby.</label></li>
+                            <li><label><input type="radio" name="q11" value="B"> <strong>B</strong> He wanted to work shorter hours.</label></li>
+                            <li><label><input type="radio" name="q11" value="C"> <strong>C</strong> He found his job in website design unsatisfying.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>12</strong> The Lifeboat Institution in Northsea was built with money provided by</p>
+                        <ul>
+                            <li><label><input type="radio" name="q12" value="A"> <strong>A</strong> the government.</label></li>
+                            <li><label><input type="radio" name="q12" value="B"> <strong>B</strong> a generous individual.</label></li>
+                            <li><label><input type="radio" name="q12" value="C"> <strong>C</strong> a local business.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>13</strong> During the health assessment, the doctors</p>
+                        <ul>
+                            <li><label><input type="radio" name="q13" value="A"> <strong>A</strong> were initially concerned about his vision.</label></li>
+                            <li><label><input type="radio" name="q13" value="B"> <strong>B</strong> found he needed glasses.</label></li>
+                            <li><label><input type="radio" name="q13" value="C"> <strong>C</strong> checked his hearing carefully.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>14</strong> As a helmsman, David says that</p>
+                        <ul>
+                            <li><label><input type="radio" name="q14" value="A"> <strong>A</strong> he always launches immediately.</label></li>
+                            <li><label><input type="radio" name="q14" value="B"> <strong>B</strong> he has final responsibility for the launch decision.</label></li>
+                            <li><label><input type="radio" name="q14" value="C"> <strong>C</strong> he relies on more experienced volunteers.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>15</strong> As well as going out on the lifeboat, David</p>
+                        <ul>
+                            <li><label><input type="radio" name="q15" value="A"> <strong>A</strong> gives talks to local groups about water safety.</label></li>
+                            <li><label><input type="radio" name="q15" value="B"> <strong>B</strong> organises fundraising activities.</label></li>
+                            <li><label><input type="radio" name="q15" value="C"> <strong>C</strong> trains new volunteers.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>16</strong> David says that the residential training course</p>
+                        <ul>
+                            <li><label><input type="radio" name="q16" value="A"> <strong>A</strong> helped him develop mental resilience.</label></li>
+                            <li><label><input type="radio" name="q16" value="B"> <strong>B</strong> taught him advanced navigation skills.</label></li>
+                            <li><label><input type="radio" name="q16" value="C"> <strong>C</strong> improved his leadership abilities.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 17–18</strong></p>
+                            <p>Choose <strong>TWO</strong> letters, A–E. Which TWO things does David say about the lifeboat volunteer training?</p>
+                        </div>
+                        <div class="match-layout">
+                            <div class="match-options-box">
+                                <p>Training features</p>
+                                <div class="matching-options-list" id="part2-opt1">
+                                    <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> It was held locally.</div>
+                                    <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> It developed his leadership skills.</div>
+                                    <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> The rope and knots training was quite brief.</div>
+                                    <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> The exercises built up his mental strength.</div>
+                                    <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> It was more difficult than expected.</div>
+                                </div>
+                            </div>
+                            <div class="match-questions-box">
+                                <table class="matching-table">
+                                    <thead><tr><th style="width:50%;">Select TWO</th><th style="width:50%;">Answer</th></tr></thead>
+                                    <tbody>
+                                        <tr><td><strong>17</strong></td><td><div class="drop-zone" data-question="q17"><span style="color:#999;font-style:italic;">Drop here</span></div></td></tr>
+                                        <tr><td><strong>18</strong></td><td><div class="drop-zone" data-question="q18"><span style="color:#999;font-style:italic;">Drop here</span></div></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 19–20</strong></p>
+                            <p>Choose <strong>TWO</strong> letters, A–E. Which TWO things does David say about being a volunteer?</p>
+                        </div>
+                        <div class="match-layout">
+                            <div class="match-options-box">
+                                <p>Volunteer features</p>
+                                <div class="matching-options-list" id="part2-opt2">
+                                    <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> You need to be available at short notice.</div>
+                                    <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> You meet a wide range of people.</div>
+                                    <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> The work can be physically demanding.</div>
+                                    <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> It requires specialist qualifications.</div>
+                                    <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> It can be emotionally difficult at times.</div>
+                                </div>
+                            </div>
+                            <div class="match-questions-box">
+                                <table class="matching-table">
+                                    <thead><tr><th style="width:50%;">Select TWO</th><th style="width:50%;">Answer</th></tr></thead>
+                                    <tbody>
+                                        <tr><td><strong>19</strong></td><td><div class="drop-zone" data-question="q19"><span style="color:#999;font-style:italic;">Drop here</span></div></td></tr>
+                                        <tr><td><strong>20</strong></td><td><div class="drop-zone" data-question="q20"><span style="color:#999;font-style:italic;">Drop here</span></div></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PART 3: Cambridge 16 Test 3 – Diet & Obesity -->
+            <div id="part-3" class="question-part hidden">
+                <div class="part-header">
+                    <p><strong>Part 3</strong> <span class="source-tag">Cambridge IELTS 16 – Test 3</span></p>
+                    <p>Listen and answer questions 21–30.</p>
+                </div>
+                <div class="questions-container">
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 21–22</strong></p>
+                            <p>Which TWO points does Adam make about his experiment on artificial sweeteners? Choose <strong>TWO</strong> letters, A–E.</p>
+                        </div>
+                        <div class="match-layout">
+                            <div class="match-options-box">
+                                <p>Points about the experiment</p>
+                                <div class="matching-options-list" id="part3-opt1">
+                                    <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> The results were what he had predicted.</div>
+                                    <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> The experiment was simple to set up.</div>
+                                    <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> A large sample of people was tested.</div>
+                                    <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> The subjects were unaware of what they were drinking.</div>
+                                    <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> The test was repeated several times for each person.</div>
+                                </div>
+                            </div>
+                            <div class="match-questions-box">
+                                <table class="matching-table">
+                                    <thead><tr><th style="width:50%;">Select TWO</th><th style="width:50%;">Answer</th></tr></thead>
+                                    <tbody>
+                                        <tr><td><strong>21</strong></td><td><div class="drop-zone" data-question="q21"><span style="color:#999;font-style:italic;">Drop here</span></div></td></tr>
+                                        <tr><td><strong>22</strong></td><td><div class="drop-zone" data-question="q22"><span style="color:#999;font-style:italic;">Drop here</span></div></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 23–24</strong></p>
+                            <p>Which TWO problems did Rosie have when measuring the fat content of nuts? Choose <strong>TWO</strong> letters, A–E.</p>
+                        </div>
+                        <div class="match-layout">
+                            <div class="match-options-box">
+                                <p>Problems with the experiment</p>
+                                <div class="matching-options-list" id="part3-opt2">
+                                    <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> She used the wrong sort of nuts.</div>
+                                    <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> She used an unsuitable chemical.</div>
+                                    <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> She did not grind the nuts finely enough.</div>
+                                    <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> The information on the nut package was incorrect.</div>
+                                    <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> The weighing scales may have been unsuitable.</div>
+                                </div>
+                            </div>
+                            <div class="match-questions-box">
+                                <table class="matching-table">
+                                    <thead><tr><th style="width:50%;">Select TWO</th><th style="width:50%;">Answer</th></tr></thead>
+                                    <tbody>
+                                        <tr><td><strong>23</strong></td><td><div class="drop-zone" data-question="q23"><span style="color:#999;font-style:italic;">Drop here</span></div></td></tr>
+                                        <tr><td><strong>24</strong></td><td><div class="drop-zone" data-question="q24"><span style="color:#999;font-style:italic;">Drop here</span></div></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 25–30</strong></p>
+                            <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
+                        </div>
+                        <p><strong>25</strong> Adam suggests that restaurants could reduce obesity if their menus</p>
+                        <ul>
+                            <li><label><input type="radio" name="q25" value="A"> <strong>A</strong> offered fewer options.</label></li>
+                            <li><label><input type="radio" name="q25" value="B"> <strong>B</strong> had more low-calorie foods.</label></li>
+                            <li><label><input type="radio" name="q25" value="C"> <strong>C</strong> were organised in a particular way.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>26</strong> The students agree that food manufacturers deliberately</p>
+                        <ul>
+                            <li><label><input type="radio" name="q26" value="A"> <strong>A</strong> make calorie counts hard to understand.</label></li>
+                            <li><label><input type="radio" name="q26" value="B"> <strong>B</strong> fail to provide accurate calorie counts.</label></li>
+                            <li><label><input type="radio" name="q26" value="C"> <strong>C</strong> use ineffective methods to reduce calories.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>27</strong> What does Rosie say about levels of exercise in England?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q27" value="A"> <strong>A</strong> The amount recommended is much too low.</label></li>
+                            <li><label><input type="radio" name="q27" value="B"> <strong>B</strong> Most people overestimate how much they do.</label></li>
+                            <li><label><input type="radio" name="q27" value="C"> <strong>C</strong> Women now exercise more than they used to.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>28</strong> Adam refers to the location and width of stairs in a train station to illustrate</p>
+                        <ul>
+                            <li><label><input type="radio" name="q28" value="A"> <strong>A</strong> practical changes that can influence people's behaviour.</label></li>
+                            <li><label><input type="radio" name="q28" value="B"> <strong>B</strong> methods of helping people who have mobility problems.</label></li>
+                            <li><label><input type="radio" name="q28" value="C"> <strong>C</strong> ways of preventing accidents by controlling crowd movement.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>29</strong> What do the students agree about including reference to exercise in their presentation?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q29" value="A"> <strong>A</strong> They should probably leave it out.</label></li>
+                            <li><label><input type="radio" name="q29" value="B"> <strong>B</strong> They need to do more research on it.</label></li>
+                            <li><label><input type="radio" name="q29" value="C"> <strong>C</strong> They should discuss this with their tutor.</label></li>
+                        </ul>
+                    </div>
+                    <div class="question">
+                        <p><strong>30</strong> What are the students going to do next for their presentation?</p>
+                        <ul>
+                            <li><label><input type="radio" name="q30" value="A"> <strong>A</strong> practise giving it.</label></li>
+                            <li><label><input type="radio" name="q30" value="B"> <strong>B</strong> create some slides.</label></li>
+                            <li><label><input type="radio" name="q30" value="C"> <strong>C</strong> decide on its content and organisation.</label></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PART 4: Cambridge 21 Test 4 – Music Therapy for Surgical Patients -->
+            <div id="part-4" class="question-part hidden">
+                <div class="part-header">
+                    <p><strong>Part 4</strong> <span class="source-tag">Cambridge IELTS 21 – Test 4</span></p>
+                    <p>Listen and answer questions 31–40.</p>
+                </div>
+                <div class="questions-container">
+                    <div class="question">
+                        <div class="question-prompt">
+                            <p><strong>Questions 31–40</strong></p>
+                            <p>Complete the notes below.</p>
+                            <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
+                        </div>
+                        <div class="notes-block">
+                            <h3>Music therapy for surgical patients</h3>
+                            <h4>Background</h4>
+                            <ul>
+                                <li>Surgery impacts patients because they may experience discomfort or unwelcome changes to their <input type="text" class="answer-input" id="q31" placeholder="31" style="width:120px;">.</li>
+                                <li>Current post-surgical strategies focus mainly on pain relief.</li>
+                            </ul>
+                            <h4>Recent research</h4>
+                            <ul>
+                                <li>A study reviewed data from about 100 <input type="text" class="answer-input" id="q32" placeholder="32" style="width:120px;"> and found that listening to music
+                                    <ul>
+                                        <li>improved hospital patients' sense of wellbeing.</li>
+                                        <li>reduced the length of their stay.</li>
+                                    </ul>
+                                </li>
+                                <li>The patients in the study all listened to music with a <input type="text" class="answer-input" id="q33" placeholder="33" style="width:120px;"> effect.</li>
+                                <li>The music was mostly played through music <input type="text" class="answer-input" id="q34" placeholder="34" style="width:120px;">.</li>
+                                <li>Patients reported an absence or low levels of <input type="text" class="answer-input" id="q35" placeholder="35" style="width:120px;">.</li>
+                                <li>Medical records confirmed that patients who were played music in hospital needed less <input type="text" class="answer-input" id="q36" placeholder="36" style="width:120px;"> than those who weren't played music.</li>
+                                <li>The best results were achieved when patients were played music while they were <input type="text" class="answer-input" id="q37" placeholder="37" style="width:120px;">.</li>
+                                <li>The study concluded that playing music was effective because it served as a <input type="text" class="answer-input" id="q38" placeholder="38" style="width:120px;">.</li>
+                                <li>The researchers recommend playing either music or sounds from <input type="text" class="answer-input" id="q39" placeholder="39" style="width:120px;"> to all surgical patients.</li>
+                                <li>A future study will investigate the best <input type="text" class="answer-input" id="q40" placeholder="40" style="width:120px;"> for the music.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="right-panel"></div>
+    </div>
+    <audio id="global-audio-player" class="hidden" preload="auto"></audio>
+    <div class="nav-arrows">
+        <button class="nav-arrow" onclick="previousPart()" id="prevBtn">‹</button>
+        <button class="nav-arrow" onclick="nextPart()" id="nextBtn">›</button>
+    </div>
+    <nav class="nav-row perScorableItem" aria-label="Questions">
+        <div class="footer__questionWrapper___1tZ46 multiple" role="tablist">
+            <button role="tab" class="footer__questionNo___3WNct" onclick="switchToPart(1)"><span><span aria-hidden="true" class="section-prefix">Part </span><span class="sectionNr" aria-hidden="true">1</span><span class="attemptedCount" aria-hidden="true">0 of 10</span></span></button>
+            <div class="footer__subquestionWrapper___9GgoP">
+                <button class="subQuestion scorable-item" onclick="goToQuestion(1)"><span class="sr-only">Question 1</span><span aria-hidden="true">1</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(2)"><span class="sr-only">Question 2</span><span aria-hidden="true">2</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(3)"><span class="sr-only">Question 3</span><span aria-hidden="true">3</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(4)"><span class="sr-only">Question 4</span><span aria-hidden="true">4</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(5)"><span class="sr-only">Question 5</span><span aria-hidden="true">5</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(6)"><span class="sr-only">Question 6</span><span aria-hidden="true">6</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(7)"><span class="sr-only">Question 7</span><span aria-hidden="true">7</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(8)"><span class="sr-only">Question 8</span><span aria-hidden="true">8</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(9)"><span class="sr-only">Question 9</span><span aria-hidden="true">9</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(10)"><span class="sr-only">Question 10</span><span aria-hidden="true">10</span></button>
+            </div>
+        </div>
+        <div class="footer__questionWrapper___1tZ46 multiple" role="tablist">
+            <button role="tab" class="footer__questionNo___3WNct" onclick="switchToPart(2)"><span><span aria-hidden="true" class="section-prefix">Part </span><span class="sectionNr" aria-hidden="true">2</span><span class="attemptedCount" aria-hidden="true">0 of 10</span></span></button>
+            <div class="footer__subquestionWrapper___9GgoP">
+                <button class="subQuestion scorable-item" onclick="goToQuestion(11)"><span class="sr-only">Question 11</span><span aria-hidden="true">11</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(12)"><span class="sr-only">Question 12</span><span aria-hidden="true">12</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(13)"><span class="sr-only">Question 13</span><span aria-hidden="true">13</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(14)"><span class="sr-only">Question 14</span><span aria-hidden="true">14</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(15)"><span class="sr-only">Question 15</span><span aria-hidden="true">15</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(16)"><span class="sr-only">Question 16</span><span aria-hidden="true">16</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(17)"><span class="sr-only">Question 17</span><span aria-hidden="true">17</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(18)"><span class="sr-only">Question 18</span><span aria-hidden="true">18</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(19)"><span class="sr-only">Question 19</span><span aria-hidden="true">19</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(20)"><span class="sr-only">Question 20</span><span aria-hidden="true">20</span></button>
+            </div>
+        </div>
+        <div class="footer__questionWrapper___1tZ46 multiple" role="tablist">
+            <button role="tab" class="footer__questionNo___3WNct" onclick="switchToPart(3)"><span><span aria-hidden="true" class="section-prefix">Part </span><span class="sectionNr" aria-hidden="true">3</span><span class="attemptedCount" aria-hidden="true">0 of 10</span></span></button>
+            <div class="footer__subquestionWrapper___9GgoP">
+                <button class="subQuestion scorable-item" onclick="goToQuestion(21)"><span class="sr-only">Question 21</span><span aria-hidden="true">21</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(22)"><span class="sr-only">Question 22</span><span aria-hidden="true">22</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(23)"><span class="sr-only">Question 23</span><span aria-hidden="true">23</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(24)"><span class="sr-only">Question 24</span><span aria-hidden="true">24</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(25)"><span class="sr-only">Question 25</span><span aria-hidden="true">25</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(26)"><span class="sr-only">Question 26</span><span aria-hidden="true">26</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(27)"><span class="sr-only">Question 27</span><span aria-hidden="true">27</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(28)"><span class="sr-only">Question 28</span><span aria-hidden="true">28</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(29)"><span class="sr-only">Question 29</span><span aria-hidden="true">29</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(30)"><span class="sr-only">Question 30</span><span aria-hidden="true">30</span></button>
+            </div>
+        </div>
+        <div class="footer__questionWrapper___1tZ46 multiple" role="tablist">
+            <button role="tab" class="footer__questionNo___3WNct" onclick="switchToPart(4)"><span><span aria-hidden="true" class="section-prefix">Part </span><span class="sectionNr" aria-hidden="true">4</span><span class="attemptedCount" aria-hidden="true">0 of 10</span></span></button>
+            <div class="footer__subquestionWrapper___9GgoP">
+                <button class="subQuestion scorable-item" onclick="goToQuestion(31)"><span class="sr-only">Question 31</span><span aria-hidden="true">31</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(32)"><span class="sr-only">Question 32</span><span aria-hidden="true">32</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(33)"><span class="sr-only">Question 33</span><span aria-hidden="true">33</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(34)"><span class="sr-only">Question 34</span><span aria-hidden="true">34</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(35)"><span class="sr-only">Question 35</span><span aria-hidden="true">35</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(36)"><span class="sr-only">Question 36</span><span aria-hidden="true">36</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(37)"><span class="sr-only">Question 37</span><span aria-hidden="true">37</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(38)"><span class="sr-only">Question 38</span><span aria-hidden="true">38</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(39)"><span class="sr-only">Question 39</span><span aria-hidden="true">39</span></button>
+                <button class="subQuestion scorable-item" onclick="goToQuestion(40)"><span class="sr-only">Question 40</span><span aria-hidden="true">40</span></button>
+            </div>
+        </div>
+        <button id="deliver-button" aria-label="Review your answers" class="footer__deliverButton___3FM07"><span>Check Answers</span></button>
+    </nav>
+    <div id="contextMenu" class="context-menu">
+        <div class="context-menu-item" onclick="highlightText()"><span class="context-menu-icon"><svg viewBox="0 0 24 24" fill="black"><path d="M15.24 12.32L12.28 9.36l-1.04 1.04-1.04-1.04-1.04 1.04-1.04-1.04-1.04 1.04-1.04-1.04-3.12 3.12c-.59.58-1.54.58-2.12 0l-1.04-1.04c-.58-.59-.58-1.54 0-2.12L7.88.88c.59-.58 1.54-.58 2.12 0l1.04 1.04 1.04-1.04 1.04 1.04 1.04-1.04 1.04 1.04 1.04-1.04 3.12 3.12c.58.59.58 1.54 0 2.12l-1.04 1.04c-.58.59-1.54.59-2.12 0z"/></svg></span><span>Highlight</span></div>
+        <div class="context-menu-item" onclick="addComment()"><span class="context-menu-icon"><svg viewBox="0 0 24 24" fill="black"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></span><span>Comment</span></div>
+        <div class="context-menu-item" onclick="clearHighlight()"><span class="context-menu-icon"><svg viewBox="0 0 24 24" fill="black"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></span><span>Clear</span></div>
+        <div class="context-menu-item" onclick="clearAllHighlights()"><span class="context-menu-icon"><svg viewBox="0 0 24 24" fill="black"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></span><span>Clear All</span></div>
+    </div>
+    <div id="mobile-selection-menu" class="mobile-selection-menu hidden"><button onclick="highlightText()">Highlight</button><button onclick="addComment()">Comment</button></div>
+    <div id="result-modal" class="modal-overlay" style="display:none;"><div class="modal-content"><div class="modal-header"><h2>Your Results</h2><button id="modal-close-button" class="modal-close-btn">&times;</button></div><div class="modal-body"><p id="score-summary"></p><div id="result-details"></div></div></div></div>
+
+<script>
+let currentPart=1,currentQuestion=1,selectedText='',selectedRange=null,draggedElement=null,contextElement=null;
+const correctAnswers={
+'q1':['dw30 7yz','dw3q 7yz','dw307yz'],'q2':['24 april','24th april','24','24(th) april'],'q3':['dentist'],'q4':['parking'],'q5':['claxby'],
+'q6':['late'],'q7':['evening'],'q8':['supermarket'],'q9':['pollution'],'q10':['storage'],
+'q11':['A'],'q12':['B'],'q13':['A'],'q14':['B'],'q15':['A'],'q16':['A'],
+'q17':['C','E'],'q18':['C','E'],'q19':['A','B'],'q20':['A','B'],
+'q21':['C','D'],'q22':['C','D'],'q23':['C','E'],'q24':['C','E'],
+'q25':['C'],'q26':['A'],'q27':['B'],'q28':['A'],'q29':['A'],'q30':['C'],
+'q31':['routine'],'q32':['trials'],'q33':['calming'],'q34':['pillows'],'q35':['anxiety'],
+'q36':['medication'],'q37':['awake'],'q38':['distraction'],'q39':['nature'],'q40':['volume']
+};
+const displayAnswers={
+'q1':'DW30 7YZ','q2':'24(th) April','q3':'dentist','q4':'parking','q5':'Claxby',
+'q6':'late','q7':'evening','q8':'supermarket','q9':'pollution','q10':'storage',
+'q11':'A','q12':'B','q13':'A','q14':'B','q15':'A','q16':'A',
+'q17':'C','q18':'E','q19':'A','q20':'B',
+'q21':'C','q22':'D','q23':'C','q24':'E',
+'q25':'C','q26':'A','q27':'B','q28':'A','q29':'A','q30':'C',
+'q31':'routine','q32':'trials','q33':'calming','q34':'pillows','q35':'anxiety',
+'q36':'medication','q37':'awake','q38':'distraction','q39':'nature','q40':'volume'
+};
+const audioPlayer=document.getElementById('global-audio-player'),volumeSlider=document.getElementById('volume-slider'),playPauseBtn=document.getElementById('play-pause-btn');
+audioPlayer.volume=1;
+const audioSources={
+1:'https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test1-part1.mp3',
+2:'https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test2-part2.m4a',
+3:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test3-Part3.mp3',
+4:'https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test4-part4.MP3'
+};
+function isAnswerCorrect(k,ua){if(!ua)return false;const a=correctAnswers[k]||[],n=String(ua).trim().toLowerCase();return a.some(x=>String(x).trim().toLowerCase()===n)}
+function updateAnsweredIndicators(){for(let q=1;q<=40;q++){const b=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(!b)continue;if(b.classList.contains('correct')||b.classList.contains('incorrect'))continue;let ok=false;const ti=document.getElementById(`q${q}`),ri=document.querySelector(`input[name="q${q}"]:checked`),dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);if(ti&&ti.tagName!=='SELECT'&&ti.value.trim()!=='')ok=true;else if(ri)ok=true;else if(dz&&dz.querySelector('.drag-item'))ok=true;if(ok)b.classList.add('answered');else b.classList.remove('answered')}for(let p=1;p<=4;p++)updateAttemptedCount(p)}
+function switchToPart(pn,ap=true){if(currentPart!==pn){currentQuestion=(pn-1)*10+1}currentPart=pn;audioPlayer.src=audioSources[pn];audioPlayer.load();document.querySelectorAll('.question-part').forEach(p=>p.classList.add('hidden'));const s=document.getElementById(`part-${pn}`);if(s)s.classList.remove('hidden');updateNavigation();if(ap){const pr=audioPlayer.play();if(pr!==undefined)pr.catch(()=>showPlayButton())}updatePlayPauseIcon()}
+function showPlayButton(){let o=document.getElementById('play-overlay');if(!o){o=document.createElement('div');o.id='play-overlay';o.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#4a90e2;color:white;padding:12px 24px;border-radius:8px;cursor:pointer;z-index:1000;font-size:16px;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.2);display:flex;align-items:center;gap:10px';o.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg> Click to Start Audio';o.addEventListener('click',()=>{audioPlayer.play().then(()=>{o.remove();updatePlayPauseIcon()}).catch(e=>console.log(e))});document.body.appendChild(o)}o.style.display='flex'}
+function updatePlayPauseIcon(){if(!playPauseBtn)return;playPauseBtn.innerHTML=audioPlayer.paused?'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>':'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'}
+function updateNavigation(){document.querySelectorAll('.footer__questionWrapper___1tZ46').forEach((w,i)=>{w.classList.remove('selected');updateAttemptedCount(i+1)});const cw=document.querySelectorAll('.footer__questionWrapper___1tZ46')[currentPart-1];if(cw)cw.classList.add('selected');document.getElementById('prevBtn').disabled=currentQuestion===1;document.getElementById('nextBtn').disabled=currentQuestion===40}
+function goToQuestion(qn){currentQuestion=qn;let pn=1;if(qn>10&&qn<=20)pn=2;else if(qn>20&&qn<=30)pn=3;else if(qn>30)pn=4;if(currentPart!==pn)switchToPart(pn,false);document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));const qb=document.querySelector(`.subQuestion[onclick="goToQuestion(${qn})"]`);if(qb)qb.classList.add('active');const el=document.getElementById(`q${qn}`)||document.querySelector(`[data-question="q${qn}"]`)||document.querySelector(`input[name="q${qn}"]`);if(el){const c=el.closest('.question');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1000)}}updateNavigation()}
+function nextPart(){if(currentQuestion<40)goToQuestion(currentQuestion+1)}
+function previousPart(){if(currentQuestion>1)goToQuestion(currentQuestion-1)}
+function highlightText(){if(!selectedRange||selectedRange.collapsed){closeContextMenu();return}const hid='highlight-'+Date.now()+'-'+Math.random().toString(36).substr(2,9);const tw=document.createTreeWalker(selectedRange.commonAncestorContainer,NodeFilter.SHOW_TEXT,n=>{const r=document.createRange();r.selectNode(n);return selectedRange.intersectsNode(n)&&n.textContent.trim()!==''?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);nodes.slice().reverse().forEach(n=>{const s=document.createElement('span');s.className='highlight';s.setAttribute('data-highlight-id',hid);const r=document.createRange();r.selectNode(n);if(n===selectedRange.startContainer)r.setStart(n,selectedRange.startOffset);if(n===selectedRange.endContainer)r.setEnd(n,selectedRange.endOffset);try{const c=r.extractContents();s.appendChild(c);r.insertNode(s)}catch(e){}});closeContextMenu()}
+function addComment(){const ct=prompt('Enter your comment:');if(!ct||!selectedRange||selectedRange.collapsed){closeContextMenu();return}const hid='highlight-'+Date.now()+'-'+Math.random().toString(36).substr(2,9);const tw=document.createTreeWalker(selectedRange.commonAncestorContainer,NodeFilter.SHOW_TEXT,n=>{const r=document.createRange();r.selectNode(n);return selectedRange.intersectsNode(n)&&n.textContent.trim()!==''?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);const spans=nodes.map(()=>{const s=document.createElement('span');s.className='comment-highlight';s.setAttribute('data-highlight-id',hid);return s});if(spans.length>0){const t=document.createElement('span');t.className='comment-tooltip';t.textContent=ct;spans[0].appendChild(t)}nodes.slice().reverse().forEach((n,i)=>{const si=nodes.length-1-i,sp=spans[si],r=document.createRange();r.selectNode(n);if(n===selectedRange.startContainer)r.setStart(n,selectedRange.startOffset);if(n===selectedRange.endContainer)r.setEnd(n,selectedRange.endOffset);try{const c=r.extractContents();sp.appendChild(c);r.insertNode(sp)}catch(e){}});closeContextMenu()}
+function clearHighlight(){const el=contextElement;if(!el){closeContextMenu();return}const hid=el.getAttribute('data-highlight-id');const els=hid?Array.from(document.querySelectorAll(`[data-highlight-id="${hid}"]`)):[el];let cp=els.length>0?els[0].parentNode:null;els.forEach(e=>{const p=e.parentNode,f=document.createDocumentFragment();while(e.firstChild){if(e.firstChild.nodeType===1&&e.firstChild.classList.contains('comment-tooltip'))e.removeChild(e.firstChild);else f.appendChild(e.firstChild)}p.replaceChild(f,e)});if(cp)cp.normalize();closeContextMenu()}
+function clearAllHighlights(){document.querySelectorAll('.highlight,.comment-highlight').forEach(e=>{const p=e.parentNode,f=document.createDocumentFragment();while(e.firstChild){if(e.firstChild.nodeType===1&&e.firstChild.classList.contains('comment-tooltip'))e.removeChild(e.firstChild);else f.appendChild(e.firstChild)}p.replaceChild(f,e)});closeContextMenu()}
+function closeContextMenu(){document.getElementById('contextMenu').style.display='none';contextElement=null;const mt=document.getElementById('mobile-selection-menu');if(mt)mt.classList.add('hidden')}
+function updateAttemptedCount(pn){let c=0;const s=(pn-1)*10+1,e=pn*10;for(let q=s;q<=e;q++){const ti=document.getElementById(`q${q}`),ri=document.querySelector(`input[name="q${q}"]:checked`),dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);if(ti&&ti.tagName!=='SELECT'&&ti.value.trim()!=='')c++;else if(ri)c++;else if(dz&&dz.querySelector('.drag-item'))c++}const w=document.querySelectorAll('.footer__questionWrapper___1tZ46'),cd=w[pn-1]&&w[pn-1].querySelector('.attemptedCount');if(cd)cd.textContent=`${c} of 10`}
+function checkAnswers(){let score=0,rd=[];document.querySelectorAll('.correct,.incorrect').forEach(el=>el.classList.remove('correct','incorrect'));
+Object.keys(correctAnswers).forEach(key=>{let ua='',ic=false,qn=parseInt(key.replace('q',''),10);const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${qn})"]`),el=document.getElementById(key),rc=document.querySelector(`input[name="${key}"]:checked`),dz=document.querySelector(`.drop-zone[data-question="${key}"]`);
+if(el&&el.tagName!=='SELECT'){ua=el.value.trim();ic=isAnswerCorrect(key,ua);el.classList.add(ic?'correct':'incorrect')}else if(rc){ua=rc.value;const lb=rc.closest('li');ic=isAnswerCorrect(key,ua);if(lb)lb.classList.add(ic?'correct':'incorrect')}else if(dz){const di=dz.querySelector('.drag-item');ua=di?di.getAttribute('data-value'):'';ic=isAnswerCorrect(key,ua);dz.classList.add(ic?'correct':'incorrect')}
+if(ic)score++;if(btn){btn.classList.remove('answered');btn.classList.add(ic?'correct':'incorrect')}
+rd.push({question:qn,userAnswer:ua||'No Answer',correctAnswer:displayAnswers[key]||String(correctAnswers[key][0]),isCorrect:ic})});
+const db=document.getElementById('deliver-button');db.innerHTML=`<span>Score: ${score} / 40</span>`;db.disabled=true;
+document.querySelectorAll('.answer-input,input[type="radio"]').forEach(i=>i.disabled=true);
+document.querySelectorAll('.drag-item').forEach(i=>{i.setAttribute('draggable','false');i.style.cursor='default'});
+const m=document.getElementById('result-modal'),ss=document.getElementById('score-summary'),rdd=document.getElementById('result-details'),band=scoreToBand(score);
+ss.textContent=`You scored ${score} out of 40. (Approx. Band ${band})`;
+let th='<table><tr><th>Question</th><th>Your Answer</th><th>Correct Answer</th><th>Result</th></tr>';
+rd.forEach(r=>{th+=`<tr><td>${r.question}</td><td>${r.userAnswer}</td><td>${r.correctAnswer}</td><td class="${r.isCorrect?'result-correct':'result-incorrect'}">${r.isCorrect?'✔ Correct':'✖ Incorrect'}</td></tr>`});
+th+='</table>';rdd.innerHTML=th;m.style.display='flex'}
+function scoreToBand(s){if(s>=39)return'9.0';if(s>=37)return'8.5';if(s>=35)return'8.0';if(s>=32)return'7.5';if(s>=30)return'7.0';if(s>=26)return'6.5';if(s>=23)return'6.0';if(s>=18)return'5.5';if(s>=16)return'5.0';if(s>=13)return'4.5';if(s>=10)return'4.0';return'3.5 or below'}
+playPauseBtn.addEventListener('click',()=>{if(audioPlayer.paused)audioPlayer.play().then(updatePlayPauseIcon).catch(()=>showPlayButton());else{audioPlayer.pause();updatePlayPauseIcon()}});
+window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,true),500));
+document.addEventListener('click',function f(){if(audioPlayer.paused&&audioPlayer.src)audioPlayer.play().then(()=>{const o=document.getElementById('play-overlay');if(o)o.remove();updatePlayPauseIcon()}).catch(e=>console.log(e));document.removeEventListener('click',f)},{once:true});
+audioPlayer.addEventListener('ended',()=>{const o=document.getElementById('play-overlay');if(o)o.remove();updatePlayPauseIcon();if(currentPart<4)setTimeout(()=>switchToPart(currentPart+1,true),1000)});
+audioPlayer.addEventListener('play',updatePlayPauseIcon);audioPlayer.addEventListener('pause',updatePlayPauseIcon);
+volumeSlider.addEventListener('input',e=>{const v=parseFloat(e.target.value);audioPlayer.volume=v;e.target.style.background=`linear-gradient(to right,#4a90e2 ${v*100}%,#ddd ${v*100}%)`});
+volumeSlider.value=1;volumeSlider.style.background='linear-gradient(to right,#4a90e2 100%,#ddd 100%)';
+document.getElementById('deliver-button').addEventListener('click',checkAnswers);
+document.getElementById('modal-close-button').addEventListener('click',()=>document.getElementById('result-modal').style.display='none');
+function setupDragItem(item){item.addEventListener('dragstart',function(e){draggedElement=this;this.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',this.getAttribute('data-value'))});item.addEventListener('dragend',function(){this.classList.remove('dragging')});item.addEventListener('touchstart',function(){draggedElement=this;document.querySelectorAll('.drag-item.selected').forEach(i=>i.classList.remove('selected'));this.classList.add('selected')},{passive:true})}
+document.querySelectorAll('.drag-item').forEach(setupDragItem);
+document.querySelectorAll('.drop-zone').forEach(zone=>{zone.addEventListener('dragover',function(e){e.preventDefault();e.dataTransfer.dropEffect='move';this.classList.add('drag-over')});zone.addEventListener('dragleave',function(){this.classList.remove('drag-over')});zone.addEventListener('drop',function(e){e.preventDefault();this.classList.remove('drag-over');if(draggedElement){const ex=this.querySelector('.drag-item');if(ex&&ex!==draggedElement){const sl=ex.closest('.match-layout')?ex.closest('.match-layout').querySelector('.matching-options-list'):document.querySelector('.matching-options-list');if(sl)sl.appendChild(ex)}const ph=this.querySelector('span');if(ph)ph.remove();this.appendChild(draggedElement);draggedElement.classList.remove('dragging','selected');draggedElement=null;updateAnsweredIndicators()}})});
+document.body.addEventListener('click',function(e){const item=e.target.closest('.drag-item');if(item&&item.getAttribute('draggable')==='true'){document.querySelectorAll('.drag-item.selected').forEach(i=>i.classList.remove('selected'));item.classList.add('selected');draggedElement=item;return}const dz=e.target.closest('.drop-zone');if(dz&&draggedElement){const ex=dz.querySelector('.drag-item');if(ex&&ex!==draggedElement){const sl=ex.closest('.match-layout')?ex.closest('.match-layout').querySelector('.matching-options-list'):document.querySelector('.matching-options-list');if(sl)sl.appendChild(ex)}const ph=dz.querySelector('span');if(ph)ph.remove();dz.appendChild(draggedElement);draggedElement.classList.remove('selected');draggedElement=null;updateAnsweredIndicators()}});
+document.querySelectorAll('.matching-options-list').forEach(list=>{list.addEventListener('dragover',function(e){e.preventDefault();e.dataTransfer.dropEffect='move'});list.addEventListener('drop',function(e){e.preventDefault();if(draggedElement){this.appendChild(draggedElement);draggedElement.classList.remove('dragging','selected');draggedElement=null;updateAnsweredIndicators()}})});
+const mobileToolbar=document.getElementById('mobile-selection-menu');
+function positionToolbar(){const sel=window.getSelection();if(sel.rangeCount===0||sel.isCollapsed){mobileToolbar.classList.add('hidden');return}selectedRange=sel.getRangeAt(0);selectedText=sel.toString();const r=selectedRange,rect=r.getBoundingClientRect();mobileToolbar.style.top=window.scrollY+rect.top-mobileToolbar.offsetHeight-8+'px';mobileToolbar.style.left=window.scrollX+rect.left+'px';mobileToolbar.classList.remove('hidden')}
+document.addEventListener('selectionchange',()=>{if('ontouchstart'in window||navigator.maxTouchPoints>0)setTimeout(positionToolbar,0)});
+document.addEventListener('click',e=>{if(!e.target.closest('#mobile-selection-menu'))mobileToolbar.classList.add('hidden')});
+document.addEventListener('contextmenu',function(e){const sel=window.getSelection();if(sel.rangeCount>0&&!sel.isCollapsed){selectedRange=sel.getRangeAt(0);selectedText=sel.toString();const cm=document.getElementById('contextMenu');cm.style.display='block';cm.style.left=e.pageX+'px';cm.style.top=e.pageY+'px';e.preventDefault()}else if(e.target.closest('.highlight,.comment-highlight')){contextElement=e.target.closest('.highlight,.comment-highlight');const cm=document.getElementById('contextMenu');cm.style.display='block';cm.style.left=e.pageX+'px';cm.style.top=e.pageY+'px';e.preventDefault()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.context-menu'))closeContextMenu()});
+document.addEventListener('input',updateAnsweredIndicators);document.addEventListener('change',updateAnsweredIndicators);
+document.addEventListener('click',e=>{if(e.target.id==='modal-close-button'||e.target.id==='result-modal'){const m=document.getElementById('result-modal');if(m)m.style.display='none'}});
+document.addEventListener('keyup',e=>{if(e.key==='Escape'){const m=document.getElementById('result-modal');if(m)m.style.display='none'}});
+updateNavigation();updateAnsweredIndicators();
+</script>
+</body>
+</html>
