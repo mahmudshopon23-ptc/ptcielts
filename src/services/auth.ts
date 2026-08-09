@@ -96,17 +96,7 @@ export const authService = {
     }
 
     if (data) {
-      const emailClean = (data.email || "").trim().toLowerCase();
-      const isDesignatedAdmin = emailClean === "ieltsptcofficial@gmail.com" || emailClean === "mahmudshoponbd@gmail.com";
-      
-      if (isDesignatedAdmin) {
-        if (data.role !== "admin") {
-          data.role = "admin";
-          supabase.from("profiles").update({ role: "admin", plan: "Premium", subscription_status: "active" }).eq("id", userId).then(({ error: err }) => {
-            if (err) console.warn("Notice: Sync admin role error:", err);
-          });
-        }
-      } else if (!data.role) {
+      if (!data.role || (data.role !== "admin" && data.role !== "student")) {
         data.role = "student";
       }
     }

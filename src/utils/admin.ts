@@ -3,22 +3,16 @@
  * The profiles.role column from Supabase Auth is the single source of truth for role authorization.
  */
 
-export const DEFAULT_ADMIN_EMAILS = [
-  "ieltsptcofficial@gmail.com",
-  "mahmudshoponbd@gmail.com"
-];
-
 /**
- * Helper to check if a user or profile has the 'admin' role.
+ * Helper to check if a user or profile object/role string has the 'admin' role.
  * Role determination uses profiles.role from Supabase Auth as the single source of truth.
+ * Client-side email lists, localStorage flags, or untrusted headers are NEVER used.
  */
-export function checkIsAdmin(userOrRoleOrProfile?: any, directFlag?: boolean): boolean {
-  if (directFlag) return true;
+export function checkIsAdmin(userOrRoleOrProfile?: any): boolean {
   if (!userOrRoleOrProfile) return false;
 
   if (typeof userOrRoleOrProfile === "string") {
-    if (userOrRoleOrProfile === "admin") return true;
-    if (userOrRoleOrProfile === "student") return false;
+    return userOrRoleOrProfile === "admin";
   }
 
   if (typeof userOrRoleOrProfile === "object") {
@@ -29,4 +23,5 @@ export function checkIsAdmin(userOrRoleOrProfile?: any, directFlag?: boolean): b
 
   return false;
 }
+
 

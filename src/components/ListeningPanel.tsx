@@ -196,6 +196,80 @@ export default function ListeningPanel({
   const [isLoadingHtml, setIsLoadingHtml] = useState<boolean>(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
+  const prepareListeningHtmlForIframe = (rawHtml: string): string => {
+    if (!rawHtml) return "";
+    let html = rawHtml;
+
+    const currentOrigin = typeof window !== "undefined" && window.location.origin
+      ? window.location.origin
+      : "";
+    const baseHref = currentOrigin ? `${currentOrigin}/` : "/";
+
+    if (/<base\s+href=/i.test(html)) {
+      html = html.replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, `<base href="${baseHref}">`);
+    } else if (/<head>/i.test(html)) {
+      html = html.replace(/<head>/i, `<head>\n  <base href="${baseHref}">`);
+    } else {
+      html = `<head><base href="${baseHref}"></head>\n` + html;
+    }
+
+    html = html.replace(/(['"])\/assets\//gi, "$1assets/");
+
+    const audioPatchScript = `
+<script>
+(function() {
+  document.addEventListener('DOMContentLoaded', function() {
+    var audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
+    if (!audioPlayer) return;
+
+    var origPlay = audioPlayer.play;
+    audioPlayer.play = function() {
+      var res = origPlay.apply(this, arguments);
+      if (res && res.catch) {
+        res.catch(function(err) {
+          console.warn('[Audio Autoplay Restricted]:', err);
+          var overlay = document.getElementById('play-overlay');
+          if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'play-overlay';
+            overlay.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#0052CC;color:#fff;padding:12px 24px;border-radius:10px;cursor:pointer;z-index:99999;font-weight:bold;box-shadow:0 10px 25px rgba(0,0,0,0.35);font-family:sans-serif;font-size:14px;';
+            overlay.innerHTML = '▶ Click Here to Start Audio';
+            overlay.onclick = function() {
+              audioPlayer.play().then(function() {
+                overlay.remove();
+              }).catch(function(e) { console.error('Play retry error:', e); });
+            };
+            document.body.appendChild(overlay);
+          } else {
+            overlay.style.display = 'block';
+          }
+        });
+      }
+      return res;
+    };
+
+    audioPlayer.addEventListener('error', function(e) {
+      console.warn('[Audio Load Failure]:', audioPlayer.src);
+      var src = audioPlayer.getAttribute('src') || '';
+      if (src && !src.startsWith('http')) {
+        audioPlayer.src = window.location.origin + '/' + src.replace(/^\\//, '');
+        audioPlayer.load();
+      }
+    });
+  });
+})();
+</script>
+`;
+
+    if (/<head>/i.test(html)) {
+      html = html.replace(/<head>/i, `<head>\n${audioPatchScript}`);
+    } else {
+      html = audioPatchScript + html;
+    }
+
+    return html;
+  };
+
   useEffect(() => {
     let isMounted = true;
     setIsLoadingHtml(true);
@@ -217,7 +291,7 @@ export default function ListeningPanel({
       })
       .then((text) => {
         if (isMounted) {
-          setHtmlContent(text);
+          setHtmlContent(prepareListeningHtmlForIframe(text));
           setIsLoadingHtml(false);
         }
       })

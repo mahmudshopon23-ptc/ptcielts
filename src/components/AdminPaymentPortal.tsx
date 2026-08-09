@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSupabase } from "../context/SupabaseContext";
+import { supabase } from "../lib/supabase";
 import { 
   FileCheck, 
   CheckCircle2, 
@@ -50,12 +51,21 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedScreenshot, setSelectedScreenshot] = useState<string | null>(null);
 
+  const getAuthHeaders = async () => {
+    const session = (await supabase.auth.getSession()).data.session;
+    const token = session?.access_token || "";
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { "Authorization": `Bearer ${token}` } : {})
+    };
+  };
+
   const fetchPayments = async () => {
     setLoading(true);
     setError("");
     try {
-      const emailQuery = user?.email ? `?senderEmail=${encodeURIComponent(user.email)}` : "";
-      const res = await fetch(`/api/payments/manual-list${emailQuery}`);
+      const headers = await getAuthHeaders();
+      const res = await fetch("/api/payments/manual-list", { headers });
       const text = await res.text();
       const data = text ? JSON.parse(text) : {};
       if (res.ok && data.success) {
@@ -79,15 +89,15 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
     setError("");
     setSuccessMsg("");
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch("/api/payments/manual-approve", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           paymentId: payment.id,
           userId: payment.userId,
           planId: payment.planId,
-          transactionId: payment.transactionId,
-          senderEmail: user?.email
+          transactionId: payment.transactionId
         })
       });
       const text = await res.text();
@@ -111,13 +121,13 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
     setError("");
     setSuccessMsg("");
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch("/api/payments/manual-reject", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           paymentId: payment.id,
-          transactionId: payment.transactionId,
-          senderEmail: user?.email
+          transactionId: payment.transactionId
         })
       });
       const text = await res.text();
