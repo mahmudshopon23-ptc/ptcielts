@@ -278,6 +278,7 @@ export default function Dashboard({
 }: DashboardProps) {
   const { 
     user, 
+    profile,
     signIn,
     signInWithEmail, 
     upgradeSubscription, 
@@ -320,8 +321,16 @@ export default function Dashboard({
     }
   };
 
-  const userEmail = (user?.email || (typeof window !== "undefined" ? localStorage.getItem("ielts_candidate_email") : "") || "").toLowerCase();
-  const isAdmin = checkIsAdmin(userEmail);
+  const isAdmin = user?.role === "admin" || profile?.role === "admin";
+
+  // Reorganized SaaS Layout States
+  const [activeNav, setActiveNav] = useState("dashboard");
+
+  useEffect(() => {
+    if (!isAdmin && activeNav === "admin_payments") {
+      setActiveNav("dashboard");
+    }
+  }, [isAdmin, activeNav]);
 
   const [pendingPaymentsCount, setPendingPaymentsCount] = useState<number>(0);
 
@@ -423,7 +432,6 @@ export default function Dashboard({
   };
 
   // Reorganized SaaS Layout States
-  const [activeNav, setActiveNav] = useState("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);

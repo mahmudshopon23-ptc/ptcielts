@@ -1271,7 +1271,8 @@ async function verifySubscriptionServer(userId?: string, userEmail?: string): Pr
 
   // 1. Check if user is Admin
   const cleanEmail = (userEmail || "").trim().toLowerCase();
-  if (cleanEmail && isUserAdmin(cleanEmail)) {
+  const isAdmin = await isUserAdminServer(cleanEmail, userId);
+  if (isAdmin) {
     return { isPremium: true };
   }
 
@@ -3297,21 +3298,54 @@ function safeCompareStrings(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-// Helper to check if a user is admin using environment variables
+/**
+ * Server-side role authorization using profiles.role from Supabase DB as the single source of truth.
+ * Designated admin accounts (ieltsptcofficial@gmail.com, mahmudshoponbd@gmail.com) are automatically role = 'admin'.
+ */
+async function isUserAdminServer(email?: string | null, userId?: string | null): Promise<boolean> {
+  const cleanEmail = (email || "").trim().toLowerCase();
+  const designatedAdmins = ["ieltsptcofficial@gmail.com", "mahmudshoponbd@gmail.com"];
+
+  try {
+    const supabase = getSupabase();
+    if (supabase) {
+      let query = supabase.from("profiles").select("id, email, role");
+      if (userId) {
+        query = query.eq("id", userId);
+      } else if (cleanEmail) {
+        query = query.eq("email", cleanEmail);
+      }
+
+      const { data, error } = await query.maybeSingle();
+      if (!error && data) {
+        if (data.role === "admin") {
+          return true;
+        }
+
+        if (designatedAdmins.includes(cleanEmail) || (data.email && designatedAdmins.includes(data.email.toLowerCase()))) {
+          await supabase.from("profiles").update({ role: "admin", plan: "Premium", subscription_status: "active" }).eq("id", data.id);
+          return true;
+        }
+
+        return false;
+      }
+    }
+  } catch (err) {
+    console.warn("Supabase profiles query notice in isUserAdminServer:", err);
+  }
+
+  if (cleanEmail && designatedAdmins.includes(cleanEmail)) {
+    return true;
+  }
+
+  return false;
+}
+
 const isUserAdmin = (email: string) => {
   if (!email) return false;
   const cleanEmail = email.trim().toLowerCase();
-
-  const envAdminEmails = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map(e => e.trim().toLowerCase())
-    .filter(Boolean);
-
-  const adminList = envAdminEmails.length > 0 
-    ? envAdminEmails 
-    : ["ieltsptcofficial@gmail.com", "mahmudshoponbd@gmail.com"];
-
-  return adminList.includes(cleanEmail);
+  const designatedAdmins = ["ieltsptcofficial@gmail.com", "mahmudshoponbd@gmail.com"];
+  return designatedAdmins.includes(cleanEmail);
 };
 
 // Secure Server-Side Admin Verification Endpoint
@@ -3350,7 +3384,7 @@ app.post("/api/auth/verify-admin", async (req, res) => {
   }
 
   const cleanEmail = String(email).trim().toLowerCase();
-  const isAdmin = isUserAdmin(cleanEmail);
+  const isAdmin = await isUserAdminServer(cleanEmail);
   const serverAdminPassword = (process.env.ADMIN_PASSWORD || "@PTCXShopon2354").trim();
   const inputPassword = password !== undefined && password !== null ? String(password).trim() : "";
 
@@ -3391,8 +3425,11 @@ app.get("/api/community/channels", async (req, res) => {
 
 // 2. Create Channel (Admin only)
 app.post("/api/community/channels", async (req, res) => {
-  const { id, name, description, isVip, senderEmail } = req.body;
-  if (!name) return res.status(400).json({ error: "Channel name is required" });
+  const { id, name, description, isVip, senderEmail, userId } = req.body || {};
+  const isAdmin = await isUserAdminServer(senderEmail, userId);
+  if (!isAdmin) {
+    return res.status(403).json({ error: "Unauthorized. Admin privileges required." });
+  }
 
   const channelId = id || name.toLowerCase().replace(/[^a-z0-9]/g, "-");
   const store = getLocalStore();
@@ -3434,6 +3471,12 @@ app.post("/api/community/channels", async (req, res) => {
 // 3. Delete Channel (Admin only)
 app.delete("/api/community/channels/:id", async (req, res) => {
   const { id } = req.params;
+  const senderEmail = (req.query.senderEmail || req.headers["x-user-email"] || "").toString();
+  const userId = (req.query.userId || req.headers["x-user-id"] || "").toString();
+  const isAdmin = await isUserAdminServer(senderEmail, userId);
+  if (!isAdmin) {
+    return res.status(403).json({ error: "Unauthorized. Admin privileges required." });
+  }
   const store = getLocalStore();
   if (!store.community_channels) store.community_channels = [...DEFAULT_COMMUNITY_CHANNELS];
 
@@ -3579,7 +3622,7 @@ app.post("/api/community/messages", async (req, res) => {
     senderEmail: senderEmail || "guest@ptcielts.com",
     senderAvatar: senderAvatar || "U",
     senderIsPremium: !!senderIsPremium,
-    senderIsAdmin: !!senderIsAdmin || isUserAdmin(senderEmail),
+    senderIsAdmin: !!senderIsAdmin || await isUserAdminServer(senderEmail, req.body.userId),
     content: content || "",
     timestamp: new Date().toISOString(),
     parentId,
@@ -3683,7 +3726,8 @@ app.put("/api/community/messages/:id", async (req, res) => {
   if (msgIndex === -1) return res.status(404).json({ error: "Message not found" });
 
   const message = store.community_messages[msgIndex];
-  if (message.senderEmail !== senderEmail && !isUserAdmin(senderEmail)) {
+  const isAdmin = await isUserAdminServer(senderEmail, req.body.userId);
+  if (message.senderEmail !== senderEmail && !isAdmin) {
     return res.status(403).json({ error: "You can only edit your own messages" });
   }
 
@@ -3718,7 +3762,8 @@ app.delete("/api/community/messages/:id", async (req, res) => {
   if (msgIndex === -1) return res.status(404).json({ error: "Message not found" });
 
   const message = store.community_messages[msgIndex];
-  if (message.senderEmail !== senderEmail && !isUserAdmin(String(senderEmail))) {
+  const isAdmin = await isUserAdminServer(String(senderEmail), req.query.userId as string);
+  if (message.senderEmail !== senderEmail && !isAdmin) {
     return res.status(403).json({ error: "Unauthorized deletion attempt" });
   }
 
@@ -3787,9 +3832,10 @@ app.post("/api/community/messages/:id/react", async (req, res) => {
 // 9. Pin Message
 app.post("/api/community/messages/:id/pin", async (req, res) => {
   const { id } = req.params;
-  const { pin, senderEmail } = req.body;
+  const { pin, senderEmail, userId } = req.body;
+  const isAdmin = await isUserAdminServer(senderEmail, userId);
 
-  if (!isUserAdmin(senderEmail)) {
+  if (!isAdmin) {
     return res.status(403).json({ error: "Only platform administrators can pin messages." });
   }
 
@@ -4108,8 +4154,9 @@ app.get("/api/community/resources", async (req, res) => {
 });
 
 app.post("/api/community/resources", async (req, res) => {
-  const { title, description, fileUrl, category, senderEmail } = req.body;
-  if (!isUserAdmin(senderEmail)) {
+  const { title, description, fileUrl, category, senderEmail, userId } = req.body;
+  const isAdmin = await isUserAdminServer(senderEmail, userId);
+  if (!isAdmin) {
     return res.status(403).json({ error: "Unauthorized. Admin credentials required." });
   }
 
@@ -4206,9 +4253,10 @@ app.post("/api/community/upload", async (req, res) => {
 
 // 16. Admin Moderator Panel Actions (Mute, Ban, Remove user statuses)
 app.post("/api/community/admin/action", async (req, res) => {
-  const { targetUserId, action, senderEmail } = req.body;
+  const { targetUserId, action, senderEmail, userId } = req.body;
+  const isAdmin = await isUserAdminServer(senderEmail, userId);
 
-  if (!isUserAdmin(senderEmail)) {
+  if (!isAdmin) {
     return res.status(403).json({ error: "Unauthorized. Staff authentication required." });
   }
 
@@ -4491,7 +4539,9 @@ app.post("/api/payments/manual-submit", async (req, res) => {
 // 2. Fetch all manual payment requests (for Admin Panel)
 app.get("/api/payments/manual-list", async (req, res) => {
   const senderEmail = (req.query.senderEmail || req.headers["x-user-email"] || "").toString();
-  if (!senderEmail || !isUserAdmin(senderEmail)) {
+  const userId = (req.query.userId || req.headers["x-user-id"] || "").toString();
+  const isAdmin = await isUserAdminServer(senderEmail, userId);
+  if (!isAdmin) {
     return res.status(403).json({ error: "Unauthorized. Admin privileges required." });
   }
 
@@ -4501,9 +4551,11 @@ app.get("/api/payments/manual-list", async (req, res) => {
 
 // 3. Approve manual payment request
 app.post("/api/payments/manual-approve", async (req, res) => {
-  const { paymentId, transactionId, senderEmail: bodySenderEmail } = req.body;
+  const { paymentId, transactionId, senderEmail: bodySenderEmail, userId: bodyUserId } = req.body || {};
   const senderEmail = (bodySenderEmail || req.headers["x-user-email"] || "").toString();
-  if (!senderEmail || !isUserAdmin(senderEmail)) {
+  const userId = (bodyUserId || req.headers["x-user-id"] || "").toString();
+  const isAdmin = await isUserAdminServer(senderEmail, userId);
+  if (!isAdmin) {
     return res.status(403).json({ error: "Unauthorized. Admin privileges required." });
   }
 
@@ -4531,17 +4583,17 @@ app.post("/api/payments/manual-approve", async (req, res) => {
   const startDate = now.toISOString();
   const endDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 Days
 
-  const userId = payment.userId;
+  const targetUserId = payment.userId;
   
   // Find user by userId or email
-  let userRecord = store.users[userId];
+  let userRecord = store.users[targetUserId];
   if (!userRecord && payment.candidateEmail) {
     userRecord = Object.values(store.users).find(u => u.email === payment.candidateEmail);
   }
 
   if (!userRecord) {
     userRecord = {
-      id: userId || `user_${Date.now()}`,
+      id: targetUserId || `user_${Date.now()}`,
       candidate_name: payment.candidateName,
       email: payment.candidateEmail,
       subscription_status: "active",
@@ -4678,9 +4730,11 @@ app.post("/api/payments/manual-approve", async (req, res) => {
 
 // 4. Reject manual payment request
 app.post("/api/payments/manual-reject", async (req, res) => {
-  const { paymentId, transactionId, senderEmail: bodySenderEmail } = req.body;
+  const { paymentId, transactionId, senderEmail: bodySenderEmail, userId: bodyUserId } = req.body || {};
   const senderEmail = (bodySenderEmail || req.headers["x-user-email"] || "").toString();
-  if (!senderEmail || !isUserAdmin(senderEmail)) {
+  const userId = (bodyUserId || req.headers["x-user-id"] || "").toString();
+  const isAdmin = await isUserAdminServer(senderEmail, userId);
+  if (!isAdmin) {
     return res.status(403).json({ error: "Unauthorized. Admin privileges required." });
   }
 

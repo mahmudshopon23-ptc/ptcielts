@@ -75,10 +75,11 @@ export default function StudentDashboardRedesign({
     examDate,
     setExamDate,
     equippedCrown,
-    setEquippedCrown
+    setEquippedCrown,
+    profile
   } = useSupabase();
 
-  const isAdmin = checkIsAdmin(user?.email);
+  const isAdmin = user?.role === "admin" || profile?.role === "admin";
 
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [tempName, setTempName] = useState(candidateName || "Mahmud Shopon");

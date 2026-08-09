@@ -49,10 +49,10 @@ export default function HelpCenter({
   historicalScoresCount = 0
 }: HelpCenterProps) {
   
-  const { equippedCrown, setEquippedCrown, user, targetBand } = useSupabase();
+  const { equippedCrown, setEquippedCrown, user, profile, targetBand } = useSupabase();
   const [equipToast, setEquipToast] = useState<string | null>(null);
 
-  const isAdmin = checkIsAdmin(user?.email);
+  const isAdmin = user?.role === "admin" || profile?.role === "admin";
 
   // Settings Form States
   const [tempName, setTempName] = useState(candidateName);

@@ -5,6 +5,7 @@ export interface SupabaseUserProfile {
   email: string;
   full_name: string | null;
   avatar_url: string | null;
+  role: "admin" | "student";
   plan: "Free" | "Monthly" | "Premium";
   free_mock_used: boolean;
   subscription_status: string;
@@ -93,6 +94,23 @@ export const authService = {
       console.warn("Note: Profiles table query bypassed (loading local defaults):", error.message);
       return null;
     }
+
+    if (data) {
+      const emailClean = (data.email || "").trim().toLowerCase();
+      const isDesignatedAdmin = emailClean === "ieltsptcofficial@gmail.com" || emailClean === "mahmudshoponbd@gmail.com";
+      
+      if (isDesignatedAdmin) {
+        if (data.role !== "admin") {
+          data.role = "admin";
+          supabase.from("profiles").update({ role: "admin", plan: "Premium", subscription_status: "active" }).eq("id", userId).then(({ error: err }) => {
+            if (err) console.warn("Notice: Sync admin role error:", err);
+          });
+        }
+      } else if (!data.role) {
+        data.role = "student";
+      }
+    }
+
     return data as SupabaseUserProfile | null;
   },
 

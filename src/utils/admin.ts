@@ -1,5 +1,6 @@
 /**
  * PTC IELTS Centralized Admin Authorization Helper
+ * The profiles.role column from Supabase Auth is the single source of truth for role authorization.
  */
 
 export const DEFAULT_ADMIN_EMAILS = [
@@ -8,21 +9,24 @@ export const DEFAULT_ADMIN_EMAILS = [
 ];
 
 /**
- * Helper to check if an email matches configured admin patterns for UI visibility.
- * Note: Real security checks must always take place on the server-side.
+ * Helper to check if a user or profile has the 'admin' role.
+ * Role determination uses profiles.role from Supabase Auth as the single source of truth.
  */
-export function checkIsAdmin(email?: string | null, directFlag?: boolean): boolean {
+export function checkIsAdmin(userOrRoleOrProfile?: any, directFlag?: boolean): boolean {
   if (directFlag) return true;
-  if (!email) return false;
+  if (!userOrRoleOrProfile) return false;
 
-  const cleanEmail = email.trim().toLowerCase();
+  if (typeof userOrRoleOrProfile === "string") {
+    if (userOrRoleOrProfile === "admin") return true;
+    if (userOrRoleOrProfile === "student") return false;
+  }
 
-  const envAdmins = (((import.meta as any).env?.VITE_ADMIN_EMAILS as string) || "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
+  if (typeof userOrRoleOrProfile === "object") {
+    if (userOrRoleOrProfile.role) {
+      return userOrRoleOrProfile.role === "admin";
+    }
+  }
 
-  const allowedList = envAdmins.length > 0 ? envAdmins : DEFAULT_ADMIN_EMAILS;
-  return allowedList.includes(cleanEmail);
+  return false;
 }
 
