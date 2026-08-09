@@ -205,7 +205,7 @@ export default function ListeningPanel({
       .then(async (res) => {
         if (!res.ok) {
           console.warn(`Primary listening proxy fetch failed (${res.status}), trying static local fallback...`);
-          return fetch(`/listening_test${testNumStr}.html`);
+          return fetch(`listening_test${testNumStr}.html`);
         }
         return res;
       })

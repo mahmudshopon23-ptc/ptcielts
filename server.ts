@@ -545,10 +545,12 @@ app.get("/api/listening-html", async (req, res) => {
     const { url, testId } = req.query;
     const urlStr = typeof url === "string" ? url : "";
     let htmlText = "";
-    let baseUrl = "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/";
+
+    const protocol = (req.headers["x-forwarded-proto"] as string) || req.protocol || "http";
+    const host = (req.headers["x-forwarded-host"] as string) || req.get("host") || "localhost:3000";
+    const appOrigin = `${protocol}://${host}`;
 
     if (urlStr) {
-      baseUrl = urlStr.substring(0, urlStr.lastIndexOf("/") + 1);
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 6000);
@@ -592,8 +594,11 @@ app.get("/api/listening-html", async (req, res) => {
       return res.status(404).send("Listening test content not found.");
     }
 
-    // Derive base tag to resolve all relative assets (images, audio files, scripts, styles) directly to Supabase storage
-    const baseTag = `<base href="${baseUrl}">`;
+    // Replace leading slash /assets/ with relative assets/ so base tag resolves audio correctly
+    htmlText = htmlText.replace(/(['"])\/assets\//gi, "$1assets/");
+
+    // Derive base tag pointing to app origin so audio/images load reliably
+    const baseTag = `<base href="${appOrigin}/">`;
 
     // Prevent top/parent window navigation/redirects
     htmlText = htmlText.replace(/top\.location\b/gi, "window._disabled_top_loc");
@@ -4770,7 +4775,18 @@ app.post("/api/payments/manual-reject", async (req, res) => {
 });
 
 
-// Serve frontend assets
+// Serve frontend assets & media files
+app.use("/assets", express.static(path.join(process.cwd(), "public", "assets"), {
+  maxAge: '1d',
+  etag: true,
+  acceptRanges: true
+}));
+app.use(express.static(path.join(process.cwd(), "public"), {
+  maxAge: '1d',
+  etag: true,
+  acceptRanges: true
+}));
+
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     console.log("Starting server in DEVELOPMENT mode with Vite integration...");
