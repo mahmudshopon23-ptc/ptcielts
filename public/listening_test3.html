@@ -551,17 +551,17 @@ function updatePlayIcon(){
     : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
 }
 
-function showPlayOverlay(){
-  let o=document.getElementById('play-overlay');
-  if(!o){
-    o=document.createElement('div'); o.id='play-overlay';
-    o.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#4a90e2;color:#fff;padding:12px 22px;border-radius:8px;cursor:pointer;z-index:1000;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.2)';
-    o.textContent='▶ Click to Start Audio';
-    o.onclick=()=>audioPlayer.play().then(()=>{o.remove();updatePlayIcon();});
-    document.body.appendChild(o);
-  }
+function showPlayOverlay() {
+    let o = document.getElementById("play-overlay");
+    if (o) o.remove();
+    const ap = document.getElementById("global-audio-player") || (typeof audioPlayer !== "undefined" ? audioPlayer : null);
+    if (ap && ap.paused) {
+        ap.play().catch(function(){});
+    }
 }
-
+function showPlayButton() {
+    showPlayOverlay();
+}
 function switchToPart(p, andPlay=true){
   if(currentPart!==p) currentQuestion=(p-1)*10+1;
   currentPart=p;

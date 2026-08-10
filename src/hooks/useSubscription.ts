@@ -7,12 +7,17 @@ export function useSubscription() {
     unlockFreeTest
   } = useSupabase();
 
-  const plan = user?.subscriptionStatus || "free";
-  const isPremium = Boolean(plan && plan.toLowerCase() !== "free" && plan.toLowerCase() !== "none");
-  const freeMockUsed = user?.unlocked_test_id === 999;
+  const role = user?.role || "student";
+  const subscriptionStatus = (user?.subscriptionStatus || "free").toLowerCase();
+  const hasActiveSubscription = subscriptionStatus === "active";
+  const isPremium = role === "admin" || hasActiveSubscription;
+  const freeMockUsed = Boolean(user?.unlocked_test_id && user.unlocked_test_id > 1);
 
   return {
-    plan,
+    role,
+    plan: subscriptionStatus,
+    subscriptionStatus,
+    hasActiveSubscription,
     isPremium,
     freeMockUsed,
     upgradeSubscription,
@@ -21,3 +26,4 @@ export function useSubscription() {
     isFreeTrialAvailable: !freeMockUsed
   };
 }
+

@@ -8,6 +8,7 @@ export interface SupabaseUserProfile {
   role: "admin" | "student";
   plan: "Free" | "Monthly" | "Premium";
   free_mock_used: boolean;
+  unlocked_test_id?: number | null;
   subscription_status: string;
   subscription_start: string | null;
   subscription_end: string | null;

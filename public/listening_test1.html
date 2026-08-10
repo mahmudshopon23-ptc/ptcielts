@@ -1501,21 +1501,17 @@
         
         // Show play button overlay if autoplay is restricted by browser
         function showPlayButton() {
-            let o = document.getElementById('play-overlay');
-            if (!o) {
-                o = document.createElement('div');
-                o.id = 'play-overlay';
-                o.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> <span>Click to Start Listening Audio</span>';
-                o.addEventListener('click', () => {
-                    audioPlayer.play().then(() => {
-                        o.remove();
-                    }).catch(e => console.log('Play click failed:', e));
-                });
-                document.body.appendChild(o);
-            }
-        }
-
-        function updateNavigation() {
+    let o = document.getElementById("play-overlay");
+    if (o) o.remove();
+    const ap = document.getElementById("global-audio-player") || (typeof audioPlayer !== "undefined" ? audioPlayer : null);
+    if (ap && ap.paused) {
+        ap.play().catch(function(){});
+    }
+}
+function showPlayOverlay() {
+    showPlayButton();
+}
+function updateNavigation() {
             document.querySelectorAll('.footer__questionWrapper___1tZ46').forEach((wrapper, index) => {
                 wrapper.classList.remove('selected');
                 updateAttemptedCount(index + 1);

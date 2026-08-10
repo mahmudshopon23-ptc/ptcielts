@@ -669,7 +669,7 @@ export default function CommunityHub({
 
               {/* Message thread items */}
               {(activeDmUser ? (dmMessages[activeDmUser.email] || []) : filteredMessages).map((msg) => {
-                const isAdminMessage = msg.senderIsAdmin || (msg as any).senderRole === "admin" || (msg.senderEmail && (msg.senderEmail.toLowerCase() === "ieltsptcofficial@gmail.com" || msg.senderEmail.toLowerCase() === "mahmudshoponbd@gmail.com"));
+                const isAdminMessage = Boolean(msg.senderIsAdmin || (msg as any).senderRole === "admin");
                 return (
                   <div key={msg.id} className="flex items-start space-x-3 text-left group">
                     <div className="h-8 w-8 rounded-full bg-stone-200 dark:bg-stone-850 overflow-hidden shrink-0 flex items-center justify-center text-xs font-bold text-stone-600 dark:text-stone-300 shadow-3xs">

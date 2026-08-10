@@ -218,45 +218,43 @@ export default function ListeningPanel({
     const audioPatchScript = `
 <script>
 (function() {
+  function playAudioDirectly() {
+    var ap = document.getElementById('global-audio-player') || document.querySelector('audio');
+    if (!ap) return;
+    ap.volume = 1;
+    if (ap.paused && ap.src) {
+      ap.play().catch(function(e) {
+        console.log('[Direct audio play awaiting user gesture]:', e);
+      });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
-    var audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
-    if (!audioPlayer) return;
+    playAudioDirectly();
+    var ap = document.getElementById('global-audio-player') || document.querySelector('audio');
+    if (!ap) return;
 
-    var origPlay = audioPlayer.play;
-    audioPlayer.play = function() {
-      var res = origPlay.apply(this, arguments);
-      if (res && res.catch) {
-        res.catch(function(err) {
-          console.warn('[Audio Autoplay Restricted]:', err);
-          var overlay = document.getElementById('play-overlay');
-          if (!overlay) {
-            overlay = document.createElement('div');
-            overlay.id = 'play-overlay';
-            overlay.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#0052CC;color:#fff;padding:12px 24px;border-radius:10px;cursor:pointer;z-index:99999;font-weight:bold;box-shadow:0 10px 25px rgba(0,0,0,0.35);font-family:sans-serif;font-size:14px;';
-            overlay.innerHTML = '▶ Click Here to Start Audio';
-            overlay.onclick = function() {
-              audioPlayer.play().then(function() {
-                overlay.remove();
-              }).catch(function(e) { console.error('Play retry error:', e); });
-            };
-            document.body.appendChild(overlay);
-          } else {
-            overlay.style.display = 'block';
-          }
-        });
-      }
-      return res;
-    };
-
-    audioPlayer.addEventListener('error', function(e) {
-      console.warn('[Audio Load Failure]:', audioPlayer.src);
-      var src = audioPlayer.getAttribute('src') || '';
+    ap.addEventListener('error', function() {
+      var src = ap.getAttribute('src') || '';
       if (src && !src.startsWith('http')) {
-        audioPlayer.src = window.location.origin + '/' + src.replace(/^\\//, '');
-        audioPlayer.load();
+        ap.src = window.location.origin + '/' + src.replace(/^\\//, '');
+        ap.load();
+        playAudioDirectly();
       }
     });
+
+    ['pointerdown', 'click', 'keydown', 'touchstart', 'scroll', 'focus', 'mousemove'].forEach(function(evt) {
+      document.addEventListener(evt, function() {
+        if (ap.paused && ap.src) {
+          ap.play().catch(function() {});
+        }
+      }, { passive: true });
+    });
   });
+
+  window.addEventListener('load', playAudioDirectly);
+  window.showPlayButton = playAudioDirectly;
+  window.showPlayOverlay = playAudioDirectly;
 })();
 </script>
 `;
@@ -486,9 +484,27 @@ export default function ListeningPanel({
     }
   };
 
-  // When iframe finishes loading, if it is already submitted, trigger evaluation immediately
+  // When iframe finishes loading, trigger audio playback if active, or evaluate if submitted
   const handleIframeLoad = () => {
     setIframeLoaded(true);
+    const iframe = iframeRef.current;
+    if (iframe) {
+      try {
+        const win = iframe.contentWindow;
+        const doc = iframe.contentDocument || win?.document;
+        if (doc) {
+          const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
+          if (audioPlayer && !isSubmitted) {
+            audioPlayer.volume = 1;
+            audioPlayer.play().catch((err) => {
+              console.log("[Parent Frame Direct Play Request]:", err);
+            });
+          }
+        }
+      } catch (e) {
+        console.warn("Iframe audio access note:", e);
+      }
+    }
     if (isSubmitted) {
       pauseIframeAudio();
       setTimeout(() => {
@@ -580,8 +596,28 @@ export default function ListeningPanel({
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
+  // Unblock and play audio silently on any interaction with the panel wrapper
+  const unblockAndPlayAudio = () => {
+    if (isSubmitted) return;
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const win = iframe.contentWindow;
+      const doc = iframe.contentDocument || win?.document;
+      if (!doc) return;
+      const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
+      if (audioPlayer && audioPlayer.paused && audioPlayer.src) {
+        audioPlayer.play().catch(() => {});
+      }
+    } catch (e) {}
+  };
+
   return (
-    <div className={`h-screen flex flex-col overflow-hidden font-sans ${darkMode ? "bg-stone-900 text-stone-100 dark" : "bg-[#FAF8F5] text-stone-900"}`}>
+    <div
+      onPointerDown={unblockAndPlayAudio}
+      onClick={unblockAndPlayAudio}
+      className={`h-screen flex flex-col overflow-hidden font-sans ${darkMode ? "bg-stone-900 text-stone-100 dark" : "bg-[#FAF8F5] text-stone-900"}`}
+    >
       
       {/* Top Header Bar */}
       <header className="flex items-center justify-between px-6 py-3 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shrink-0 z-10 select-none">

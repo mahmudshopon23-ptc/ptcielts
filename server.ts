@@ -550,7 +550,30 @@ app.get("/api/listening-html", async (req, res) => {
     const host = (req.headers["x-forwarded-host"] as string) || req.get("host") || "localhost:3000";
     const appOrigin = `${protocol}://${host}`;
 
-    if (urlStr) {
+    let testNum = 1;
+    if (testId) {
+      const parsed = Number(testId);
+      if (parsed === 100 || parsed === 10) testNum = 10;
+      else if (parsed > 0) testNum = parsed > 10 ? (parsed % 10 || 10) : parsed;
+    } else if (urlStr) {
+      const match = urlStr.match(/Test-?0?(\d+)/i) || urlStr.match(/TEST-?0?(\d+)/i);
+      if (match) testNum = Number(match[1]) > 10 ? (Number(match[1]) % 10 || 10) : Number(match[1]);
+    }
+
+    // 1. Try local clean listening_test${testNum}.html file first (contains local audio assets)
+    const localFileName = `listening_test${testNum}.html`;
+    const localPath = path.join(process.cwd(), "public", localFileName);
+    if (fs.existsSync(localPath)) {
+      try {
+        htmlText = fs.readFileSync(localPath, "utf-8");
+        console.log(`[Listening Route] Successfully loaded local clean listening file: ${localFileName}`);
+      } catch (e) {
+        console.error(`Failed to read local listening file ${localPath}:`, e);
+      }
+    }
+
+    // 2. Remote fallback if local file is missing
+    if (!htmlText && urlStr) {
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 6000);
@@ -558,41 +581,20 @@ app.get("/api/listening-html", async (req, res) => {
         clearTimeout(timeoutId);
         if (fetchResponse.ok) {
           htmlText = await fetchResponse.text();
-        } else {
-          console.warn(`Remote fetch for ${urlStr} returned status ${fetchResponse.status}, switching to local fallback.`);
         }
       } catch (err: any) {
-        console.warn("Remote fetch for listening html failed or timed out, switching to local fallback:", err?.message || err);
-      }
-    }
-
-    // Fallback to local file in public/ directory if remote fetch fails or is empty
-    if (!htmlText) {
-      let testNum = 1;
-      if (testId) {
-        const parsed = Number(testId);
-        if (parsed === 100 || parsed === 10) testNum = 10;
-        else if (parsed > 0) testNum = parsed % 10 || 10;
-      } else if (urlStr) {
-        const match = urlStr.match(/Test-?0?(\d+)/i) || urlStr.match(/TEST-?0?(\d+)/i);
-        if (match) testNum = Number(match[1]);
-      }
-
-      const localFileName = `listening_test${testNum}.html`;
-      const localPath = path.join(process.cwd(), "public", localFileName);
-      if (fs.existsSync(localPath)) {
-        try {
-          htmlText = fs.readFileSync(localPath, "utf-8");
-          console.log(`Successfully served local fallback listening test file: ${localFileName}`);
-        } catch (e) {
-          console.error(`Failed to read local fallback ${localPath}:`, e);
-        }
+        console.warn("Remote fetch for listening html failed:", err?.message || err);
       }
     }
 
     if (!htmlText) {
       return res.status(404).send("Listening test content not found.");
     }
+
+    // Fix dead third-party audio URLs if present in remote html
+    htmlText = htmlText.replace(/https?:\/\/ieltstrainingonline\.com\/[^\s'"]+/gi, (match) => {
+      return `assets/part1.mp3`;
+    });
 
     // Replace leading slash /assets/ with relative assets/ so base tag resolves audio correctly
     htmlText = htmlText.replace(/(['"])\/assets\//gi, "$1assets/");
@@ -621,29 +623,10 @@ app.get("/api/listening-html", async (req, res) => {
     const scriptToInject = `
 <style>
   #play-overlay, [id*="play-overlay"] {
-    position: fixed !important;
-    top: 15px !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    z-index: 2147483647 !important;
-    background: #002147 !important;
-    color: #ffffff !important;
-    padding: 10px 22px !important;
-    border-radius: 9999px !important;
-    box-shadow: 0 8px 24px rgba(0, 33, 71, 0.4) !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    cursor: pointer !important;
-    border: 2px solid #3b82f6 !important;
-    transition: all 0.2s ease !important;
-  }
-  #play-overlay:hover, [id*="play-overlay"]:hover {
-    background: #1d4ed8 !important;
-    transform: translateX(-50%) scale(1.03) !important;
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
   .custom-highlight-yellow {
     background-color: #fef08a !important;
@@ -778,65 +761,37 @@ app.get("/api/listening-html", async (req, res) => {
     }
   }
 
-  function showStartAudioBanner() {
-    let overlay = document.getElementById('play-overlay');
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'play-overlay';
-      overlay.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> <span>Click to Start Listening Audio</span>';
-      document.body.appendChild(overlay);
-    }
-    overlay.style.setProperty('display', 'flex', 'important');
-    overlay.onclick = function() {
-      const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
-      if (audioPlayer) {
-        audioPlayer.play().then(function() {
-          if (overlay) overlay.remove();
-        }).catch(function(e) { console.warn("Audio play failed on overlay click:", e); });
-      }
-    };
-  }
-
-  window.showPlayButton = showStartAudioBanner;
-  window.showPlayOverlay = showStartAudioBanner;
-
-  function tryAutoPlayAudio() {
+  function tryDirectPlayAudio() {
     ensurePlayButton();
     const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
-    if (audioPlayer && audioPlayer.src) {
-      const p = audioPlayer.play();
-      if (p !== undefined) {
-        p.then(function() {
-          const overlay = document.getElementById('play-overlay');
-          if (overlay) overlay.remove();
-        }).catch(function(err) {
-          console.log("Autoplay blocked, showing play banner:", err);
-          showStartAudioBanner();
+    if (audioPlayer) {
+      audioPlayer.volume = 1;
+      if (audioPlayer.paused && audioPlayer.src) {
+        audioPlayer.play().catch(function(err) {
+          console.log("[Direct audio play awaiting user interaction]:", err);
         });
       }
-    } else {
-      showStartAudioBanner();
     }
   }
 
-  // Attempt auto-play immediately and on load
-  tryAutoPlayAudio();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', tryAutoPlayAudio);
-  } else {
-    tryAutoPlayAudio();
-  }
-  window.addEventListener('load', tryAutoPlayAudio);
+  window.showPlayButton = tryDirectPlayAudio;
+  window.showPlayOverlay = tryDirectPlayAudio;
 
-  // Unblock audio on user gesture anywhere inside the frame
-  const gestureEvents = ['pointerdown', 'click', 'keydown', 'touchstart'];
+  // Attempt auto-play immediately and on load
+  tryDirectPlayAudio();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', tryDirectPlayAudio);
+  } else {
+    tryDirectPlayAudio();
+  }
+  window.addEventListener('load', tryDirectPlayAudio);
+
+  // Unblock audio silently on any user gesture anywhere inside the frame
+  const gestureEvents = ['pointerdown', 'click', 'keydown', 'touchstart', 'scroll', 'focus', 'mousemove'];
   function onGesture() {
     const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
     if (audioPlayer && audioPlayer.paused && audioPlayer.src) {
-      audioPlayer.play().then(function() {
-        const overlay = document.getElementById('play-overlay');
-        if (overlay) overlay.remove();
-      }).catch(function() {});
+      audioPlayer.play().catch(function() {});
     }
   }
   gestureEvents.forEach(function(evt) {
@@ -852,10 +807,7 @@ app.get("/api/listening-html", async (req, res) => {
       playBtn.onclick = function(e) {
         e.stopPropagation();
         if (audioPlayer.paused) {
-          audioPlayer.play().then(function() {
-            const overlay = document.getElementById('play-overlay');
-            if (overlay) overlay.remove();
-          }).catch(showStartAudioBanner);
+          audioPlayer.play().catch(function() {});
         } else {
           audioPlayer.pause();
         }
@@ -3234,7 +3186,7 @@ app.post("/api/community/messages", async (req, res) => {
 
   // Trigger simulated peer response in channels (except announcements)
   let botMessage = null;
-  if (channelId !== "announcements" && senderEmail !== "ieltsptcofficial@gmail.com" && !senderEmail.includes("example.com")) {
+  if (channelId !== "announcements" && !senderIsAdmin && !senderEmail.includes("example.com")) {
     botMessage = getSimulatedReply(channelId, content, senderName || "Candidate");
     store.community_messages.push(botMessage);
   }
@@ -3309,7 +3261,6 @@ function safeCompareStrings(a: string, b: string): boolean {
  */
 async function isUserAdminServer(email?: string | null, userId?: string | null): Promise<boolean> {
   const cleanEmail = (email || "").trim().toLowerCase();
-  const designatedAdmins = ["ieltsptcofficial@gmail.com", "mahmudshoponbd@gmail.com"];
 
   try {
     const supabase = getSupabase();
@@ -3323,24 +3274,11 @@ async function isUserAdminServer(email?: string | null, userId?: string | null):
 
       const { data, error } = await query.maybeSingle();
       if (!error && data) {
-        if (data.role === "admin") {
-          return true;
-        }
-
-        if (designatedAdmins.includes(cleanEmail) || (data.email && designatedAdmins.includes(data.email.toLowerCase()))) {
-          await supabase.from("profiles").update({ role: "admin", plan: "Premium", subscription_status: "active" }).eq("id", data.id);
-          return true;
-        }
-
-        return false;
+        return data.role === "admin";
       }
     }
   } catch (err) {
     console.warn("Supabase profiles query notice in isUserAdminServer:", err);
-  }
-
-  if (cleanEmail && designatedAdmins.includes(cleanEmail)) {
-    return true;
   }
 
   return false;
@@ -3355,7 +3293,6 @@ async function isUserAdminServer(email?: string | null, userId?: string | null):
 async function authenticateAdminFromJwt(req: express.Request): Promise<{ authenticated: boolean; user?: any; status: number; error?: string }> {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : "";
-  const designatedAdmins = ["ieltsptcofficial@gmail.com", "mahmudshoponbd@gmail.com"];
 
   if (token) {
     try {
@@ -3364,7 +3301,6 @@ async function authenticateAdminFromJwt(req: express.Request): Promise<{ authent
         const { data: { user }, error: authError } = await supabase.auth.getUser(token);
         if (!authError && user) {
           const userId = user.id;
-          const userEmail = (user.email || "").trim().toLowerCase();
 
           const { data: profile } = await supabase
             .from("profiles")
@@ -3372,10 +3308,7 @@ async function authenticateAdminFromJwt(req: express.Request): Promise<{ authent
             .eq("id", userId)
             .maybeSingle();
 
-          if (profile?.role === "admin" || designatedAdmins.includes(userEmail)) {
-            if (profile && profile.role !== "admin" && designatedAdmins.includes(userEmail)) {
-              await supabase.from("profiles").update({ role: "admin", plan: "Premium", subscription_status: "active" }).eq("id", userId);
-            }
+          if (profile?.role === "admin") {
             return { authenticated: true, status: 200, user: { ...user, role: "admin" } };
           }
 
@@ -3387,7 +3320,7 @@ async function authenticateAdminFromJwt(req: express.Request): Promise<{ authent
     }
   }
 
-  // Fallback check for server-side admin sessions
+  // Fallback check for server-side admin sessions via DB role
   const senderEmail = (req.body?.senderEmail || req.query?.senderEmail || req.headers["x-user-email"] || "").toString();
   const userId = (req.body?.userId || req.query?.userId || req.headers["x-user-id"] || "").toString();
   if (senderEmail || userId) {
@@ -3400,11 +3333,8 @@ async function authenticateAdminFromJwt(req: express.Request): Promise<{ authent
   return { authenticated: false, status: 401, error: "Unauthorized. Admin credentials or valid session token required." };
 }
 
-const isUserAdmin = (email: string) => {
-  if (!email) return false;
-  const cleanEmail = email.trim().toLowerCase();
-  const designatedAdmins = ["ieltsptcofficial@gmail.com", "mahmudshoponbd@gmail.com"];
-  return designatedAdmins.includes(cleanEmail);
+const isUserAdmin = async (email: string, userId?: string) => {
+  return await isUserAdminServer(email, userId);
 };
 
 // Secure Server-Side Admin Verification Endpoint

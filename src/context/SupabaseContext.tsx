@@ -265,19 +265,17 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
           // Fetch or upsert profile
           let userProfile = await authService.getUserProfile(userId);
-          const isDesignatedAdminEmail = userEmail.toLowerCase() === "ieltsptcofficial@gmail.com" || userEmail.toLowerCase() === "mahmudshoponbd@gmail.com";
           
           if (!userProfile && active) {
             try {
-              const initialRole = isDesignatedAdminEmail ? "admin" : "student";
               const { error } = await supabase.from("profiles").upsert({
                 id: userId,
                 email: userEmail,
                 full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || "IELTS Candidate",
-                role: initialRole,
-                plan: initialRole === "admin" ? "Premium" : "Free",
+                role: "student",
+                plan: "Free",
                 free_mock_used: false,
-                subscription_status: initialRole === "admin" ? "active" : "free"
+                subscription_status: "free"
               });
               if (!error) {
                 userProfile = await authService.getUserProfile(userId);
@@ -311,18 +309,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               localStorage.setItem("ielts_exam_date", meta.exam_date);
             }
             
-            const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : (isDesignatedAdminEmail ? "admin" : "student");
-            const isAdminAcc = userRole === "admin";
-            const savedChoice = localStorage.getItem(`ielts_unlocked_test_choice_${userId}`);
-            const unlockedId = userProfile?.free_mock_used 
-              ? (savedChoice ? parseInt(savedChoice) : 1) 
-              : 1;
-
-            const isSubActive = isAdminAcc || (
-              userProfile?.subscription_status === "active" &&
-              userProfile?.plan !== "Free" &&
-              (!userProfile?.subscription_end || new Date(userProfile.subscription_end).getTime() > Date.now())
-            );
+            const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : "student";
+            const sub = await subscriptionService.getUserSubscription(userId);
+            const unlockedId = userProfile?.unlocked_test_id ? Number(userProfile.unlocked_test_id) : 1;
 
             setUser({
               uid: userId,
@@ -330,7 +319,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               isAnonymous: false,
               email: userEmail,
               photoURL: userProfile?.avatar_url || meta.avatar_url || meta.picture || null,
-              subscriptionStatus: isAdminAcc ? "premium" : (isSubActive ? (userProfile?.plan?.toLowerCase() || "premium") : "free"),
+              subscriptionStatus: sub.status,
               unlocked_test_id: unlockedId,
               role: userRole
             });
@@ -404,20 +393,18 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setIsGuestMode(false);
         const userId = session.user.id;
         const userEmail = session.user.email || "";
-        const isDesignatedAdminEmail = userEmail.toLowerCase() === "ieltsptcofficial@gmail.com" || userEmail.toLowerCase() === "mahmudshoponbd@gmail.com";
         let userProfile = await authService.getUserProfile(userId);
 
         if (!userProfile && active) {
           try {
-            const initialRole = isDesignatedAdminEmail ? "admin" : "student";
             await supabase.from("profiles").upsert({
               id: userId,
               email: userEmail,
               full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || "IELTS Candidate",
-              role: initialRole,
-              plan: initialRole === "admin" ? "Premium" : "Free",
+              role: "student",
+              plan: "Free",
               free_mock_used: false,
-              subscription_status: initialRole === "admin" ? "active" : "free"
+              subscription_status: "free"
             });
             userProfile = await authService.getUserProfile(userId);
           } catch (e) {
@@ -449,10 +436,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             localStorage.setItem("ielts_exam_date", meta.exam_date);
           }
 
-          const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : (isDesignatedAdminEmail ? "admin" : "student");
-          const isAdminAcc = userRole === "admin";
-          const savedChoice = localStorage.getItem(`ielts_unlocked_test_choice_${userId}`);
-          const unlockedId = userProfile?.free_mock_used ? (savedChoice ? parseInt(savedChoice) : 1) : 1;
+          const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : "student";
+          const sub = await subscriptionService.getUserSubscription(userId);
+          const unlockedId = userProfile?.unlocked_test_id ? Number(userProfile.unlocked_test_id) : 1;
 
           setUser({
             uid: userId,
@@ -460,7 +446,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             isAnonymous: false,
             email: userEmail,
             photoURL: userProfile?.avatar_url || meta.avatar_url || meta.picture || null,
-            subscriptionStatus: isAdminAcc ? "premium" : (userProfile?.plan === "Free" ? "free" : (userProfile?.plan?.toLowerCase() || "free")),
+            subscriptionStatus: sub.status,
             unlocked_test_id: unlockedId,
             role: userRole
           });
@@ -597,35 +583,17 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setAuthLoading(true);
     try {
       const cleanEmail = email.trim().toLowerCase();
-      const isAdminAccount = checkIsAdmin(cleanEmail);
 
-      // 1. Server-side Admin Password Check
-      if (isAdminAccount) {
-        const verifyRes = await fetch("/api/auth/verify-admin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: cleanEmail, password: password?.trim() })
-        });
-        const verifyData = await verifyRes.json();
-        if (!verifyRes.ok || !verifyData.success || verifyData.isAdmin === false) {
-          throw new Error(verifyData.error || "Invalid password for Admin account. Please enter the correct password.");
-        }
-      }
-
-      // 2. User password checking and persistence
+      // Password checking and persistence
       const storedPwdKey = `ielts_user_pwd_${cleanEmail}`;
       const existingPwd = localStorage.getItem(storedPwdKey);
 
-      if (!isAdminAccount) {
-        if (!isSignUpMode && existingPwd) {
-          // In Sign In mode, verify against stored password
-          if (password && password.trim() !== existingPwd) {
-            throw new Error("Incorrect password for this account. Please verify your password.");
-          }
-        } else if (isSignUpMode && password && password.trim().length >= 6) {
-          // Save password for new account
-          localStorage.setItem(storedPwdKey, password.trim());
+      if (!isSignUpMode && existingPwd) {
+        if (password && password.trim() !== existingPwd) {
+          throw new Error("Incorrect password for this account. Please verify your password.");
         }
+      } else if (isSignUpMode && password && password.trim().length >= 6) {
+        localStorage.setItem(storedPwdKey, password.trim());
       }
 
       const accountPassword = password && password.trim().length >= 4 
@@ -654,7 +622,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
       }
 
-      // Update user details (including metadata fields) in Supabase Auth
+      // Update user details in Supabase Auth and fetch database profile
       if (finalUser) {
         const updateData: any = { full_name: name };
         if (mobile) {
@@ -676,22 +644,47 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         const userId = finalUser.id;
         const userEmail = finalUser.email || cleanEmail;
-        const isAdminAcc = checkIsAdmin(userEmail);
+
+        let userProfile = await authService.getUserProfile(userId);
+        if (!userProfile) {
+          try {
+            await supabase.from("profiles").upsert({
+              id: userId,
+              email: userEmail,
+              full_name: name || "IELTS Candidate",
+              role: "student",
+              plan: "Free",
+              free_mock_used: false,
+              subscription_status: "free"
+            });
+            userProfile = await authService.getUserProfile(userId);
+          } catch (pErr) {
+            console.warn("Profile setup notice in signInWithEmail:", pErr);
+          }
+        }
+
+        const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : "student";
+        const isAdminAcc = userRole === "admin";
+
+        if (userProfile) {
+          setProfile(userProfile);
+        }
 
         setIsGuestMode(false);
-        setCandidateNameState(name || userEmail.split("@")[0]);
-        localStorage.setItem("ielts_candidate_name", name || userEmail.split("@")[0]);
+        setCandidateNameState(name || userProfile?.full_name || userEmail.split("@")[0]);
+        localStorage.setItem("ielts_candidate_name", name || userProfile?.full_name || userEmail.split("@")[0]);
         localStorage.setItem("ielts_local_user_email", userEmail);
         localStorage.setItem("ielts_local_authenticated", "true");
 
         setUser({
           uid: userId,
-          displayName: name || userEmail.split("@")[0],
+          displayName: name || userProfile?.full_name || userEmail.split("@")[0],
           isAnonymous: false,
           email: userEmail,
-          photoURL: finalUser.user_metadata?.avatar_url || null,
-          subscriptionStatus: isAdminAcc ? "premium" : "free",
-          unlocked_test_id: 1
+          photoURL: userProfile?.avatar_url || finalUser.user_metadata?.avatar_url || null,
+          subscriptionStatus: isAdminAcc ? "premium" : (userProfile?.subscription_status === "active" ? (userProfile?.plan?.toLowerCase() || "premium") : "free"),
+          unlocked_test_id: 1,
+          role: userRole
         });
       }
 
@@ -704,23 +697,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         throw e;
       }
       
-      // FALLBACK TO LOCAL AUTHENTICATED STATE TO BYPASS NETWORK / AUTH RATE LIMITS
+      // FALLBACK TO LOCAL AUTHENTICATED STATE
       const cleanEmail = email.trim().toLowerCase();
-      const isAdminAccount = checkIsAdmin(cleanEmail);
-
-      if (isAdminAccount) {
-        const verifyRes = await fetch("/api/auth/verify-admin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: cleanEmail, password: password?.trim() })
-        });
-        const verifyData = await verifyRes.json();
-        if (!verifyRes.ok || !verifyData.success || verifyData.isAdmin === false) {
-          throw new Error(verifyData.error || "Invalid password for Admin account. Please enter the correct password.");
-        }
-      }
-
-      const fallbackUserId = isAdminAccount ? `admin_${cleanEmail.replace(/[^a-z0-9]/g, "_")}` : `student_${cleanEmail.replace(/[^a-z0-9]/g, "_")}`;
+      const fallbackUserId = `student_${cleanEmail.replace(/[^a-z0-9]/g, "_")}`;
       localStorage.setItem("ielts_local_user_id", fallbackUserId);
       localStorage.setItem("ielts_candidate_name", name);
       localStorage.setItem("ielts_local_user_email", cleanEmail);
@@ -740,7 +719,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       
       setCandidateNameState(name);
-      setIsGuestMode(false); // Mark as verified student/admin!
+      setIsGuestMode(false);
       
       const freeMockUsed = localStorage.getItem("ielts_guest_free_mock_used") === "true";
       const guestChoice = localStorage.getItem("ielts_guest_unlocked_id");
@@ -752,8 +731,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isAnonymous: false,
         email: cleanEmail,
         photoURL: null,
-        subscriptionStatus: isAdminAccount ? "premium" : (localStorage.getItem("ielts_guest_subscription_status") || "free"),
-        unlocked_test_id: guestUnlockedId
+        subscriptionStatus: localStorage.getItem("ielts_guest_subscription_status") || "free",
+        unlocked_test_id: guestUnlockedId,
+        role: "student"
       });
       
       return { id: fallbackUserId, email: cleanEmail, user_metadata: { full_name: name, mobile_number: mobile, target_band: band, exam_date: dateStr } };

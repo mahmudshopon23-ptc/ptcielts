@@ -279,6 +279,7 @@ export default function Dashboard({
   const { 
     user, 
     profile,
+    authLoading,
     signIn,
     signInWithEmail, 
     upgradeSubscription, 
@@ -529,10 +530,9 @@ export default function Dashboard({
 
   const handleSelectGoogleAccount = async (email: string, name: string) => {
     const cleanEmail = email.trim().toLowerCase();
-    const isAdminAcc = checkIsAdmin(cleanEmail);
 
     let effectivePassword = authPassword.trim();
-    if (!isAdminAcc && (!effectivePassword || effectivePassword.length < 6)) {
+    if (!effectivePassword || effectivePassword.length < 6) {
       effectivePassword = "ptc_google_student_pass";
       setAuthPassword("ptc_google_student_pass");
     }
@@ -541,7 +541,7 @@ export default function Dashboard({
     setAuthError("");
     try {
       await signInWithEmail(email, name, undefined, undefined, undefined, effectivePassword, authSubTab === "signup");
-      setUnlockSuccessMessage(isAdminAcc ? `Successfully logged in as Admin (${email})!` : `Successfully authenticated as Google Account (${email})!`);
+      setUnlockSuccessMessage(`Successfully authenticated as ${email}!`);
       setShowAuthModal(false);
       setShowGoogleChooser(false);
       setTimeout(() => setUnlockSuccessMessage(""), 5000);
@@ -552,12 +552,7 @@ export default function Dashboard({
     }
   };
 
-  const isPremium = isAdmin || Boolean(
-    user?.subscriptionStatus && 
-    user.subscriptionStatus !== "free" && 
-    user.subscriptionStatus !== "Free" && 
-    user.subscriptionStatus !== "none"
-  );
+  const isPremium = isAdmin || (user?.subscriptionStatus === "active");
 
   const checkIsTestCompleted = (moduleType: "full" | "listening" | "reading" | "writing" | "speaking", testId: number): boolean => {
     try {
@@ -857,6 +852,15 @@ export default function Dashboard({
       }
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-[#F8F9FC] dark:bg-[#0B0C10] text-stone-700 dark:text-stone-300">
+        <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-sm font-medium tracking-wide">Securing session & loading account profile...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[#F8F9FC] dark:bg-[#0B0C10] h-screen font-sans flex text-left transition-colors duration-500 relative overflow-hidden selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-950 dark:selection:text-blue-300" id="dashboard-saas-layout">
@@ -2082,7 +2086,6 @@ export default function Dashboard({
                       onSubmit={async (e) => {
                         e.preventDefault();
                         const cleanEmail = authEmail.trim().toLowerCase();
-                        const isAdminAcc = checkIsAdmin(cleanEmail);
 
                         if (!authEmail.trim()) {
                           setAuthError("Please enter your email address.");
@@ -2102,7 +2105,7 @@ export default function Dashboard({
                         try {
                           const displayName = authName.trim() || cleanEmail.split("@")[0];
                           await signInWithEmail(cleanEmail, displayName, undefined, undefined, undefined, authPassword, authSubTab === "signup");
-                          setUnlockSuccessMessage(isAdminAcc ? "Logged in as Admin successfully!" : "Successfully authenticated!");
+                          setUnlockSuccessMessage("Successfully authenticated!");
                           setShowAuthModal(false);
                           setTimeout(() => setUnlockSuccessMessage(""), 5000);
                         } catch (err: any) {

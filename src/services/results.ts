@@ -4,16 +4,22 @@ export interface MockResult {
   id?: string;
   user_id: string;
   email?: string;
-  module: "Listening" | "Reading" | "Writing" | "Speaking";
+  module: "Listening" | "Reading" | "Writing" | "Speaking" | "FullMock";
   score: number;
   band: string;
   testName?: string;
   submitted_at?: string;
   perc?: number;
+  attempt_type?: "individual" | "full_mock";
+  test_id?: number;
+  full_mock_id?: number;
 }
 
 export interface ProgressData {
   testId: number;
+  attemptType?: "individual" | "full_mock";
+  module?: string;
+  fullMockId?: number | null;
   answers: Record<string, string>;
   flags: Record<string, boolean>;
   highlights: any[];
@@ -35,7 +41,11 @@ export const resultsService = {
       ? new Date(result.submitted_at).toLocaleDateString()
       : new Date().toLocaleDateString();
 
-    // 1. First, save to Express backend server store for persistent server file backup
+    const attemptType = result.attempt_type || "individual";
+    const moduleName = result.module || "Listening";
+    const testId = result.test_id || 1;
+
+    // 1. Save to Express backend server store for backup
     try {
       await fetch("/api/supabase/score", {
         method: "POST",
@@ -47,11 +57,14 @@ export const resultsService = {
           date: dateStr,
           correct: result.score,
           band: String(result.band),
-          perc: result.perc ?? Math.round((result.score / 40) * 100)
+          perc: result.perc ?? Math.round((result.score / 40) * 100),
+          attemptType,
+          testId,
+          fullMockId: result.full_mock_id || null
         })
       });
     } catch (err) {
-      console.warn("Express server score endpoint save warning:", err);
+      console.warn("Express server score endpoint save notice:", err);
     }
 
     // 2. Save to LocalStorage fallback
@@ -59,7 +72,7 @@ export const resultsService = {
       const localScoresStr = localStorage.getItem("ielts_local_scores") || "[]";
       const localScores = JSON.parse(localScoresStr);
       const isDup = localScores.some(
-        (cs: any) => cs.testName === testTitle && cs.date === dateStr && cs.correct === result.score
+        (cs: any) => cs.testName === testTitle && cs.date === dateStr && cs.correct === result.score && cs.attemptType === attemptType
       );
       if (!isDup) {
         localScores.push({
@@ -67,7 +80,9 @@ export const resultsService = {
           date: dateStr,
           correct: result.score,
           band: String(result.band),
-          perc: result.perc ?? Math.round((result.score / 40) * 100)
+          perc: result.perc ?? Math.round((result.score / 40) * 100),
+          attemptType,
+          testId
         });
         localStorage.setItem("ielts_local_scores", JSON.stringify(localScores));
       }
@@ -75,21 +90,42 @@ export const resultsService = {
       console.warn("LocalStorage save score error:", e);
     }
 
-    // 3. Save to Supabase table if database is connected
+    // 3. Save to Supabase test_attempts and mock_results tables
     try {
-      const { error } = await supabase
+      // First upsert test_attempts
+      const { data: attemptRow } = await supabase
+        .from("test_attempts")
+        .insert({
+          user_id: result.user_id,
+          test_id: testId,
+          attempt_type: attemptType,
+          module: moduleName.toLowerCase(),
+          full_mock_id: result.full_mock_id || null,
+          status: "submitted",
+          score: result.score,
+          band: String(result.band),
+          submitted_at: result.submitted_at || new Date().toISOString()
+        })
+        .select("id")
+        .maybeSingle();
+
+      // Insert into mock_results with link to test_attempt
+      await supabase
         .from("mock_results")
         .insert({
           user_id: result.user_id,
-          module: result.module,
+          attempt_id: attemptRow?.id || null,
+          test_id: testId,
+          attempt_type: attemptType,
+          module: moduleName,
           score: result.score,
           band: parseFloat(result.band) || 0,
           submitted_at: result.submitted_at || new Date().toISOString()
         });
 
-      if (!error) return true;
+      return true;
     } catch (err: any) {
-      console.warn("Supabase mock_results table save bypassed:", err?.message || err);
+      console.warn("Supabase result save notice:", err?.message || err);
     }
 
     return true;
@@ -103,44 +139,7 @@ export const resultsService = {
     const allResults: MockResult[] = [];
     const seenKeys = new Set<string>();
 
-    // 1. Fetch from Express Server endpoint (which reads from server file store + Supabase)
-    try {
-      const queryEmail = userEmail ? `?email=${encodeURIComponent(userEmail)}` : "";
-      const response = await fetch(`/api/supabase/scores/${encodeURIComponent(userId)}${queryEmail}`);
-      if (response.ok) {
-        const json = await response.json();
-        if (json.data && Array.isArray(json.data)) {
-          for (const item of json.data) {
-            let moduleName: "Listening" | "Reading" | "Writing" | "Speaking" = "Listening";
-            const title = item.test_name || item.testName || "";
-            const lowerName = title.toLowerCase();
-            if (lowerName.includes("reading")) moduleName = "Reading";
-            else if (lowerName.includes("writing")) moduleName = "Writing";
-            else if (lowerName.includes("speaking")) moduleName = "Speaking";
-
-            const key = `${title}_${item.date}_${item.correct}`;
-            if (!seenKeys.has(key)) {
-              seenKeys.add(key);
-              allResults.push({
-                id: item.id || `srv_${Math.random()}`,
-                user_id: userId,
-                email: item.email || userEmail,
-                module: moduleName,
-                score: Number(item.correct ?? item.score ?? 0),
-                band: String(item.band || "0"),
-                testName: title,
-                submitted_at: item.created_at || item.submitted_at || item.date || new Date().toISOString(),
-                perc: Number(item.perc || 0)
-              });
-            }
-          }
-        }
-      }
-    } catch (e) {
-      console.warn("Failed fetching scores from Express server endpoint:", e);
-    }
-
-    // 2. Fetch directly from Supabase table if available
+    // 1. Fetch directly from Supabase table if available
     try {
       const { data, error } = await supabase
         .from("mock_results")
@@ -159,26 +158,68 @@ export const resultsService = {
               module: item.module,
               score: Number(item.score),
               band: String(item.band),
-              submitted_at: item.submitted_at
+              submitted_at: item.submitted_at,
+              attempt_type: item.attempt_type || "individual",
+              test_id: item.test_id
             });
           }
         }
       }
     } catch (err: any) {
-      console.warn("Exception querying mock results from Supabase:", err?.message || err);
+      console.warn("Supabase mock results fetch notice:", err?.message || err);
     }
 
-    // 3. Merge with local storage scores
+    // 2. Fetch from Express Server endpoint
+    try {
+      const queryEmail = userEmail ? `?email=${encodeURIComponent(userEmail)}` : "";
+      const response = await fetch(`/api/supabase/scores/${encodeURIComponent(userId)}${queryEmail}`);
+      if (response.ok) {
+        const json = await response.json();
+        if (json.data && Array.isArray(json.data)) {
+          for (const item of json.data) {
+            let moduleName: "Listening" | "Reading" | "Writing" | "Speaking" | "FullMock" = "Listening";
+            const title = item.test_name || item.testName || "";
+            const lowerName = title.toLowerCase();
+            if (lowerName.includes("reading")) moduleName = "Reading";
+            else if (lowerName.includes("writing")) moduleName = "Writing";
+            else if (lowerName.includes("speaking")) moduleName = "Speaking";
+            else if (lowerName.includes("full mock")) moduleName = "FullMock";
+
+            const key = `${title}_${item.date}_${item.correct}`;
+            if (!seenKeys.has(key)) {
+              seenKeys.add(key);
+              allResults.push({
+                id: item.id || `srv_${Math.random()}`,
+                user_id: userId,
+                email: item.email || userEmail,
+                module: moduleName,
+                score: Number(item.correct ?? item.score ?? 0),
+                band: String(item.band || "0"),
+                testName: title,
+                submitted_at: item.created_at || item.submitted_at || item.date || new Date().toISOString(),
+                perc: Number(item.perc || 0),
+                attempt_type: item.attemptType || "individual"
+              });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Express fetch scores notice:", e);
+    }
+
+    // 3. LocalStorage fallback
     try {
       const localScoresStr = localStorage.getItem("ielts_local_scores") || "[]";
       const localScores = JSON.parse(localScoresStr);
       for (const item of localScores) {
-        let moduleName: "Listening" | "Reading" | "Writing" | "Speaking" = "Listening";
+        let moduleName: "Listening" | "Reading" | "Writing" | "Speaking" | "FullMock" = "Listening";
         const title = item.testName || "";
         const lowerName = title.toLowerCase();
         if (lowerName.includes("reading")) moduleName = "Reading";
         else if (lowerName.includes("writing")) moduleName = "Writing";
         else if (lowerName.includes("speaking")) moduleName = "Speaking";
+        else if (lowerName.includes("full mock")) moduleName = "FullMock";
 
         const key = `${title}_${item.date}_${item.correct}`;
         if (!seenKeys.has(key)) {
@@ -191,28 +232,32 @@ export const resultsService = {
             score: Number(item.correct || 0),
             band: String(item.band || "0"),
             testName: title,
-            submitted_at: item.date ? new Date(item.date).toISOString() : new Date().toISOString()
+            submitted_at: item.date ? new Date(item.date).toISOString() : new Date().toISOString(),
+            attempt_type: item.attemptType || "individual"
           });
         }
       }
     } catch (e) {
-      console.warn("LocalStorage fallback scores parsing failed:", e);
+      console.warn("LocalStorage fallback scores parsing notice:", e);
     }
 
     return allResults;
   },
 
   /**
-   * Save exam state/progress
+   * Save exam state/progress with attempt_type isolation
    */
   async saveProgress(userId: string, progress: ProgressData): Promise<boolean> {
     const userEmail = localStorage.getItem("ielts_local_user_email") || "";
+    const attemptType = progress.attemptType || "individual";
+    const mod = (progress.module || "listening").toLowerCase();
+    const storageKey = `ielts_progress_${attemptType}_${mod}_${progress.testId}_${progress.fullMockId || 0}`;
 
     // LocalStorage save
     try {
-      localStorage.setItem(`ielts_progress_${progress.testId}`, JSON.stringify(progress));
+      localStorage.setItem(storageKey, JSON.stringify(progress));
     } catch (e) {
-      console.warn("LocalStorage save progress failed:", e);
+      console.warn("LocalStorage save progress notice:", e);
     }
 
     // Save to Express server endpoint
@@ -224,6 +269,9 @@ export const resultsService = {
           userId,
           email: userEmail,
           testId: progress.testId,
+          attemptType,
+          module: mod,
+          fullMockId: progress.fullMockId || null,
           answers: progress.answers,
           flags: progress.flags,
           highlights: progress.highlights,
@@ -235,16 +283,19 @@ export const resultsService = {
         })
       });
     } catch (err) {
-      console.warn("Express progress save warning:", err);
+      console.warn("Express progress save notice:", err);
     }
 
-    // Save to Supabase
+    // Save to Supabase progress table with unique constraint on (user_id, test_id, attempt_type, module)
     try {
       await supabase
         .from("progress")
         .upsert({
           user_id: userId,
           test_id: Number(progress.testId),
+          attempt_type: attemptType,
+          module: mod,
+          full_mock_id: progress.fullMockId || null,
           answers: progress.answers,
           flags: progress.flags,
           highlights: progress.highlights,
@@ -254,22 +305,61 @@ export const resultsService = {
           is_submitted: progress.isSubmitted,
           is_simulated: progress.isSimulated,
           updated_at: new Date().toISOString()
-        }, { onConflict: "user_id,test_id" });
+        }, { onConflict: "user_id,test_id,attempt_type,module" });
     } catch (err) {}
 
     return true;
   },
 
   /**
-   * Fetch exam state/progress
+   * Fetch exam state/progress with attempt_type isolation
    */
-  async fetchProgress(userId: string, testId: number): Promise<ProgressData | null> {
+  async fetchProgress(
+    userId: string, 
+    testId: number, 
+    attemptType: "individual" | "full_mock" = "individual",
+    moduleName: string = "listening",
+    fullMockId?: number
+  ): Promise<ProgressData | null> {
     const userEmail = localStorage.getItem("ielts_local_user_email") || "";
+    const mod = moduleName.toLowerCase();
+    const storageKey = `ielts_progress_${attemptType}_${mod}_${testId}_${fullMockId || 0}`;
 
-    // 1. Try Express Server Endpoint
+    // 1. Try Supabase progress table
     try {
-      const queryEmail = userEmail ? `?email=${encodeURIComponent(userEmail)}` : "";
-      const res = await fetch(`/api/supabase/progress/${encodeURIComponent(userId)}/${testId}${queryEmail}`);
+      const { data, error } = await supabase
+        .from("progress")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("test_id", Number(testId))
+        .eq("attempt_type", attemptType)
+        .eq("module", mod)
+        .maybeSingle();
+
+      if (!error && data) {
+        return {
+          testId: Number(data.test_id),
+          attemptType: data.attempt_type as "individual" | "full_mock",
+          module: data.module,
+          fullMockId: data.full_mock_id,
+          answers: data.answers || {},
+          flags: data.flags || {},
+          highlights: data.highlights || [],
+          qHighlights: data.q_highlights || [],
+          timeLeft: data.time_left ?? 3600,
+          elapsedTime: data.elapsed_time ?? 0,
+          isSubmitted: data.is_submitted ?? false,
+          isSimulated: data.is_simulated ?? false
+        };
+      }
+    } catch (err) {
+      console.warn("Supabase fetch progress notice:", err);
+    }
+
+    // 2. Try Express Server Endpoint
+    try {
+      const queryEmail = userEmail ? `&email=${encodeURIComponent(userEmail)}` : "";
+      const res = await fetch(`/api/supabase/progress/${encodeURIComponent(userId)}/${testId}?attemptType=${attemptType}&module=${mod}${queryEmail}`);
       if (res.ok) {
         const json = await res.json();
         if (json.data) {
@@ -277,6 +367,9 @@ export const resultsService = {
           if (data && data.answers) {
             return {
               testId: Number(data.test_id || testId),
+              attemptType: data.attempt_type || attemptType,
+              module: data.module || mod,
+              fullMockId: data.full_mock_id || fullMockId,
               answers: data.answers || {},
               flags: data.flags || {},
               highlights: data.highlights || [],
@@ -290,43 +383,17 @@ export const resultsService = {
         }
       }
     } catch (e) {
-      console.warn("Express fetch progress error:", e);
-    }
-
-    // 2. Try Supabase
-    try {
-      const { data, error } = await supabase
-        .from("progress")
-        .select("*")
-        .eq("user_id", userId)
-        .eq("test_id", Number(testId))
-        .maybeSingle();
-
-      if (!error && data) {
-        return {
-          testId: Number(data.test_id),
-          answers: data.answers || {},
-          flags: data.flags || {},
-          highlights: data.highlights || [],
-          qHighlights: data.q_highlights || [],
-          timeLeft: data.time_left ?? 3600,
-          elapsedTime: data.elapsed_time ?? 0,
-          isSubmitted: data.is_submitted ?? false,
-          isSimulated: data.is_simulated ?? false
-        };
-      }
-    } catch (err) {
-      console.warn("Supabase fetch progress error:", err);
+      console.warn("Express fetch progress notice:", e);
     }
 
     // 3. Fallback to LocalStorage
     try {
-      const localProgStr = localStorage.getItem(`ielts_progress_${testId}`);
+      const localProgStr = localStorage.getItem(storageKey) || localStorage.getItem(`ielts_progress_${testId}`);
       if (localProgStr) {
         return JSON.parse(localProgStr);
       }
     } catch (e) {
-      console.warn("LocalStorage fetch progress fallback failed:", e);
+      console.warn("LocalStorage fetch progress notice:", e);
     }
 
     return null;

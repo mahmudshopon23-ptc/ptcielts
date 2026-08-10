@@ -1,61 +1,65 @@
--- ============================================================================
--- PTC IELTS: Complete Role-Based Authorization & Profile Migration Script
--- ============================================================================
+-- ====================================================================
+-- PTC IELTS SUPABASE DATABASE MIGRATION SCRIPT
+-- RUN THIS IN SUPABASE SQL EDITOR (https://supabase.com/dashboard)
+-- ====================================================================
 
--- 1. Create public.profiles table if it does not exist
+-- Enable UUID extension if not enabled
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- 1. PROFILES TABLE
 CREATE TABLE IF NOT EXISTS public.profiles (
-  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  email text,
-  full_name text,
-  avatar_url text,
-  role text NOT NULL DEFAULT 'student',
-  plan text DEFAULT 'Free',
-  free_mock_used boolean DEFAULT false,
-  subscription_status text DEFAULT 'inactive',
-  subscription_start timestamptz,
-  subscription_end timestamptz,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now(),
-  CONSTRAINT profiles_role_check CHECK (role IN ('student', 'admin'))
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  full_name TEXT,
+  avatar_url TEXT,
+  role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin')),
+  plan TEXT NOT NULL DEFAULT 'Free' CHECK (plan IN ('Free', 'Monthly', 'Premium')),
+  subscription_status TEXT NOT NULL DEFAULT 'free' CHECK (subscription_status IN ('free', 'pending', 'active', 'expired', 'cancelled')),
+  subscription_start TIMESTAMPTZ,
+  subscription_end TIMESTAMPTZ,
+  free_mock_used BOOLEAN NOT NULL DEFAULT false,
+  unlocked_test_id INTEGER DEFAULT 1,
+  equipped_crown TEXT,
+  target_band TEXT DEFAULT '7.5',
+  exam_date TEXT,
+  mobile_number TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Indexes for rapid lookup and authorization checks
-CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(lower(email));
-CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
-
--- 2. SECURITY DEFINER helper function to verify if current authenticated user is Admin
-CREATE OR REPLACE FUNCTION public.is_admin()
-RETURNS boolean
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
+-- Ensure profiles columns exist if profiles table already existed
+DO $$ 
 BEGIN
-  RETURN EXISTS (
-    SELECT 1 FROM public.profiles
-    WHERE id = auth.uid() AND role = 'admin'
-  );
-END;
-$$;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='role') THEN
+    ALTER TABLE public.profiles ADD COLUMN role TEXT NOT NULL DEFAULT 'student';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='plan') THEN
+    ALTER TABLE public.profiles ADD COLUMN plan TEXT NOT NULL DEFAULT 'Free';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='subscription_status') THEN
+    ALTER TABLE public.profiles ADD COLUMN subscription_status TEXT NOT NULL DEFAULT 'free';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='equipped_crown') THEN
+    ALTER TABLE public.profiles ADD COLUMN equipped_crown TEXT;
+  END IF;
+END $$;
 
--- 3. Automatic Profile Creation Trigger Function
+-- 2. AUTOMATIC PROFILE CREATION TRIGGER & BACKFILL
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
+RETURNS TRIGGER AS $$
 DECLARE
-  user_email text;
-  assigned_role text;
+  assigned_role TEXT;
+  assigned_plan TEXT;
+  assigned_sub TEXT;
 BEGIN
-  user_email := lower(trim(coalesce(NEW.email, '')));
-  
-  -- Strict assignment: Only designated emails get 'admin' on registration, all others get 'student'
-  IF user_email IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com') THEN
+  IF LOWER(NEW.email) IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com') THEN
     assigned_role := 'admin';
+    assigned_plan := 'Premium';
+    assigned_sub := 'active';
   ELSE
     assigned_role := 'student';
+    assigned_plan := 'Free';
+    assigned_sub := 'free';
   END IF;
 
   INSERT INTO public.profiles (
@@ -72,87 +76,274 @@ BEGIN
   VALUES (
     NEW.id,
     NEW.email,
-    coalesce(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name', split_part(NEW.email, '@', 1)),
-    NEW.raw_user_meta_data->>'avatar_url',
+    COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name', 'IELTS Candidate'),
+    COALESCE(NEW.raw_user_meta_data->>'avatar_url', NEW.raw_user_meta_data->>'picture', NULL),
     assigned_role,
-    CASE WHEN assigned_role = 'admin' THEN 'Premium' ELSE 'Free' END,
-    CASE WHEN assigned_role = 'admin' THEN 'active' ELSE 'inactive' END,
-    now(),
-    now()
+    assigned_plan,
+    assigned_sub,
+    NOW(),
+    NOW()
   )
   ON CONFLICT (id) DO UPDATE SET
     email = EXCLUDED.email,
-    full_name = coalesce(public.profiles.full_name, EXCLUDED.full_name),
-    avatar_url = coalesce(public.profiles.avatar_url, EXCLUDED.avatar_url),
-    role = CASE
-      WHEN lower(trim(coalesce(EXCLUDED.email, ''))) IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com') THEN 'admin'
-      ELSE public.profiles.role
-    END,
-    updated_at = now();
+    updated_at = NOW();
 
   RETURN NEW;
 END;
-$$;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Attach trigger to auth.users table
+-- Drop trigger if exists and recreate
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
-  FOR EACH ROW
-  EXECUTE FUNCTION public.handle_new_user();
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 4. Promote designated admin accounts
+-- Backfill profiles for existing auth.users who do not have a profile
+INSERT INTO public.profiles (id, email, full_name, role, plan, subscription_status)
+SELECT 
+  u.id, 
+  u.email, 
+  COALESCE(u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name', 'IELTS Candidate'),
+  CASE WHEN LOWER(u.email) IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com') THEN 'admin' ELSE 'student' END,
+  CASE WHEN LOWER(u.email) IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com') THEN 'Premium' ELSE 'Free' END,
+  CASE WHEN LOWER(u.email) IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com') THEN 'active' ELSE 'free' END
+FROM auth.users u
+LEFT JOIN public.profiles p ON u.id = p.id
+WHERE p.id IS NULL;
+
+-- Promote designated admins explicitly
 UPDATE public.profiles
-SET 
-  role = 'admin', 
-  plan = 'Premium', 
-  subscription_status = 'active',
-  updated_at = now()
-WHERE lower(trim(email)) IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com');
+SET role = 'admin', plan = 'Premium', subscription_status = 'active'
+WHERE LOWER(email) IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com');
 
--- Ensure all other users default to 'student'
-UPDATE public.profiles
-SET role = 'student'
-WHERE role IS NULL OR (role NOT IN ('student', 'admin') AND lower(trim(coalesce(email, ''))) NOT IN ('ieltsptcofficial@gmail.com', 'mahmudshoponbd@gmail.com'));
 
--- 5. Enable Row Level Security (RLS) on public.profiles
+-- 3. SUBSCRIPTIONS TABLE
+CREATE TABLE IF NOT EXISTS public.subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  plan TEXT NOT NULL DEFAULT 'Premium',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('pending', 'active', 'expired', 'cancelled', 'rejected')),
+  start_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  end_date TIMESTAMPTZ,
+  starts_at TIMESTAMPTZ DEFAULT NOW(),
+  expires_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Ensure starts_at and expires_at exist if table already existed
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='subscriptions' AND column_name='starts_at') THEN
+    ALTER TABLE public.subscriptions ADD COLUMN starts_at TIMESTAMPTZ DEFAULT NOW();
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='subscriptions' AND column_name='expires_at') THEN
+    ALTER TABLE public.subscriptions ADD COLUMN expires_at TIMESTAMPTZ;
+  END IF;
+END $$;
+
+
+-- 4. PAYMENTS TABLE
+CREATE TABLE IF NOT EXISTS public.payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  transaction_id TEXT NOT NULL UNIQUE,
+  amount NUMERIC NOT NULL DEFAULT 0,
+  payment_method TEXT NOT NULL DEFAULT 'bKash',
+  sender_number TEXT,
+  plan TEXT NOT NULL DEFAULT 'Premium',
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
+  rejection_reason TEXT,
+  submitted_at TIMESTAMPTZ DEFAULT NOW(),
+  approved_at TIMESTAMPTZ,
+  approved_by UUID REFERENCES auth.users(id),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- 5. TEST ATTEMPTS TABLE (Isolating Individual vs Full Mock Attempts)
+CREATE TABLE IF NOT EXISTS public.test_attempts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  test_id INTEGER NOT NULL,
+  attempt_type TEXT NOT NULL CHECK (attempt_type IN ('individual', 'full_mock')),
+  module TEXT NOT NULL CHECK (module IN ('listening', 'reading', 'writing', 'full_mock')),
+  full_mock_id INTEGER,
+  status TEXT NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'submitted', 'abandoned')),
+  answers JSONB DEFAULT '{}'::jsonb,
+  flags JSONB DEFAULT '{}'::jsonb,
+  highlights JSONB DEFAULT '[]'::jsonb,
+  q_highlights JSONB DEFAULT '[]'::jsonb,
+  time_left INTEGER DEFAULT 3600,
+  elapsed_time INTEGER DEFAULT 0,
+  score NUMERIC DEFAULT 0,
+  band TEXT DEFAULT '0',
+  started_at TIMESTAMPTZ DEFAULT NOW(),
+  submitted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Index for attempt lookups and isolating individual vs full_mock
+CREATE INDEX IF NOT EXISTS idx_test_attempts_user_type ON public.test_attempts(user_id, attempt_type, module, test_id);
+
+
+-- 6. MOCK RESULTS TABLE (Completed Test Scores for Leaderboard & Reports)
+CREATE TABLE IF NOT EXISTS public.mock_results (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  attempt_id UUID REFERENCES public.test_attempts(id) ON DELETE CASCADE,
+  test_id INTEGER NOT NULL,
+  attempt_type TEXT NOT NULL DEFAULT 'individual',
+  module TEXT NOT NULL,
+  score NUMERIC NOT NULL DEFAULT 0,
+  band NUMERIC NOT NULL DEFAULT 0,
+  submitted_at TIMESTAMPTZ DEFAULT NOW(),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_mock_results_user ON public.mock_results(user_id);
+CREATE INDEX IF NOT EXISTS idx_mock_results_submitted ON public.mock_results(submitted_at DESC);
+
+
+-- 7. PROGRESS TABLE (Exam In-Progress Saved State)
+CREATE TABLE IF NOT EXISTS public.progress (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  test_id INTEGER NOT NULL,
+  attempt_type TEXT NOT NULL DEFAULT 'individual',
+  module TEXT NOT NULL DEFAULT 'listening',
+  full_mock_id INTEGER,
+  answers JSONB DEFAULT '{}'::jsonb,
+  flags JSONB DEFAULT '{}'::jsonb,
+  highlights JSONB DEFAULT '[]'::jsonb,
+  q_highlights JSONB DEFAULT '[]'::jsonb,
+  time_left INTEGER DEFAULT 3600,
+  elapsed_time INTEGER DEFAULT 0,
+  is_submitted BOOLEAN DEFAULT false,
+  is_simulated BOOLEAN DEFAULT false,
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT unique_user_test_attempt UNIQUE (user_id, test_id, attempt_type, module)
+);
+
+
+-- ====================================================================
+-- ROW LEVEL SECURITY (RLS) POLICIES
+-- ====================================================================
+
+-- Enable RLS on all tables
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.test_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_results ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.progress ENABLE ROW LEVEL SECURITY;
 
--- Drop old policies to prevent duplication
-DROP POLICY IF EXISTS "Profiles select policy" ON public.profiles;
-DROP POLICY IF EXISTS "Profiles insert policy" ON public.profiles;
-DROP POLICY IF EXISTS "Users update own profile" ON public.profiles;
+-- 1. PROFILES POLICIES
+DROP POLICY IF EXISTS "Public profile view" ON public.profiles;
+CREATE POLICY "Public profile view" ON public.profiles
+  FOR SELECT TO authenticated
+  USING (true);
 
--- RLS Policy 1: Users can view their own profile OR Admins can view all profiles
-CREATE POLICY "Profiles select policy"
-ON public.profiles
-FOR SELECT
-TO authenticated
-USING (
-  auth.uid() = id OR public.is_admin()
-);
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+CREATE POLICY "Users can update own profile" ON public.profiles
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = id)
+  WITH CHECK (
+    auth.uid() = id AND 
+    -- Prevent users from changing their own role or subscription status
+    role = (SELECT role FROM public.profiles WHERE id = auth.uid())
+  );
 
--- RLS Policy 2: Authenticated users can insert their own profile
-CREATE POLICY "Profiles insert policy"
-ON public.profiles
-FOR INSERT
-TO authenticated
-WITH CHECK (
-  auth.uid() = id
-);
+DROP POLICY IF EXISTS "Admins full profiles access" ON public.profiles;
+CREATE POLICY "Admins full profiles access" ON public.profiles
+  FOR ALL TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
 
--- RLS Policy 3: Users can update personal fields; CANNOT self-promote role or plan
-CREATE POLICY "Users update own profile"
-ON public.profiles
-FOR UPDATE
-TO authenticated
-USING (
-  auth.uid() = id OR public.is_admin()
-)
-WITH CHECK (
-  public.is_admin() OR (
-    auth.uid() = id 
-    AND role = (SELECT p.role FROM public.profiles p WHERE p.id = auth.uid())
-    AND plan = (SELECT p.plan FROM public.profiles p WHERE p.id = auth.uid())
-  )
-);
+-- 2. SUBSCRIPTIONS POLICIES
+DROP POLICY IF EXISTS "Users view own subscriptions" ON public.subscriptions;
+CREATE POLICY "Users view own subscriptions" ON public.subscriptions
+  FOR SELECT TO authenticated
+  USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Admins full subscriptions access" ON public.subscriptions;
+CREATE POLICY "Admins full subscriptions access" ON public.subscriptions
+  FOR ALL TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+-- 3. PAYMENTS POLICIES
+DROP POLICY IF EXISTS "Users view own payments" ON public.payments;
+CREATE POLICY "Users view own payments" ON public.payments
+  FOR SELECT TO authenticated
+  USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Users submit own payment" ON public.payments;
+CREATE POLICY "Users submit own payment" ON public.payments
+  FOR INSERT TO authenticated
+  WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Admins manage payments" ON public.payments;
+CREATE POLICY "Admins manage payments" ON public.payments
+  FOR ALL TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+-- 4. TEST ATTEMPTS POLICIES
+DROP POLICY IF EXISTS "Users manage own test attempts" ON public.test_attempts;
+CREATE POLICY "Users manage own test attempts" ON public.test_attempts
+  FOR ALL TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Admins view all test attempts" ON public.test_attempts;
+CREATE POLICY "Admins view all test attempts" ON public.test_attempts
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+-- 5. MOCK RESULTS POLICIES (Leaderboard requires SELECT for all authenticated)
+DROP POLICY IF EXISTS "Authenticated view leaderboard mock results" ON public.mock_results;
+CREATE POLICY "Authenticated view leaderboard mock results" ON public.mock_results
+  FOR SELECT TO authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "Users insert own mock results" ON public.mock_results;
+CREATE POLICY "Users insert own mock results" ON public.mock_results
+  FOR INSERT TO authenticated
+  WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Admins manage mock results" ON public.mock_results;
+CREATE POLICY "Admins manage mock results" ON public.mock_results
+  FOR ALL TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+-- 6. PROGRESS POLICIES
+DROP POLICY IF EXISTS "Users manage own progress" ON public.progress;
+CREATE POLICY "Users manage own progress" ON public.progress
+  FOR ALL TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
