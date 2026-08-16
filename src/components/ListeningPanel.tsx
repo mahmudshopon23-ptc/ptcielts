@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { 
   ArrowLeft, 
   Clock, 
@@ -190,7 +190,6 @@ export default function ListeningPanel({
     : "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-01.html";
 
   const testNumStr = getTestNumStr();
-  const proxiedUrl = `/api/listening-html?url=${encodeURIComponent(rawUrl)}&testId=${testNumStr}`;
 
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
   const [isLoadingHtml, setIsLoadingHtml] = useState<boolean>(true);
@@ -200,61 +199,79 @@ export default function ListeningPanel({
     if (!rawHtml) return "";
     let html = rawHtml;
 
-    const currentOrigin = typeof window !== "undefined" && window.location.origin
-      ? window.location.origin
-      : "";
-    const baseHref = currentOrigin ? `${currentOrigin}/` : "/";
-
+    // 1. Injected Base Href:
+    // In srcDoc iframe, setting <base href="/"> ensures all relative URLs like assets/part1.mp3 resolve directly from the production site root
     if (/<base\s+href=/i.test(html)) {
-      html = html.replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, `<base href="${baseHref}">`);
+      html = html.replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, `<base href="/">`);
     } else if (/<head>/i.test(html)) {
-      html = html.replace(/<head>/i, `<head>\n  <base href="${baseHref}">`);
+      html = html.replace(/<head>/i, `<head>\n  <base href="/">`);
     } else {
-      html = `<head><base href="${baseHref}"></head>\n` + html;
+      html = `<head><base href="/"></head>\n` + html;
     }
 
-    html = html.replace(/(['"])\/assets\//gi, "$1assets/");
+    // 2. Ensure all relative assets/... or ./assets/... paths resolve to /assets/...
+    html = html.replace(/([\'\"\`])(?:\.\/)?assets\//gi, '$1/assets/');
 
+    // 3. Map any legacy external ieltstrainingonline audio links to local /assets/ if present
+    html = html.replace(/https?:\/\/ieltstrainingonline\.com\/[^\'\"\`]*\/([a-zA-Z0-9_\-]+\.(?:mp3|m4a|wav|ogg))/gi, '/assets/$1');
+
+    // 4. Inject robust audio player & autoplay handler script into iframe head
     const audioPatchScript = `
 <script>
 (function() {
-  function playAudioDirectly() {
-    var ap = document.getElementById('global-audio-player') || document.querySelector('audio');
-    if (!ap) return;
+  function getAudioPlayer() {
+    return document.getElementById('global-audio-player') || document.querySelector('audio');
+  }
+
+  function playAudioSafely() {
+    var ap = getAudioPlayer();
+    if (!ap || !ap.src) return;
     ap.volume = 1;
-    if (ap.paused && ap.src) {
-      ap.play().catch(function(e) {
-        console.log('[Direct audio play awaiting user gesture]:', e);
-      });
+    if (ap.paused) {
+      var promise = ap.play();
+      if (promise !== undefined) {
+        promise.then(function() {
+          var overlay = document.getElementById('play-overlay');
+          if (overlay) overlay.remove();
+        }).catch(function(err) {
+          // Autoplay restricted by browser until user gesture
+          console.log('[IELTS Audio]: Awaiting user interaction for audio playback.', err && err.name ? err.name : err);
+        });
+      }
     }
   }
 
   document.addEventListener('DOMContentLoaded', function() {
-    playAudioDirectly();
-    var ap = document.getElementById('global-audio-player') || document.querySelector('audio');
-    if (!ap) return;
+    var ap = getAudioPlayer();
+    if (ap) {
+      ap.volume = 1;
 
-    ap.addEventListener('error', function() {
-      var src = ap.getAttribute('src') || '';
-      if (src && !src.startsWith('http')) {
-        ap.src = window.location.origin + '/' + src.replace(/^\\//, '');
-        ap.load();
-        playAudioDirectly();
-      }
-    });
-
-    ['pointerdown', 'click', 'keydown', 'touchstart', 'scroll', 'focus', 'mousemove'].forEach(function(evt) {
-      document.addEventListener(evt, function() {
-        if (ap.paused && ap.src) {
-          ap.play().catch(function() {});
+      // Clean error handler: fix any malformed audio src (e.g. null/assets or relative path)
+      ap.addEventListener('error', function(e) {
+        var currentSrc = ap.getAttribute('src') || ap.src || '';
+        if (currentSrc.indexOf('assets/') !== -1) {
+          var cleanFileName = currentSrc.split('assets/').pop();
+          var fixedSrc = '/assets/' + cleanFileName;
+          if (ap.src !== fixedSrc && !ap.src.endsWith(fixedSrc)) {
+            ap.src = fixedSrc;
+            ap.load();
+            playAudioSafely();
+          }
         }
+      });
+    }
+
+    // User gesture listener: seamlessly start audio on any user interaction inside iframe
+    ['click', 'pointerdown', 'keydown', 'touchstart'].forEach(function(evt) {
+      document.addEventListener(evt, function() {
+        playAudioSafely();
       }, { passive: true });
     });
   });
 
-  window.addEventListener('load', playAudioDirectly);
-  window.showPlayButton = playAudioDirectly;
-  window.showPlayOverlay = playAudioDirectly;
+  window.playAudioDirectly = playAudioSafely;
+  window.showPlayButton = playAudioSafely;
+  window.showPlayOverlay = playAudioSafely;
 })();
 </script>
 `;
@@ -268,43 +285,49 @@ export default function ListeningPanel({
     return html;
   };
 
-  useEffect(() => {
-    let isMounted = true;
+  const loadListeningTest = useCallback(async (testNum: string, fallbackUrl: string) => {
     setIsLoadingHtml(true);
     setFetchError(null);
 
-    fetch(proxiedUrl)
-      .then(async (res) => {
-        if (!res.ok) {
-          console.warn(`Primary listening proxy fetch failed (${res.status}), trying static local fallback...`);
-          return fetch(`listening_test${testNumStr}.html`);
-        }
-        return res;
-      })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`Failed to load listening test content (Status ${res.status})`);
-        }
-        return res.text();
-      })
-      .then((text) => {
-        if (isMounted) {
-          setHtmlContent(prepareListeningHtmlForIframe(text));
-          setIsLoadingHtml(false);
-        }
-      })
-      .catch((err) => {
-        console.error("Listening HTML fetch error:", err);
-        if (isMounted) {
-          setFetchError(err?.message || "Error loading listening test");
-          setIsLoadingHtml(false);
-        }
-      });
+    const primaryUrl = `/listening_test${testNum}.html`;
 
-    return () => {
-      isMounted = false;
-    };
-  }, [proxiedUrl, testNumStr]);
+    try {
+      // 1. Direct fetch from root-absolute static file (/listening_test1.html)
+      const res = await fetch(primaryUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} when loading ${primaryUrl}`);
+      }
+      const text = await res.text();
+
+      // Check that response is actual test HTML and not the SPA fallback index.html
+      const isSpaFallback = text.includes('<div id="root">') && !text.includes('global-audio-player') && !text.includes('question-part');
+      if (isSpaFallback) {
+        throw new Error(`Static file ${primaryUrl} was intercepted by SPA fallback`);
+      }
+
+      setHtmlContent(prepareListeningHtmlForIframe(text));
+      setIsLoadingHtml(false);
+    } catch (err: any) {
+      console.warn(`Direct fetch of ${primaryUrl} failed, trying remote storage fallback:`, err);
+      try {
+        const fallbackRes = await fetch(fallbackUrl);
+        if (!fallbackRes.ok) {
+          throw new Error(`Fallback HTTP ${fallbackRes.status}`);
+        }
+        const fallbackText = await fallbackRes.text();
+        setHtmlContent(prepareListeningHtmlForIframe(fallbackText));
+        setIsLoadingHtml(false);
+      } catch (fallbackErr: any) {
+        console.error("Listening HTML load failed completely:", fallbackErr);
+        setFetchError(`Could not load listening test (Test ${testNum}). Please check your connection and retry.`);
+        setIsLoadingHtml(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    loadListeningTest(testNumStr, rawUrl);
+  }, [loadListeningTest, testNumStr, rawUrl]);
 
   // Local band score calculator matching official IELTS Academic Listening descriptors
   const getListeningBandScore = (score: number, total: number = 40) => {
@@ -810,21 +833,7 @@ export default function ListeningPanel({
               <p className="text-sm font-semibold text-red-600 dark:text-red-400 text-center">{fetchError}</p>
               <button
                 onClick={() => {
-                  setIsLoadingHtml(true);
-                  setFetchError(null);
-                  fetch(proxiedUrl)
-                    .then((res) => {
-                      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                      return res.text();
-                    })
-                    .then((text) => {
-                      setHtmlContent(text);
-                      setIsLoadingHtml(false);
-                    })
-                    .catch((err) => {
-                      setFetchError(err?.message || "Retry failed");
-                      setIsLoadingHtml(false);
-                    });
+                  loadListeningTest(testNumStr, rawUrl);
                 }}
                 className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-mono text-xs font-bold rounded-xl uppercase tracking-wider transition shadow-md cursor-pointer"
               >
