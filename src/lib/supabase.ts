@@ -6,18 +6,22 @@ const getEnvVars = () => {
   let key = "";
 
   // 1. Check Node/server-side environment
-  if (typeof process !== "undefined" && process.env) {
+  if (typeof process !== "undefined" && process?.env) {
     url = process.env.SUPABASE_URL || "";
     key = process.env.SUPABASE_ANON_KEY || "";
   }
 
   // 2. Check Vite client-side environment
-  if ((!url || !key) && typeof import.meta !== "undefined") {
-    const metaAny = import.meta as any;
-    if (metaAny.env) {
-      url = metaAny.env.VITE_SUPABASE_URL || url || "";
-      key = metaAny.env.VITE_SUPABASE_ANON_KEY || key || "";
+  try {
+    // @ts-ignore
+    if ((!url || !key) && typeof import.meta !== "undefined" && import.meta?.env) {
+      // @ts-ignore
+      url = import.meta.env.VITE_SUPABASE_URL || url || "";
+      // @ts-ignore
+      key = import.meta.env.VITE_SUPABASE_ANON_KEY || key || "";
     }
+  } catch (_) {
+    // Fallback for non-ESM CJS runtime
   }
 
   // Fallbacks for local testing if not defined (avoid crashing on startup)

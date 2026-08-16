@@ -10,11 +10,24 @@ import { isSupabaseConfigured, getSupabase } from "./src/lib/supabase";
 
 dotenv.config();
 
+// Process-level safety guards to prevent container termination on unhandled rejections
+process.on("unhandledRejection", (reason, promise) => {
+  console.warn("Unhandled Rejection notice (safely trapped):", reason);
+});
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught Exception notice (safely trapped):", error);
+});
+
 const app = express();
 const PORT = 3000;
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
+
+// Critical Health Check probe endpoints for Cloud Run & container orchestrators
+app.get(["/api/health", "/healthz", "/health"], (req, res) => {
+  res.status(200).json({ status: "ok", uptime: process.uptime(), timestamp: new Date().toISOString() });
+});
 
 // Initialize Gemini SDK with User-Agent for AI Studio tracking
 const geminiApiKey = process.env.GEMINI_API_KEY;
