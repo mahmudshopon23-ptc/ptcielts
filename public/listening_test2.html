@@ -856,7 +856,7 @@ playPauseBtn.addEventListener('click',()=>{
   if(audioPlayer.paused) audioPlayer.play().then(updatePlayIcon).catch(showPlayOverlay);
   else { audioPlayer.pause(); updatePlayIcon(); }
 });
-window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,true),400));
+window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,false),100));
 document.addEventListener('click',function once(){
   if(audioPlayer.paused&&audioPlayer.src) audioPlayer.play().then(()=>{const o=document.getElementById('play-overlay');if(o)o.remove();updatePlayIcon();}).catch(()=>{});
   document.removeEventListener('click',once);

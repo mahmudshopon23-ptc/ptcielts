@@ -20,7 +20,10 @@ import {
   IdCard,
   LayoutGrid,
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Play,
+  Pause,
+  Volume2
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -92,6 +95,8 @@ export default function ListeningPanel({
   
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
 
+  const [isAudioPlaying, setIsAudioPlaying] = useState<boolean>(false);
+
   // Audio prevention helper for review/explanation mode
   const pauseIframeAudio = React.useCallback(() => {
     try {
@@ -106,23 +111,69 @@ export default function ListeningPanel({
         try {
           a.pause();
           a.currentTime = 0;
-          a.muted = true;
         } catch (e) {}
       });
-
-      try {
-        (win as any).HTMLAudioElement.prototype.play = function() {
-          return Promise.reject("Audio playback disabled during explanation review");
-        };
-      } catch (e) {}
 
       if ((win as any).audioPlayer) {
         try { (win as any).audioPlayer.pause(); } catch (e) {}
       }
+      setIsAudioPlaying(false);
     } catch (e) {
       console.error("Error stopping audio:", e);
     }
   }, []);
+
+  // Listen for audio status messages from within the iframe
+  useEffect(() => {
+    const handleAudioMsg = (evt: MessageEvent) => {
+      if (evt.data && evt.data.type === "IELTS_AUDIO_STATUS") {
+        setIsAudioPlaying(Boolean(evt.data.playing));
+      }
+    };
+    window.addEventListener("message", handleAudioMsg);
+    return () => window.removeEventListener("message", handleAudioMsg);
+  }, []);
+
+  // Direct user-gesture audio play/pause toggle from React UI
+  const toggleAudioPlayback = useCallback(() => {
+    if (isSubmitted) return;
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const win = iframe.contentWindow;
+      const doc = iframe.contentDocument || win?.document;
+      if (!doc) return;
+      const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
+      if (!audioPlayer) return;
+
+      if (audioPlayer.paused) {
+        if (!audioPlayer.src || audioPlayer.src === window.location.href) {
+          const currentPart = (win as any).currentPart || 1;
+          const sources = (win as any).audioSources;
+          if (sources && sources[currentPart]) {
+            audioPlayer.src = sources[currentPart];
+            audioPlayer.load();
+          }
+        }
+        audioPlayer.volume = 1;
+        audioPlayer.play()
+          .then(() => {
+            setIsAudioPlaying(true);
+            const overlay = doc.getElementById('listening-start-audio-overlay') || doc.getElementById('play-overlay');
+            if (overlay) overlay.style.display = 'none';
+          })
+          .catch((err) => {
+            console.warn('[Audio Play Request Error]:', err);
+            setIsAudioPlaying(false);
+          });
+      } else {
+        audioPlayer.pause();
+        setIsAudioPlaying(false);
+      }
+    } catch (e) {
+      console.warn("Direct audio control error:", e);
+    }
+  }, [isSubmitted]);
 
   React.useEffect(() => {
     if (isSubmitted) {
@@ -215,29 +266,102 @@ export default function ListeningPanel({
     // 3. Map any legacy external ieltstrainingonline audio links to local /assets/ if present
     html = html.replace(/https?:\/\/ieltstrainingonline\.com\/[^\'\"\`]*\/([a-zA-Z0-9_\-]+\.(?:mp3|m4a|wav|ogg))/gi, '/assets/$1');
 
-    // 4. Inject robust audio player & autoplay handler script into iframe head
+    // 4. Eliminate initial automatic un-gestured autoplay from embedded script
+    html = html.replace(/switchToPart\(1,\s*true\)/g, 'switchToPart(1, false)');
+    html = html.replace(/setTimeout\(\(\)\s*=>\s*switchToPart\(1,\s*true\),\s*\d+\)/g, 'setTimeout(()=>switchToPart(1, false), 100)');
+
+    // 5. Inject robust in-iframe user-gesture audio controller and banner
     const audioPatchScript = `
+<style>
+#listening-start-audio-overlay {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 999999;
+  background: #1e293b;
+  color: #ffffff;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid #3b82f6;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: pulse-audio-cta 2s infinite;
+}
+#listening-start-audio-overlay:hover {
+  background: #2563eb;
+  transform: scale(1.03);
+}
+@keyframes pulse-audio-cta {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.6); }
+  50% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
+}
+#listening-start-audio-overlay.playing {
+  background: #0f766e;
+  border-color: #14b8a6;
+  animation: none;
+}
+</style>
 <script>
 (function() {
   function getAudioPlayer() {
     return document.getElementById('global-audio-player') || document.querySelector('audio');
   }
 
-  function playAudioSafely() {
+  function syncOverlayState(isPlaying) {
+    var overlay = document.getElementById('listening-start-audio-overlay');
+    if (!overlay) return;
+    var part = window.currentPart || 1;
+    if (isPlaying) {
+      overlay.classList.add('playing');
+      overlay.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span>Audio Playing (Part ' + part + ')</span>';
+    } else {
+      overlay.classList.remove('playing');
+      overlay.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Click to Play Audio (Part ' + part + ')</span>';
+    }
+  }
+
+  function handleUserAudioGesture() {
     var ap = getAudioPlayer();
-    if (!ap || !ap.src) return;
+    if (!ap) return;
+    var part = window.currentPart || 1;
+    if (!ap.src || ap.src === '' || ap.src === window.location.href) {
+      if (typeof audioSources !== 'undefined' && audioSources[part]) {
+        ap.src = audioSources[part];
+        ap.load();
+      }
+    }
     ap.volume = 1;
     if (ap.paused) {
       var promise = ap.play();
       if (promise !== undefined) {
         promise.then(function() {
-          var overlay = document.getElementById('play-overlay');
-          if (overlay) overlay.remove();
+          syncOverlayState(true);
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'IELTS_AUDIO_STATUS', playing: true }, '*');
+            }
+          } catch(e) {}
         }).catch(function(err) {
-          // Autoplay restricted by browser until user gesture
-          console.log('[IELTS Audio]: Awaiting user interaction for audio playback.', err && err.name ? err.name : err);
+          console.warn('[User Gesture Play Failed]:', err);
+          syncOverlayState(false);
         });
       }
+    } else {
+      ap.pause();
+      syncOverlayState(false);
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'IELTS_AUDIO_STATUS', playing: false }, '*');
+        }
+      } catch(e) {}
     }
   }
 
@@ -246,8 +370,7 @@ export default function ListeningPanel({
     if (ap) {
       ap.volume = 1;
 
-      // Clean error handler: fix any malformed audio src (e.g. null/assets or relative path)
-      ap.addEventListener('error', function(e) {
+      ap.addEventListener('error', function() {
         var currentSrc = ap.getAttribute('src') || ap.src || '';
         if (currentSrc.indexOf('assets/') !== -1) {
           var cleanFileName = currentSrc.split('assets/').pop();
@@ -255,23 +378,50 @@ export default function ListeningPanel({
           if (ap.src !== fixedSrc && !ap.src.endsWith(fixedSrc)) {
             ap.src = fixedSrc;
             ap.load();
-            playAudioSafely();
           }
         }
       });
+
+      ap.addEventListener('play', function() {
+        syncOverlayState(true);
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'IELTS_AUDIO_STATUS', playing: true }, '*');
+          }
+        } catch(e) {}
+      });
+
+      ap.addEventListener('pause', function() {
+        syncOverlayState(false);
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'IELTS_AUDIO_STATUS', playing: false }, '*');
+          }
+        } catch(e) {}
+      });
     }
 
-    // User gesture listener: seamlessly start audio on any user interaction inside iframe
-    ['click', 'pointerdown', 'keydown', 'touchstart'].forEach(function(evt) {
-      document.addEventListener(evt, function() {
-        playAudioSafely();
-      }, { passive: true });
-    });
+    if (!document.getElementById('listening-start-audio-overlay')) {
+      var btn = document.createElement('div');
+      btn.id = 'listening-start-audio-overlay';
+      btn.setAttribute('role', 'button');
+      btn.setAttribute('tabindex', '0');
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Click to Play Audio (Part 1)</span>';
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        handleUserAudioGesture();
+      });
+      document.body.appendChild(btn);
+    }
   });
 
-  window.playAudioDirectly = playAudioSafely;
-  window.showPlayButton = playAudioSafely;
-  window.showPlayOverlay = playAudioSafely;
+  window.showPlayButton = function() {
+    syncOverlayState(false);
+  };
+  window.showPlayOverlay = function() {
+    syncOverlayState(false);
+  };
+  window.startAudioWithGesture = handleUserAudioGesture;
 })();
 </script>
 `;
@@ -507,27 +657,10 @@ export default function ListeningPanel({
     }
   };
 
-  // When iframe finishes loading, trigger audio playback if active, or evaluate if submitted
+  // When iframe finishes loading, update state and handle submitted state if needed
   const handleIframeLoad = () => {
     setIframeLoaded(true);
-    const iframe = iframeRef.current;
-    if (iframe) {
-      try {
-        const win = iframe.contentWindow;
-        const doc = iframe.contentDocument || win?.document;
-        if (doc) {
-          const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
-          if (audioPlayer && !isSubmitted) {
-            audioPlayer.volume = 1;
-            audioPlayer.play().catch((err) => {
-              console.log("[Parent Frame Direct Play Request]:", err);
-            });
-          }
-        }
-      } catch (e) {
-        console.warn("Iframe audio access note:", e);
-      }
-    }
+    // Note: Do NOT auto-play audio on iframe load to adhere to browser user-gesture policy
     if (isSubmitted) {
       pauseIframeAudio();
       setTimeout(() => {
@@ -619,26 +752,8 @@ export default function ListeningPanel({
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  // Unblock and play audio silently on any interaction with the panel wrapper
-  const unblockAndPlayAudio = () => {
-    if (isSubmitted) return;
-    const iframe = iframeRef.current;
-    if (!iframe) return;
-    try {
-      const win = iframe.contentWindow;
-      const doc = iframe.contentDocument || win?.document;
-      if (!doc) return;
-      const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
-      if (audioPlayer && audioPlayer.paused && audioPlayer.src) {
-        audioPlayer.play().catch(() => {});
-      }
-    } catch (e) {}
-  };
-
   return (
     <div
-      onPointerDown={unblockAndPlayAudio}
-      onClick={unblockAndPlayAudio}
       className={`h-screen flex flex-col overflow-hidden font-sans ${darkMode ? "bg-stone-900 text-stone-100 dark" : "bg-[#FAF8F5] text-stone-900"}`}
     >
       
@@ -662,8 +777,34 @@ export default function ListeningPanel({
           </div>
         </div>
 
-        {/* Dynamic Timer Capsule & Notes/Review Buttons - Placed together as requested */}
+        {/* Dynamic Timer Capsule & Audio Control & Notes/Review Buttons */}
         <div className="flex items-center space-x-3">
+          {/* User Gesture Start/Pause Audio Button */}
+          {!isSubmitted && (
+            <button
+              id="react-play-audio-btn"
+              onClick={toggleAudioPlayback}
+              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold transition shadow-xs cursor-pointer ${
+                isAudioPlaying 
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700" 
+                  : "bg-blue-600 hover:bg-blue-700 text-white border border-blue-500 animate-pulse"
+              }`}
+              title="Play or Pause Listening Audio"
+            >
+              {isAudioPlaying ? (
+                <>
+                  <Pause className="h-3.5 w-3.5 fill-current" />
+                  <span>Audio Playing</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>Start Audio</span>
+                </>
+              )}
+            </button>
+          )}
+
           {/* Clock timer display */}
           {!isSubmitted && (
             <div className="flex items-center space-x-2 rounded-full border border-red-500/50 bg-red-50/25 dark:bg-red-950/15 px-5 py-1.5 text-sm transition-all shadow-2xs">

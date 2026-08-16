@@ -1889,12 +1889,11 @@ function updateNavigation() {
             });
         }
         
-        // Start test when page loads - auto-play Part 1
+        // Initialize Part 1 on page load without un-gestured auto-play
         window.addEventListener('load', () => {
-            // Small delay to ensure page is fully loaded
             setTimeout(() => {
-                switchToPart(1, true);
-            }, 500);
+                switchToPart(1, false);
+            }, 100);
         });
         
         // Also start on first click (for mobile browsers that block auto-play)

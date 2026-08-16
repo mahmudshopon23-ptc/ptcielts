@@ -601,7 +601,7 @@ rd.forEach(r=>{th+=`<tr><td>${r.question}</td><td>${r.userAnswer}</td><td>${r.co
 th+='</table>';rdd.innerHTML=th;m.style.display='flex'}
 function scoreToBand(s){if(s>=39)return'9.0';if(s>=37)return'8.5';if(s>=35)return'8.0';if(s>=32)return'7.5';if(s>=30)return'7.0';if(s>=26)return'6.5';if(s>=23)return'6.0';if(s>=18)return'5.5';if(s>=16)return'5.0';if(s>=13)return'4.5';if(s>=10)return'4.0';return'3.5 or below'}
 playPauseBtn.addEventListener('click',()=>{if(audioPlayer.paused)audioPlayer.play().then(updatePlayPauseIcon).catch(()=>showPlayButton());else{audioPlayer.pause();updatePlayPauseIcon()}});
-window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,true),500));
+window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,false),100));
 document.addEventListener('click',function f(){if(audioPlayer.paused&&audioPlayer.src)audioPlayer.play().then(()=>{const o=document.getElementById('play-overlay');if(o)o.remove();updatePlayPauseIcon()}).catch(e=>console.log(e));document.removeEventListener('click',f)},{once:true});
 audioPlayer.addEventListener('ended',()=>{const o=document.getElementById('play-overlay');if(o)o.remove();updatePlayPauseIcon();if(currentPart<4)setTimeout(()=>switchToPart(currentPart+1,true),1000)});
 audioPlayer.addEventListener('play',updatePlayPauseIcon);audioPlayer.addEventListener('pause',updatePlayPauseIcon);

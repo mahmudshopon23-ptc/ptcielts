@@ -557,7 +557,7 @@ function addComment(){const t=prompt('Enter comment:');if(!t||!selectedRange||se
 function clearAllHighlights(){document.querySelectorAll('.highlight,.comment-highlight').forEach(el=>{const p=el.parentNode;while(el.firstChild){if(el.firstChild.classList&&el.firstChild.classList.contains('comment-tooltip'))el.removeChild(el.firstChild);else p.insertBefore(el.firstChild,el);}p.removeChild(el);});closeCM();}
 function closeCM(){document.getElementById('contextMenu').style.display='none';}
 playPauseBtn.addEventListener('click',()=>{if(audioPlayer.paused)audioPlayer.play().then(updatePlayIcon).catch(showPlayOverlay);else{audioPlayer.pause();updatePlayIcon();}});
-window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,true),400));
+window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,false),100));
 document.addEventListener('click',function once(){if(audioPlayer.paused&&audioPlayer.src)audioPlayer.play().then(()=>{const o=document.getElementById('play-overlay');if(o)o.remove();updatePlayIcon();}).catch(()=>{});document.removeEventListener('click',once);},{once:true});
 audioPlayer.addEventListener('ended',()=>{updatePlayIcon();if(currentPart<4)setTimeout(()=>switchToPart(currentPart+1,true),1000);});
 audioPlayer.addEventListener('play',updatePlayIcon);audioPlayer.addEventListener('pause',updatePlayIcon);
