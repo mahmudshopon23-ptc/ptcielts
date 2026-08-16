@@ -4752,6 +4752,40 @@ app.post("/api/payments/manual-reject", async (req, res) => {
   res.json({ success: true, message: "Payment request successfully rejected." });
 });
 
+// Proxy route for 10 IELTS Listening CBT tests from official Supabase storage
+const listeningTestUrls: Record<string, string> = {
+  "1": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-01.html",
+  "2": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-02.html",
+  "3": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-03.html",
+  "4": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-04.html",
+  "5": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-05.html",
+  "6": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-06.html",
+  "7": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-07.html",
+  "8": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-08.html",
+  "9": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/TEST-9.html",
+  "10": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/TEST-10.html"
+};
+
+app.get("/api/listening-test/:id", async (req, res) => {
+  const id = req.params.id;
+  const targetUrl = listeningTestUrls[id];
+  if (!targetUrl) {
+    return res.status(404).json({ error: `Listening test ${id} not found.` });
+  }
+  try {
+    const upstream = await fetch(targetUrl);
+    if (!upstream.ok) {
+      throw new Error(`Upstream Supabase returned ${upstream.status}`);
+    }
+    const html = await upstream.text();
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(html);
+  } catch (err: any) {
+    console.error(`Error fetching listening test ${id} from Supabase:`, err);
+    res.status(502).json({ error: "Failed to fetch listening test from Supabase." });
+  }
+});
+
 
 // Serve frontend assets & media files
 app.use("/assets", express.static(path.join(process.cwd(), "public", "assets"), {
