@@ -79,6 +79,20 @@ export default function App() {
     return parseInt(safeGetItem("ielts_selected_test_id") || "1", 10) || 1;
   });
 
+  // 2. Core Persistent States from safeStorage and Supabase
+  const { 
+    user, 
+    candidateName, 
+    setCandidateName, 
+    saveScore, 
+    fetchScores, 
+    saveProgress, 
+    fetchProgress,
+    signOut
+  } = useSupabase();
+  const [mode, setMode] = useState<"dashboard" | "instructions" | "exam" | "results">("dashboard");
+  const [activeModule, setActiveModule] = useState<"reading" | "writing" | "listening" | "speaking" | "submission-desk" | "full-mock" | null>(null);
+
   const [dynamicTestData, setDynamicTestData] = useState<Record<number, { passages: any[]; questions: any[] }>>({});
 
   useEffect(() => {
@@ -114,23 +128,10 @@ export default function App() {
     return () => {
       isMounted = false;
     };
-  }, [selectedTestId]);
+  }, [selectedTestId, mode, activeModule]);
 
   const currentTestData = dynamicTestData[selectedTestId] || getTestData(selectedTestId);
   const { passages, questions } = currentTestData;
-
-  // 2. Core Persistent States from safeStorage and Supabase
-  const { 
-    user, 
-    candidateName, 
-    setCandidateName, 
-    saveScore, 
-    fetchScores, 
-    saveProgress, 
-    fetchProgress,
-    signOut
-  } = useSupabase();
-  const [mode, setMode] = useState<"dashboard" | "instructions" | "exam" | "results">("dashboard");
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
     return safeParseJson("ielts_answers_v2", {});
   });
@@ -395,12 +396,7 @@ export default function App() {
     return false;
   })();
 
-  if (isNestedIframe) {
-    return <div className="p-4 text-center text-xs text-stone-400">Content Loaded</div>;
-  }
-
   // 3. Transient UI states
-  const [activeModule, setActiveModule] = useState<"reading" | "writing" | "listening" | "speaking" | "submission-desk" | "full-mock" | null>(null);
   const [isFullMockMode, setIsFullMockMode] = useState<boolean>(false);
   const [fullMockScores, setFullMockScores] = useState<{
     readingScore?: { correct: number; total: number; band: string; perc: number };
