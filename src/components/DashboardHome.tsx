@@ -925,13 +925,13 @@ function DashboardHome({
                   499 <span className="text-xl ml-2">৳ <span className="text-xs font-sans font-normal text-slate-400 ml-1 uppercase">BDT</span></span>
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 text-xs mb-8 leading-relaxed">
-                  Includes full mock tests, individual tests, assessments, and community features.
+                  Includes full mock tests, individual tests, assessments, and analytics features.
                 </p>
 
                 <div className="space-y-3 mb-8">
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Full Mock Tests &amp; Individual Mock Tests</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Interactive Assessments &amp; Scoring</div>
-                  <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Student Community Hub Access</div>
+                  <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Weekly Leaderboard &amp; Achievements</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Listening, Reading, Writing &amp; Speaking</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Test History &amp; Performance Analytics</div>
                 </div>
@@ -969,13 +969,13 @@ function DashboardHome({
                   1199 <span className="text-xl ml-2">৳ <span className="text-xs font-sans font-normal text-sky-200/60 ml-1 uppercase">BDT</span></span>
                 </div>
                 <p className="text-slate-300 text-xs mb-8 leading-relaxed">
-                  Includes mock tests, assessments, community features, and academic courses.
+                  Includes mock tests, assessments, leaderboard rankings, and academic courses.
                 </p>
 
                 <div className="space-y-3 mb-8">
                   <div className="flex gap-2 items-center text-xs text-slate-200"><Check className="w-4 h-4 text-sky-400 shrink-0" /> Full Mock Tests &amp; Individual Mock Tests</div>
                   <div className="flex gap-2 items-center text-xs text-slate-200"><Check className="w-4 h-4 text-sky-400 shrink-0" /> Full Interactive Assessments &amp; Scoring</div>
-                  <div className="flex gap-2 items-center text-xs text-slate-200"><Check className="w-4 h-4 text-sky-400 shrink-0" /> Student Community Hub Access</div>
+                  <div className="flex gap-2 items-center text-xs text-slate-200"><Check className="w-4 h-4 text-sky-400 shrink-0" /> Weekly Leaderboard &amp; Achievements</div>
                   <div className="flex gap-2 items-center text-xs text-slate-200"><Check className="w-4 h-4 text-sky-400 shrink-0" /> Access to Academic Video Masterclasses</div>
                   <div className="flex gap-2 items-center text-xs text-slate-200"><Check className="w-4 h-4 text-sky-400 shrink-0" /> Priority Analytics &amp; Customer Support</div>
                 </div>
@@ -1005,13 +1005,13 @@ function DashboardHome({
                   2499 <span className="text-xl ml-2">৳ <span className="text-xs font-sans font-normal text-slate-400 ml-1 uppercase">BDT</span></span>
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 text-xs mb-8 leading-relaxed">
-                  Comprehensive package including everything: tests, assessments, community &amp; academic courses.
+                  Comprehensive package including everything: tests, assessments, leaderboard &amp; academic courses.
                 </p>
 
                 <div className="space-y-3 mb-8">
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Full Mock Tests &amp; Individual Mock Tests</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Full Interactive Assessments &amp; Scoring</div>
-                  <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Student Community &amp; VIP Channels</div>
+                  <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Weekly Leaderboard &amp; Premium Badges</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> All Academic Video Courses</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Priority Examiner Audio Feedback</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Priority 24/7 Dedicated Support</div>

@@ -321,7 +321,7 @@ export default function TopNavbar({
             </button>
           )}
 
-          {/* More Dropdown (Achievements, Academic Courses, Community Hub) */}
+          {/* More Dropdown (Achievements, Leaderboard, Course) */}
           <div className="relative">
             <button
               onClick={() => {
@@ -331,7 +331,7 @@ export default function TopNavbar({
                 setDashboardDropdownOpen(false);
               }}
               className={`px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer text-xs font-semibold flex items-center space-x-1 ${
-                moreDropdownOpen || activeNav === "achievements" || activeNav === "leaderboard" || activeNav === "community"
+                moreDropdownOpen || activeNav === "achievements" || activeNav === "leaderboard" || activeNav === "course" || activeNav === "courses"
                   ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/60 dark:border-slate-700/80 font-bold"
                   : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50"
               }`}
@@ -376,17 +376,17 @@ export default function TopNavbar({
                     </div>
                   </button>
 
-                  {/* 3. Bottom Option: Community Hub */}
+                  {/* 3. Bottom Option: Course */}
                   <button
-                    onClick={() => { onNavClick("community"); closeAllDropdowns(); }}
+                    onClick={() => { onNavClick("course"); closeAllDropdowns(); }}
                     className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-blue-950/30 transition text-left cursor-pointer group"
                   >
                     <div className="h-8 w-8 rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-950/80 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-2xs">
-                      <Users className="h-4 w-4" />
+                      <GraduationCap className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">Community Hub</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Student forum &amp; study groups</div>
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">Course</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Academic courses &amp; masterclasses</div>
                     </div>
                   </button>
                 </div>
@@ -603,11 +603,18 @@ export default function TopNavbar({
                     <Award className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                     <span>Milestones &amp; Badges</span>
                   </button>
+                  <button
+                    onClick={() => { onNavClick("course"); setMobileMenuOpen(false); }}
+                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
+                  >
+                    <GraduationCap className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                    <span>Course</span>
+                  </button>
                 </div>
               )}
             </div>
 
-            {/* Category 3: Small Three-line Icon 3 - Community & Account Workspace */}
+            {/* Category 3: Small Three-line Icon 3 - Account & Session Workspace */}
             <div className="border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-850/50">
               <button
                 onClick={() => setOpenCat3(!openCat3)}
@@ -615,23 +622,14 @@ export default function TopNavbar({
               >
                 <div className="flex items-center space-x-2 text-xs font-bold text-slate-800 dark:text-slate-200">
                   <Menu className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>Community &amp; Account Workspace</span>
+                  <span>Account &amp; Session Workspace</span>
                 </div>
                 <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openCat3 ? "rotate-180" : ""}`} />
               </button>
 
               {openCat3 && (
                 <div className="p-2 space-y-1 bg-white dark:bg-slate-900">
-                  {/* Community Hub */}
-                  <button
-                    onClick={() => { onNavClick("community"); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <Users className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                    <span>Community Hub</span>
-                  </button>
-
-                  {/* LOGOUT SECTION - ALWAYS DIRECTLY BELOW COMMUNITY HUB */}
+                  {/* Account Actions */}
                   {isLoggedIn ? (
                     <button
                       onClick={() => {
@@ -639,7 +637,7 @@ export default function TopNavbar({
                         signOut();
                         onNavClick("dashboard");
                       }}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition flex items-center space-x-2 border-t border-slate-100 dark:border-slate-800 mt-1 pt-2 cursor-pointer"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition flex items-center space-x-2 cursor-pointer"
                     >
                       <LogOut className="h-3.5 w-3.5 text-red-600 dark:text-red-400 shrink-0" />
                       <span>Logout ({candidateName || "User"})</span>
@@ -650,7 +648,7 @@ export default function TopNavbar({
                         setMobileMenuOpen(false);
                         onOpenAuthModal();
                       }}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2 border-t border-slate-100 dark:border-slate-800 mt-1 pt-2 cursor-pointer"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2 cursor-pointer"
                     >
                       <User className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                       <span>Sign In / Student Account</span>

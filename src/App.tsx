@@ -1674,22 +1674,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Community Hub Button */}
-              <button
-                onClick={() => {
-                  setShowOptionsModal(false);
-                  handleGoBackToMenu();
-                }}
-                className="w-full flex items-center justify-between bg-blue-50 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-750 border border-blue-200/80 dark:border-slate-700 font-sans font-semibold text-xs text-blue-900 dark:text-blue-200 px-4 py-3.5 rounded-xl transition cursor-pointer"
-              >
-                <span className="flex items-center space-x-2.5">
-                  <Users className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-                  <span>Community Hub</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-blue-400" />
-              </button>
-
-              {/* Logout Section - ALWAYS DIRECTLY BELOW COMMUNITY HUB */}
+              {/* Logout Section */}
               <button
                 onClick={async () => {
                   setShowOptionsModal(false);

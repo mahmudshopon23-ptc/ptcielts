@@ -94,9 +94,8 @@ export default function DashboardSidebar({
       ]
     },
     {
-      title: "Community & Leaderboard",
+      title: "Leaderboard & Rankings",
       items: [
-        { id: "community", label: "Community Hub", icon: MessageSquare },
         { id: "leaderboard", label: "Weekly Leaderboard", icon: Trophy }
       ]
     },

@@ -195,12 +195,12 @@ export default function ListeningPanel({
   const [isLoadingHtml, setIsLoadingHtml] = useState<boolean>(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  const prepareListeningHtmlForIframe = (rawHtml: string): string => {
+  const prepareListeningHtmlForIframe = (rawHtml: string, testNumber: string): string => {
     if (!rawHtml) return "";
     let html = rawHtml;
 
     // 1. Injected Base Href:
-    // In srcDoc iframe, setting <base href="/"> ensures all relative URLs like assets/part1.mp3 resolve directly from the production site root
+    // In srcDoc iframe, setting <base href="/"> ensures all relative URLs resolve directly from the production site root
     if (/<base\s+href=/i.test(html)) {
       html = html.replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, `<base href="/">`);
     } else if (/<head>/i.test(html)) {
@@ -212,20 +212,58 @@ export default function ListeningPanel({
     // 2. Ensure all relative assets/... or ./assets/... paths resolve to /assets/...
     html = html.replace(/([\'\"\`])(?:\.\/)?assets\//gi, '$1/assets/');
 
-    // 3. Map any legacy external ieltstrainingonline audio links to local /assets/ if present
-    html = html.replace(/https?:\/\/ieltstrainingonline\.com\/[^\'\"\`]*\/([a-zA-Z0-9_\-]+\.(?:mp3|m4a|wav|ogg))/gi, '/assets/$1');
+    // 3. Audio mapping dictionary for verified local audio files
+    const localAudioMap: Record<string, Record<number, string>> = {
+      "1": { 1: "/assets/part1.mp3", 2: "/assets/part2.mp3", 3: "/assets/part3.mp3", 4: "/assets/part4.mp3" },
+      "2": { 1: "/assets/test2_part1.mp3", 2: "/assets/test2_part2.mp3", 3: "/assets/test2_part3.mp3", 4: "/assets/test2_part4.mp3" },
+      "3": { 1: "/assets/test3_part1.mp3", 2: "/assets/test3_part2.mp3", 3: "/assets/test3_part3.mp3", 4: "/assets/test2_part4.mp3" },
+      "4": { 1: "/assets/test4_part1.m4a", 2: "/assets/test2_part2.mp3", 3: "/assets/test2_part3.mp3", 4: "/assets/test1_part4.mp3" },
+      "5": { 1: "/assets/test2_part1.mp3", 2: "/assets/test3_part2.mp3", 3: "/assets/test3_part3.mp3", 4: "/assets/test5_part4.mp3" },
+      "6": { 1: "/assets/test6_part1.mp3", 2: "/assets/test1_part2.mp3", 3: "/assets/test2_part3.mp3", 4: "/assets/test6_part4.m4a" },
+      "7": { 1: "/assets/test7_part1.m4a", 2: "/assets/test2_part2.mp3", 3: "/assets/test3_part3.mp3", 4: "/assets/test2_part4.mp3" },
+      "8": { 1: "/assets/test1_part1.mp3", 2: "/assets/test8_part2.mp3", 3: "/assets/test8_part3.mp3", 4: "/assets/test1_part4.mp3" },
+      "9": { 1: "/assets/test6_part1.mp3", 2: "/assets/test9_part2.m4a", 3: "/assets/test9_part3.m4a", 4: "/assets/test5_part4.mp3" },
+      "10": { 1: "/assets/test2_part1.mp3", 2: "/assets/test9_part2.m4a", 3: "/assets/test9_part3.m4a", 4: "/assets/test2_part4.mp3" }
+    };
+
+    const currentMap = localAudioMap[testNumber] || localAudioMap["1"];
+
+    // Replace audioSources object inside the HTML with verified local paths
+    const audioSourcesRegex = /const\s+audioSources\s*=\s*\{[^}]*\};?/i;
+    const replacementAudioSources = `const audioSources = {
+      1: '${currentMap[1]}',
+      2: '${currentMap[2]}',
+      3: '${currentMap[3]}',
+      4: '${currentMap[4]}'
+    };`;
+
+    if (audioSourcesRegex.test(html)) {
+      html = html.replace(audioSourcesRegex, replacementAudioSources);
+    }
 
     // 4. Inject robust audio player & autoplay handler script into iframe head
     const audioPatchScript = `
 <script>
 (function() {
+  var verifiedMap = ${JSON.stringify(currentMap)};
+
   function getAudioPlayer() {
     return document.getElementById('global-audio-player') || document.querySelector('audio');
   }
 
   function playAudioSafely() {
     var ap = getAudioPlayer();
-    if (!ap || !ap.src) return;
+    if (!ap) return;
+    if (!ap.src || ap.src === '' || ap.src === window.location.href) {
+      if (typeof currentPart !== 'undefined' && verifiedMap[currentPart]) {
+        ap.src = verifiedMap[currentPart];
+      } else if (typeof audioSources !== 'undefined' && audioSources[1]) {
+        ap.src = audioSources[1];
+      } else {
+        ap.src = verifiedMap[1] || '/assets/part1.mp3';
+      }
+      ap.load();
+    }
     ap.volume = 1;
     if (ap.paused) {
       var promise = ap.play();
@@ -233,9 +271,10 @@ export default function ListeningPanel({
         promise.then(function() {
           var overlay = document.getElementById('play-overlay');
           if (overlay) overlay.remove();
+          if (typeof updatePlayIcon === 'function') updatePlayIcon();
+          if (typeof updatePlayPauseIcon === 'function') updatePlayPauseIcon();
         }).catch(function(err) {
-          // Autoplay restricted by browser until user gesture
-          console.log('[IELTS Audio]: Awaiting user interaction for audio playback.', err && err.name ? err.name : err);
+          console.log('[IELTS Audio]: Waiting for user gesture.', err && err.name ? err.name : err);
         });
       }
     }
@@ -245,18 +284,20 @@ export default function ListeningPanel({
     var ap = getAudioPlayer();
     if (ap) {
       ap.volume = 1;
+      if (!ap.src || ap.src === '' || ap.src === window.location.href) {
+        ap.src = verifiedMap[1] || '/assets/part1.mp3';
+        ap.load();
+      }
 
-      // Clean error handler: fix any malformed audio src (e.g. null/assets or relative path)
+      // Handle any loading error by using verified local asset
       ap.addEventListener('error', function(e) {
-        var currentSrc = ap.getAttribute('src') || ap.src || '';
-        if (currentSrc.indexOf('assets/') !== -1) {
-          var cleanFileName = currentSrc.split('assets/').pop();
-          var fixedSrc = '/assets/' + cleanFileName;
-          if (ap.src !== fixedSrc && !ap.src.endsWith(fixedSrc)) {
-            ap.src = fixedSrc;
-            ap.load();
-            playAudioSafely();
-          }
+        console.warn('[IELTS Audio Error Handler] Retrying with verified local asset...');
+        var p = (typeof currentPart !== 'undefined' && currentPart) ? currentPart : 1;
+        var fallback = verifiedMap[p] || '/assets/part1.mp3';
+        if (ap.src !== fallback && !ap.src.endsWith(fallback)) {
+          ap.src = fallback;
+          ap.load();
+          playAudioSafely();
         }
       });
     }
@@ -297,7 +338,7 @@ export default function ListeningPanel({
       }
       const text = await res.text();
       if (text && (text.includes('question-part') || text.includes('global-audio-player') || text.includes('part-1'))) {
-        setHtmlContent(prepareListeningHtmlForIframe(text));
+        setHtmlContent(prepareListeningHtmlForIframe(text, testNum));
         setIsLoadingHtml(false);
         return;
       }
@@ -311,7 +352,7 @@ export default function ListeningPanel({
       if (proxyRes.ok) {
         const proxyText = await proxyRes.text();
         if (proxyText && (proxyText.includes('question-part') || proxyText.includes('global-audio-player') || proxyText.includes('part-1'))) {
-          setHtmlContent(prepareListeningHtmlForIframe(proxyText));
+          setHtmlContent(prepareListeningHtmlForIframe(proxyText, testNum));
           setIsLoadingHtml(false);
           return;
         }
@@ -332,7 +373,7 @@ export default function ListeningPanel({
         throw new Error(`Static file was intercepted by SPA fallback`);
       }
 
-      setHtmlContent(prepareListeningHtmlForIframe(staticText));
+      setHtmlContent(prepareListeningHtmlForIframe(staticText, testNum));
       setIsLoadingHtml(false);
     } catch (fallbackErr: any) {
       console.error("Listening HTML load failed completely:", fallbackErr);

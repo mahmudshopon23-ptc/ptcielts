@@ -989,7 +989,7 @@ export default function StudentDashboardRedesign({
             { id: "practice_speaking", label: "Practice Speaking", desc: "Recorded cue card prompts", icon: Mic, color: "bg-rose-500 text-white" },
             { id: "resources_vocabulary", label: "Vocabulary Station", desc: "Band 8+ collocations", icon: BookMarked, color: "bg-purple-600 text-white" },
             { id: "leaderboard", label: "Weekly Leaderboard", desc: "Top candidate rankings & stats", icon: Trophy, color: "bg-amber-600 text-white" },
-            { id: "community", label: "Community Hub", desc: "Student forum & study groups", icon: Users, color: "bg-teal-600 text-white" },
+            { id: "achievements", label: "Achievements", desc: "Milestones, streaks & badges", icon: Award, color: "bg-teal-600 text-white" },
           ].map((act) => {
             const Icon = act.icon;
             return (

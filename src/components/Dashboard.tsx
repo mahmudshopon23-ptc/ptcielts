@@ -75,8 +75,7 @@ import PracticeStation from "./PracticeStation";
 import ReportsCenter from "./ReportsCenter";
 import ResourcesCenter from "./ResourcesCenter";
 import HelpCenter from "./HelpCenter";
-import CommunityHub from "./CommunityHub";
-import AcademyCourses from "./AcademyCourses";
+import CourseSection from "./CourseSection";
 import WeeklyLeaderboard from "./WeeklyLeaderboard";
 import AdminPaymentPortal from "./AdminPaymentPortal";
 import TopNavbar from "./TopNavbar";
@@ -1004,24 +1003,7 @@ export default function Dashboard({
             />
           )}
 
-          {/* 6. Online Discord-like Student Community */}
-          {activeNav === "community" && (
-            <CommunityHub 
-              candidateName={candidateName}
-              candidateAvatar={candidateAvatar}
-              setCandidateAvatar={setCandidateAvatar}
-              candidateEmail={user?.email || "guest@ptcielts.com"}
-              isPremium={isPremium}
-              onOpenProfile={() => setShowProfileModal(true)}
-              onUpgradeClick={() => {
-                setSelectedPlan({ id: "premium_1_month_499", name: "1 Month Standard Pass", price: 499, duration: "30 Days Access" });
-                setPaymentStep("methods");
-                setShowPaymentModal(true);
-              }}
-            />
-          )}
-
-          {/* 7. Weekly Scholar Leaderboard */}
+          {/* Weekly Scholar Leaderboard */}
           {activeNav === "leaderboard" && (
             <WeeklyLeaderboard 
               candidateName={candidateName}
@@ -1034,17 +1016,17 @@ export default function Dashboard({
             />
           )}
 
-          {/* 8. Academy Courses and Topic Demand Upvotes */}
-          {activeNav === "courses" && (
-            <AcademyCourses 
+          {/* Course Section (Supabase Live Drive Integration with Premium Access Control) */}
+          {(activeNav === "course" || activeNav === "courses") && (
+            <CourseSection 
               candidateName={candidateName}
-              candidateEmail={user?.email || "guest@ptcielts.com"}
               isPremium={isPremium}
               onUpgradeClick={() => {
                 setSelectedPlan({ id: "premium_1_month_499", name: "1 Month Standard Pass", price: 499, duration: "30 Days Access" });
                 setPaymentStep("methods");
                 setShowPaymentModal(true);
               }}
+              onBackToDashboard={() => handleNavClick("dashboard")}
             />
           )}
 
@@ -1833,11 +1815,11 @@ export default function Dashboard({
                   name: "Standard 1 Month Package", 
                   price: 499, 
                   duration: "1 Month (30 Days Access)", 
-                  desc: "Includes full mock tests, individual tests, assessments, and community features.",
+                  desc: "Includes full mock tests, individual tests, assessments, and analytics features.",
                   features: [
                     "Full Mock Tests & Individual Mock Tests",
                     "Interactive Assessments & Scoring",
-                    "Student Community Hub Access",
+                    "Weekly Leaderboard & Achievements",
                     "Listening, Reading, Writing & Speaking Desks",
                     "Test History & Performance Analytics"
                   ]
@@ -1847,11 +1829,11 @@ export default function Dashboard({
                   name: "3 Months Package", 
                   price: 1199, 
                   duration: "3 Months (90 Days Access)", 
-                  desc: "Includes mock tests, assessments, community features, and academic courses.",
+                  desc: "Includes mock tests, assessments, leaderboard rankings, and academic courses.",
                   features: [
                     "Full Mock Tests & Individual Mock Tests",
                     "Full Interactive Assessments & Scoring",
-                    "Student Community Hub Access",
+                    "Weekly Leaderboard & Achievements",
                     "Full Access to Academic Courses & Video Lessons",
                     "Priority Analytics & Customer Support"
                   ],
@@ -1862,11 +1844,11 @@ export default function Dashboard({
                   name: "6 Months Package", 
                   price: 2499, 
                   duration: "6 Months (180 Days Access)", 
-                  desc: "Comprehensive package including everything: tests, assessments, community & academic courses.",
+                  desc: "Comprehensive package including everything: tests, assessments, leaderboard & academic courses.",
                   features: [
                     "Full Mock Tests & Individual Mock Tests",
                     "Full Interactive Assessments & Scoring",
-                    "Student Community & VIP Channels",
+                    "Weekly Leaderboard & Premium Achievements",
                     "All Academic Video Courses & Masterclasses",
                     "Priority Examiner Audio Feedback",
                     "Priority 24/7 Dedicated Support"
