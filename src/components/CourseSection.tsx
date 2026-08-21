@@ -32,7 +32,12 @@ import {
   Bookmark,
   Share2,
   Clock,
-  LayoutGrid
+  LayoutGrid,
+  Link as LinkIcon,
+  Edit3,
+  X,
+  AlertTriangle,
+  FileArchive
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { supabase } from "../lib/supabase";
@@ -57,19 +62,25 @@ export function extractDriveId(url: string): { id: string; type: "folder" | "fil
     return { id: folderMatch[1], type: "folder" };
   }
 
-  // Pattern 2: File link (/file/d/ID)
+  // Pattern 2: Embedded folderview (?id=ID)
+  const embeddedFolderMatch = trimmed.match(/embeddedfolderview\?id=([a-zA-Z0-9_-]+)/);
+  if (embeddedFolderMatch && embeddedFolderMatch[1]) {
+    return { id: embeddedFolderMatch[1], type: "folder" };
+  }
+
+  // Pattern 3: File link (/file/d/ID)
   const fileMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
   if (fileMatch && fileMatch[1]) {
     return { id: fileMatch[1], type: "file" };
   }
 
-  // Pattern 3: Query parameter (?id=ID)
+  // Pattern 4: Query parameter (?id=ID)
   const queryMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   if (queryMatch && queryMatch[1]) {
     return { id: queryMatch[1], type: "folder" };
   }
 
-  // Pattern 4: Raw alphanumeric ID string (typically 25+ characters)
+  // Pattern 5: Raw alphanumeric ID string (typically 25+ characters)
   if (/^[a-zA-Z0-9_-]{25,}$/.test(trimmed)) {
     return { id: trimmed, type: "folder" };
   }
@@ -80,13 +91,13 @@ export function extractDriveId(url: string): { id: string; type: "folder" | "fil
 /**
  * Generates an embedded in-app viewer URL from the Google Drive link
  */
-export function getEmbeddableDriveUrl(originalUrl: string): string {
+export function getEmbeddableDriveUrl(originalUrl: string, viewMode: "grid" | "list" = "grid"): string {
   if (!originalUrl) return "";
   const parsed = extractDriveId(originalUrl);
   if (!parsed) return originalUrl;
 
   if (parsed.type === "folder") {
-    return `https://drive.google.com/embeddedfolderview?id=${parsed.id}#grid`;
+    return `https://drive.google.com/embeddedfolderview?id=${parsed.id}#${viewMode}`;
   }
   return `https://drive.google.com/file/d/${parsed.id}/preview`;
 }
@@ -158,12 +169,21 @@ export default function CourseSection({
 }: CourseSectionProps) {
   const [loading, setLoading] = useState<boolean>(true);
   const [driveLink, setDriveLink] = useState<string | null>(null);
+  const [rowId, setRowId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isWorkspaceOpen, setIsWorkspaceOpen] = useState<boolean>(false);
+  const [isWorkspaceOpen, setIsWorkspaceOpen] = useState<boolean>(true);
   const [iframeLoaded, setIframeLoaded] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [activeTab, setActiveTab] = useState<"player" | "curriculum" | "notes">("player");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  
+  // Link Edit State
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
+  const [inputDriveLink, setInputDriveLink] = useState<string>("");
+  const [savingLink, setSavingLink] = useState<boolean>(false);
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+
   const [studentNotes, setStudentNotes] = useState<string>(() => {
     try {
       return localStorage.getItem("ptc_course_student_notes") || "";
@@ -204,6 +224,7 @@ export default function CourseSection({
 
       if (data && data.length > 0) {
         const row = data[0];
+        setRowId(row.id || 1);
         const retrievedLink = 
           row.drive_link || 
           row.drive_url || 
@@ -214,7 +235,9 @@ export default function CourseSection({
           row.google_drive_link;
 
         if (retrievedLink && typeof retrievedLink === "string" && retrievedLink.trim() !== "") {
-          setDriveLink(retrievedLink.trim());
+          const clean = retrievedLink.trim();
+          setDriveLink(clean);
+          setInputDriveLink(clean);
         } else {
           setDriveLink(null);
         }
@@ -233,7 +256,49 @@ export default function CourseSection({
     fetchCourseLink();
   }, [isPremium]);
 
-  const embedUrl = driveLink ? getEmbeddableDriveUrl(driveLink) : "";
+  // Update Supabase link
+  const handleSaveDriveLink = async () => {
+    if (!inputDriveLink.trim()) return;
+    setSavingLink(true);
+    setSaveSuccessMsg(null);
+
+    try {
+      const trimmed = inputDriveLink.trim();
+      
+      if (rowId) {
+        const { error } = await supabase
+          .from("course_links")
+          .update({ drive_link: trimmed })
+          .eq("id", rowId);
+
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("course_links")
+          .upsert([{ id: 1, drive_link: trimmed }]);
+
+        if (error) throw error;
+      }
+
+      setDriveLink(trimmed);
+      setSaveSuccessMsg("লিংক সফলভাবে ডাটাবেজে আপডেট হয়েছে!");
+      setTimeout(() => {
+        setIsEditModalOpen(false);
+        setSaveSuccessMsg(null);
+        setIsWorkspaceOpen(true);
+        setIframeLoaded(false);
+      }, 1200);
+    } catch (err: any) {
+      console.error("Failed to update course link in Supabase:", err);
+      alert("Error saving link: " + (err.message || "Unknown error"));
+    } finally {
+      setSavingLink(false);
+    }
+  };
+
+  const parsedDrive = driveLink ? extractDriveId(driveLink) : null;
+  const isZipOrSingleFile = parsedDrive?.type === "file";
+  const embedUrl = driveLink ? getEmbeddableDriveUrl(driveLink, viewMode) : "";
 
   const handleOpenWorkspace = () => {
     setIsWorkspaceOpen(true);
@@ -255,7 +320,7 @@ export default function CourseSection({
   return (
     <div id="ptc-course-portal" className="max-w-7xl mx-auto py-4 px-3 sm:px-6 font-sans text-left">
       
-      {/* ================= 1. HUMAN-DESIGNED BREADCRUMB & HEADER ================= */}
+      {/* ================= 1. BREADCRUMB & HEADER ================= */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/90 rounded-2xl p-5 sm:p-6 mb-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           
@@ -296,6 +361,18 @@ export default function CourseSection({
 
           {/* Right Action Bar */}
           <div className="flex items-center flex-wrap gap-2.5 pt-2 md:pt-0 self-start md:self-center">
+            
+            {/* Quick Link Editor Button */}
+            <button
+              id="course-update-link-btn"
+              onClick={() => setIsEditModalOpen(true)}
+              className="inline-flex items-center space-x-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100/70 dark:hover:bg-blue-900/50 px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800/70 transition cursor-pointer"
+              title="Change or update Google Drive link"
+            >
+              <Edit3 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+              <span>Update Drive Link</span>
+            </button>
+
             {isPremium && driveLink && (
               <button
                 id="course-open-direct-drive-btn"
@@ -304,7 +381,7 @@ export default function CourseSection({
                 title="Open main folder directly in Google Drive"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                <span>Open in Google Drive</span>
+                <span>Open in Drive</span>
               </button>
             )}
 
@@ -480,6 +557,40 @@ export default function CourseSection({
           {activeTab === "player" && (
             <div className="space-y-6">
               
+              {/* DIAGNOSTIC NOTICE IF LINK IS A ZIP / SINGLE FILE ARCHIVE */}
+              {isZipOrSingleFile && !loading && (
+                <div className="bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                  <div className="flex items-start space-x-3">
+                    <div className="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                      <AlertTriangle className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs font-black text-amber-900 dark:text-amber-200">
+                          গুগল ড্রাইভ লিংক নোটিশ (Google Drive Folder Link Required)
+                        </span>
+                        <span className="text-[10px] font-semibold bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-100 px-2 py-0.5 rounded-full">
+                          Action Recommended
+                        </span>
+                      </div>
+                      <p className="text-xs text-amber-800/90 dark:text-amber-300/90 mt-1 leading-relaxed max-w-3xl">
+                        বর্তমান লিংকটি একটি <strong>.zip ফাইল</strong>। গুগল ড্রাইভের সিকিউরিটি পলিসির কারণে জিপ ফাইলের ভেতরের ভিডিও/ফোল্ডারগুলো কোনো কিছু ডাউনলোড না করে সরাসরি এই উইন্ডোতে দেখতে হলে, আপনার গুগল ড্রাইভের <strong>মূল ফোল্ডারটির শেয়ার লিংক (Folder Link)</strong> দিতে হবে।
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2 self-end md:self-center shrink-0">
+                    <button
+                      onClick={() => setIsEditModalOpen(true)}
+                      className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      <span>ড্রাইভ ফোল্ডার লিংক দিন</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Loading State */}
               {loading && (
                 <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-16 text-center shadow-xs flex flex-col items-center justify-center min-h-[420px]">
@@ -528,16 +639,25 @@ export default function CourseSection({
                     Course Drive Link in Preparation
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md leading-relaxed mb-6">
-                    The course drive link in the database is being synced. Please click below to refresh and load the latest link.
+                    গুগল ড্রাইভ লিংক এখনো যুক্ত করা হয়নি। নিচে ক্লিক করে আপনার গুগল ড্রাইভ ফোল্ডারের লিংকটি যুক্ত করুন।
                   </p>
-                  <button
-                    id="course-refresh-empty-btn"
-                    onClick={fetchCourseLink}
-                    className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
-                  >
-                    <RotateCw className="h-3.5 w-3.5" />
-                    <span>Check &amp; Reload Course</span>
-                  </button>
+                  <div className="flex items-center space-x-3">
+                    <button
+                      onClick={() => setIsEditModalOpen(true)}
+                      className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      <span>গুগল ড্রাইভ লিংক যুক্ত করুন</span>
+                    </button>
+                    <button
+                      id="course-refresh-empty-btn"
+                      onClick={fetchCourseLink}
+                      className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition cursor-pointer"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                      <span>Check &amp; Reload</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -583,6 +703,14 @@ export default function CourseSection({
                             <ExternalLink className="h-4 w-4 text-slate-500" />
                             <span>Open in Google Drive Tab</span>
                           </button>
+
+                          <button
+                            onClick={() => setIsEditModalOpen(true)}
+                            className="inline-flex items-center space-x-2 px-4 py-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-bold transition cursor-pointer"
+                          >
+                            <Edit3 className="h-4 w-4 text-slate-500" />
+                            <span>Update Link</span>
+                          </button>
                         </div>
                       </div>
 
@@ -625,10 +753,21 @@ export default function CourseSection({
                           <span className="text-xs font-bold text-slate-900 dark:text-white">
                             PTC IELTS Master Drive Player
                           </span>
-                          <span className="text-[10px] text-slate-400 hidden sm:inline">• Live Embedded Explorer</span>
+                          <span className="text-[10px] text-slate-400 hidden sm:inline">
+                            {isZipOrSingleFile ? "• Preview Mode" : "• Interactive Folder View"}
+                          </span>
                         </div>
 
                         <div className="flex items-center space-x-2">
+                          <button
+                            onClick={() => setIsEditModalOpen(true)}
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 border border-blue-200/60 dark:border-blue-800/60 cursor-pointer"
+                            title="Update Drive Link"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                            <span>Change Link</span>
+                          </button>
+
                           <button
                             onClick={() => {
                               setIframeLoaded(false);
@@ -664,14 +803,14 @@ export default function CourseSection({
                         <div className="flex items-center space-x-1.5">
                           <Info className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                           <span>
-                            <strong>কীভাবে ব্যবহার করবেন:</strong> নিচের ড্রাইভে যে-কোনো মডিউল ফোল্ডার বা ভিডিওতে <strong>ডাবল ক্লিক (Double Click)</strong> করলেই তা খুলে যাবে।
+                            <strong>কীভাবে ব্যবহার করবেন:</strong> নিচের ড্রাইভে যে-কোনো মডিউল ফোল্ডার বা ভিডিওতে <strong>ডাবল ক্লিক (Double Click)</strong> করলেই তা পোর্টালের ভেতরে কোনো ডাউনলোড ছাড়াই চালু হয়ে যাবে।
                           </span>
                         </div>
                         <button
-                          onClick={handleOpenExternal}
+                          onClick={() => setIsEditModalOpen(true)}
                           className="font-bold underline text-blue-700 dark:text-blue-300 hover:text-blue-900 cursor-pointer shrink-0 text-[11px]"
                         >
-                          Open in Google Drive Tab ↗
+                          ড্রাইভ লিংক পরিবর্তন করুন ↗
                         </button>
                       </div>
 
@@ -924,6 +1063,104 @@ export default function CourseSection({
           )}
         </div>
       )}
+
+      {/* ================= MODAL: UPDATE DRIVE LINK ================= */}
+      <AnimatePresence>
+        {isEditModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl text-left relative"
+            >
+              <button
+                onClick={() => setIsEditModalOpen(false)}
+                className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="h-10 w-10 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <LinkIcon className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                    গুগল ড্রাইভ লিংক আপডেট করুন
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Update Supabase Master Course Drive URL
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4 my-5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                    Google Drive Folder Link (গুগল ড্রাইভ ফোল্ডারের শেয়ার লিংক)
+                  </label>
+                  <input
+                    type="url"
+                    value={inputDriveLink}
+                    onChange={(e) => setInputDriveLink(e.target.value)}
+                    placeholder="https://drive.google.com/drive/folders/1ABC..."
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-hidden focus:border-blue-500 font-mono"
+                  />
+                </div>
+
+                {/* Helpful Instruction box */}
+                <div className="bg-blue-50/80 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-800/60 rounded-xl p-4 text-xs text-blue-950 dark:text-blue-200 space-y-2">
+                  <div className="font-bold flex items-center gap-1.5 text-blue-900 dark:text-blue-300">
+                    <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                    <span>কোনো ডাউনলোড ছাড়া ভিডিও সরাসরি চালানোর নিয়ম:</span>
+                  </div>
+                  <ol className="list-decimal pl-4 space-y-1 text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <li>আপনার আসল গুগল ড্রাইভ ফোল্ডারে যান (যেখানে ৪-৫টি ফোল্ডার ও ভিডিও আছে)।</li>
+                    <li>ফোল্ডারটির উপর ৩-ডট বা রাইট ক্লিক করে <strong>Share $\rightarrow$ Copy Link</strong> চাপুন।</li>
+                    <li>লিংকটি সাধারণ ফোল্ডার ফরম্যাট হওয়া উচিত: <code className="bg-white/80 dark:bg-slate-900 px-1 py-0.5 rounded text-[11px] font-mono text-blue-600 dark:text-blue-400">.../drive/folders/...</code></li>
+                    <li>এখানে পেস্ট করে <strong>সেভ করুন</strong> বাটনে চাপুন। সাথে সাথে সব ভিডিও ও ফোল্ডার পোর্টালের ভেতরে কোনো ডাউনলোড ছাড়াই চালু হবে!</li>
+                  </ol>
+                </div>
+
+                {saveSuccessMsg && (
+                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center space-x-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>{saveSuccessMsg}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end space-x-3 pt-2">
+                <button
+                  onClick={() => setIsEditModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                
+                <button
+                  onClick={handleSaveDriveLink}
+                  disabled={savingLink || !inputDriveLink.trim()}
+                  className="inline-flex items-center space-x-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                >
+                  {savingLink ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Saving in Database...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Save Link to Database</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
