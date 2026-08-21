@@ -56,7 +56,8 @@ export default function DashboardSidebar({
     {
       title: "Core Hub",
       items: [
-        { id: "dashboard", label: "Dashboard", icon: Home }
+        { id: "dashboard", label: "Dashboard", icon: Home },
+        { id: "course", label: "Academic Course", icon: GraduationCap }
       ]
     },
     ...(isAdmin ? [

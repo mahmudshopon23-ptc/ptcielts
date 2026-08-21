@@ -3,7 +3,6 @@ import {
   GraduationCap, 
   ArrowLeft, 
   BookOpen, 
-  ExternalLink, 
   Play, 
   Loader2, 
   AlertCircle, 
@@ -15,10 +14,27 @@ import {
   CheckCircle2,
   Video,
   FileText,
-  Headphones,
-  Sparkles
+  ExternalLink,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  Volume2,
+  PenTool,
+  Mic,
+  FolderTree,
+  Search,
+  Sparkles,
+  HelpCircle,
+  FileCode,
+  Download,
+  Info,
+  Check,
+  Bookmark,
+  Share2,
+  Clock,
+  LayoutGrid
 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import { supabase } from "../lib/supabase";
 
 interface CourseSectionProps {
@@ -28,68 +44,186 @@ interface CourseSectionProps {
   onUpgradeClick?: () => void;
 }
 
+/**
+ * Extracts Google Drive Folder ID or File ID from any Google Drive URL format
+ */
+export function extractDriveId(url: string): { id: string; type: "folder" | "file" } | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+
+  // Pattern 1: Folder link (/folders/ID)
+  const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+  if (folderMatch && folderMatch[1]) {
+    return { id: folderMatch[1], type: "folder" };
+  }
+
+  // Pattern 2: File link (/file/d/ID)
+  const fileMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (fileMatch && fileMatch[1]) {
+    return { id: fileMatch[1], type: "file" };
+  }
+
+  // Pattern 3: Query parameter (?id=ID)
+  const queryMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (queryMatch && queryMatch[1]) {
+    return { id: queryMatch[1], type: "folder" };
+  }
+
+  // Pattern 4: Raw alphanumeric ID string (typically 25+ characters)
+  if (/^[a-zA-Z0-9_-]{25,}$/.test(trimmed)) {
+    return { id: trimmed, type: "folder" };
+  }
+
+  return null;
+}
+
+/**
+ * Generates an embedded in-app viewer URL from the Google Drive link
+ */
+export function getEmbeddableDriveUrl(originalUrl: string): string {
+  if (!originalUrl) return "";
+  const parsed = extractDriveId(originalUrl);
+  if (!parsed) return originalUrl;
+
+  if (parsed.type === "folder") {
+    return `https://drive.google.com/embeddedfolderview?id=${parsed.id}#grid`;
+  }
+  return `https://drive.google.com/file/d/${parsed.id}/preview`;
+}
+
+// Structured Curriculum Modules metadata representing the 4-5 folders in the master drive
+const courseCurriculum = [
+  {
+    id: "mod-1",
+    moduleNumber: "Module 01",
+    title: "IELTS Listening Masterclass",
+    icon: Volume2,
+    accent: "blue",
+    badge: "Audio & Gap-Fill Strategy",
+    duration: "4 Hours • 8 Recorded Classes",
+    description: "Covers Section 1 to Section 4 question types, active listening prediction, British/Australian accent decoding, and map labeling techniques.",
+    topics: ["Form & Note Completion", "Map & Plan Labeling", "Multiple Choice Tracing", "Academic Lecture Flowcharts"]
+  },
+  {
+    id: "mod-2",
+    moduleNumber: "Module 02",
+    title: "IELTS Reading Breakthrough",
+    icon: BookOpen,
+    accent: "emerald",
+    badge: "Speed & Accuracy Tactics",
+    duration: "5 Hours • 10 Recorded Classes",
+    description: "Master Skimming & Scanning, True/False/Not Given logic, matching headings, and passage time-management to finish all 3 passages in 55 minutes.",
+    topics: ["True / False / Not Given Logic", "Matching Headings & Information", "Summary & Sentence Completion", "Passage Time Allocation"]
+  },
+  {
+    id: "mod-3",
+    moduleNumber: "Module 03",
+    title: "IELTS Writing Task 1 & Task 2 Workshop",
+    icon: PenTool,
+    accent: "indigo",
+    badge: "Band 8.0+ Model Structures",
+    duration: "6 Hours • 12 Video Lectures",
+    description: "Detailed breakdown of Report Writing (graphs, charts, processes) and Opinion/Discussion/Problem-Solution essays with advanced cohesive devices and academic vocabulary.",
+    topics: ["Task 1 Visual Data Summaries", "Task 2 4-Paragraph Formula", "Coherence & Lexical Resource", "Examiner Error Breakdown"]
+  },
+  {
+    id: "mod-4",
+    moduleNumber: "Module 04",
+    title: "IELTS Speaking Interview & Fluency",
+    icon: Mic,
+    accent: "purple",
+    badge: "Fluency & Pronunciation",
+    duration: "3.5 Hours • 7 Video Sessions",
+    description: "Part 1 introductory fluency, Part 2 cue card 1-minute planning framework, and Part 3 abstract discussion techniques with senior British examiners.",
+    topics: ["Part 1 Natural Speech Patterns", "Part 2 Cue Card 1-Minute Formula", "Part 3 High-Level Discourse", "Idiomatic Language without Hesitation"]
+  },
+  {
+    id: "mod-5",
+    moduleNumber: "Module 05",
+    title: "Official Question Banks & Solution PDFs",
+    icon: FileText,
+    accent: "amber",
+    badge: "Printable Materials & Answer Keys",
+    duration: "25+ PDF Documents",
+    description: "Complete collection of Cambridge practice questions, authentic IELTS exam test papers, printable PDF lecture slides, and detailed answer explanations.",
+    topics: ["Authentic Exam Question Papers", "Comprehensive Answer Keys", "Downloadable Slide Decks", "Vocabulary & Collocation Sheets"]
+  }
+];
+
 export default function CourseSection({ 
   onBackToDashboard, 
   candidateName, 
-  isPremium = false,
+  isPremium = false, 
   onUpgradeClick 
 }: CourseSectionProps) {
   const [loading, setLoading] = useState<boolean>(true);
   const [driveLink, setDriveLink] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const fetchCourseLink = async () => {
-    // Only fetch if user has premium access
-    if (!isPremium) {
-      setLoading(false);
-      return;
+  const [isWorkspaceOpen, setIsWorkspaceOpen] = useState<boolean>(false);
+  const [iframeLoaded, setIframeLoaded] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<"player" | "curriculum" | "notes">("player");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [studentNotes, setStudentNotes] = useState<string>(() => {
+    try {
+      return localStorage.getItem("ptc_course_student_notes") || "";
+    } catch {
+      return "";
     }
+  });
+  const [savedNotesToast, setSavedNotesToast] = useState<boolean>(false);
 
+  // Save notes locally
+  const handleSaveNotes = (value: string) => {
+    setStudentNotes(value);
+    try {
+      localStorage.setItem("ptc_course_student_notes", value);
+      setSavedNotesToast(true);
+      setTimeout(() => setSavedNotesToast(false), 2000);
+    } catch (e) {
+      console.warn("Unable to write note to storage", e);
+    }
+  };
+
+  // Fetch drive_link directly from the Supabase course_links table
+  const fetchCourseLink = async () => {
     setLoading(true);
     setErrorMessage(null);
 
     try {
-      // Fetch drive_link from Supabase course_links table using maybeSingle
       const { data, error } = await supabase
         .from("course_links")
-        .select("drive_link")
-        .maybeSingle();
+        .select("*");
 
       if (error) {
-        // If error code is PGRST116 (0 rows or multiple rows)
-        if (error.code === "PGRST116") {
-          const { data: listData, error: listError } = await supabase
-            .from("course_links")
-            .select("drive_link")
-            .limit(1);
-
-          if (!listError && listData && listData.length > 0 && listData[0]?.drive_link) {
-            setDriveLink(listData[0].drive_link.trim());
-            setLoading(false);
-            return;
-          } else if (!listError && (!listData || listData.length === 0)) {
-            // Table is empty
-            setDriveLink(null);
-            setLoading(false);
-            return;
-          }
-        }
-
-        console.warn("Supabase course query error:", error);
-        setErrorMessage("Unable to load the course. Please try again later.");
+        console.warn("Supabase course_links query warning:", error);
+        setErrorMessage("Unable to connect to course_links table in Supabase.");
         setLoading(false);
         return;
       }
 
-      if (data && data.drive_link && typeof data.drive_link === "string" && data.drive_link.trim() !== "") {
-        setDriveLink(data.drive_link.trim());
+      if (data && data.length > 0) {
+        const row = data[0];
+        const retrievedLink = 
+          row.drive_link || 
+          row.drive_url || 
+          row.link || 
+          row.url || 
+          row.folder_link || 
+          row.folder_url || 
+          row.google_drive_link;
+
+        if (retrievedLink && typeof retrievedLink === "string" && retrievedLink.trim() !== "") {
+          setDriveLink(retrievedLink.trim());
+        } else {
+          setDriveLink(null);
+        }
       } else {
-        // Data is empty or null
         setDriveLink(null);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.warn("Unexpected issue in fetchCourseLink:", err);
-      setErrorMessage("Unable to load the course. Please try again later.");
+      setErrorMessage("Could not load course link from Supabase. Please check your internet connection.");
     } finally {
       setLoading(false);
     }
@@ -99,256 +233,696 @@ export default function CourseSection({
     fetchCourseLink();
   }, [isPremium]);
 
-  const handleStartCourse = () => {
+  const embedUrl = driveLink ? getEmbeddableDriveUrl(driveLink) : "";
+
+  const handleOpenWorkspace = () => {
+    setIsWorkspaceOpen(true);
+    setIframeLoaded(false);
+  };
+
+  const handleOpenExternal = () => {
     if (driveLink) {
       window.open(driveLink, "_blank", "noopener,noreferrer");
     }
   };
 
+  const filteredCurriculum = courseCurriculum.filter(m => 
+    m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    m.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    m.topics.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
   return (
-    <div id="ptc-course-container" className="max-w-5xl mx-auto py-6 px-4 sm:px-6 animate-in fade-in duration-300 font-sans text-left">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-        <div className="flex items-center space-x-3.5">
-          <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-            <GraduationCap className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                PTC IELTS Course
-              </h1>
-              {isPremium ? (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
-                  <ShieldCheck className="w-2.5 h-2.5 mr-1 text-emerald-600 dark:text-emerald-400" />
-                  Premium Unlocked
-                </span>
-              ) : (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">
-                  <Lock className="w-2.5 h-2.5 mr-1 text-amber-600 dark:text-amber-400" />
-                  Premium Required
-                </span>
-              )}
+    <div id="ptc-course-portal" className="max-w-7xl mx-auto py-4 px-3 sm:px-6 font-sans text-left">
+      
+      {/* ================= 1. HUMAN-DESIGNED BREADCRUMB & HEADER ================= */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/90 rounded-2xl p-5 sm:p-6 mb-6 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          
+          {/* Left Title & Status */}
+          <div className="flex items-start space-x-3.5">
+            <div className="h-12 w-12 rounded-xl bg-blue-600 dark:bg-blue-500 text-white flex items-center justify-center shadow-xs shrink-0 mt-0.5">
+              <GraduationCap className="h-6 w-6 stroke-[2]" />
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Structured IELTS video classes, recorded masterclasses, and official study folders
-            </p>
+            
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 tracking-wider uppercase">
+                  PTC Academic Academy
+                </span>
+                <span className="text-slate-300 dark:text-slate-700">•</span>
+                {isPremium ? (
+                  <span className="inline-flex items-center space-x-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200/60 dark:border-emerald-800/60">
+                    <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    <span>Full Access Granted</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center space-x-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200/60 dark:border-amber-800/60">
+                    <Lock className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                    <span>Premium Content</span>
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-0.5">
+                IELTS Academic Masterclass &amp; Course Drive
+              </h1>
+              
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+                Comprehensive IELTS preparation suite containing recorded video lessons, module folders, authentic practice papers, and downloadable class notes.
+              </p>
+            </div>
+          </div>
+
+          {/* Right Action Bar */}
+          <div className="flex items-center flex-wrap gap-2.5 pt-2 md:pt-0 self-start md:self-center">
+            {isPremium && driveLink && (
+              <button
+                id="course-open-direct-drive-btn"
+                onClick={handleOpenExternal}
+                className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200/80 dark:border-slate-700 transition cursor-pointer"
+                title="Open main folder directly in Google Drive"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Open in Google Drive</span>
+              </button>
+            )}
+
+            {onBackToDashboard && (
+              <button
+                id="course-back-to-dashboard-btn"
+                onClick={onBackToDashboard}
+                className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3.5 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 transition cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Dashboard</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Header Actions */}
-        <div className="flex items-center space-x-2">
-          {onBackToDashboard && (
-            <button
-              id="course-back-to-dashboard-btn"
-              onClick={onBackToDashboard}
-              className="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:white px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 transition cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Dashboard</span>
-            </button>
-          )}
+        {/* Navigation Tabs */}
+        <div className="flex items-center space-x-2 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/80 overflow-x-auto pb-1">
+          <button
+            onClick={() => setActiveTab("player")}
+            className={`inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "player"
+                ? "bg-blue-600 text-white shadow-xs font-bold"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <FolderTree className="h-3.5 w-3.5" />
+            <span>Course Explorer &amp; Player</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("curriculum")}
+            className={`inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "curriculum"
+                ? "bg-blue-600 text-white shadow-xs font-bold"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            <span>Curriculum &amp; Modules (5)</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("notes")}
+            className={`inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "notes"
+                ? "bg-blue-600 text-white shadow-xs font-bold"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <Bookmark className="h-3.5 w-3.5" />
+            <span>Study Notes &amp; Scratchpad</span>
+          </button>
         </div>
       </div>
 
-      {/* ================= CASE 1: USER IS NOT PREMIUM (COURSE LOCKED) ================= */}
+      {/* ================= 2. STATE: NON-PREMIUM (LOCKED PORTAL) ================= */}
       {!isPremium && (
-        <div className="bg-gradient-to-br from-white via-slate-50 to-amber-50/30 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 rounded-3xl p-8 sm:p-12 text-center shadow-md relative overflow-hidden">
-          <div className="absolute -top-12 -right-12 w-64 h-64 bg-amber-400/10 dark:bg-amber-400/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="space-y-6">
+          {/* Main Locked Card */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-xs relative overflow-hidden text-center">
+            <div className="max-w-xl mx-auto flex flex-col items-center">
+              
+              <div className="h-16 w-16 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/80 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-5">
+                <Lock className="h-8 w-8" />
+              </div>
 
-          <div className="max-w-xl mx-auto flex flex-col items-center relative z-10">
-            {/* Lock Badge Icon */}
-            <div className="h-20 w-20 rounded-3xl bg-gradient-to-tr from-amber-500 to-amber-400 text-white flex items-center justify-center mb-6 shadow-xl shadow-amber-500/20">
-              <Lock className="h-10 w-10" />
+              <span className="text-[11px] font-bold tracking-widest text-amber-700 dark:text-amber-400 uppercase bg-amber-100/70 dark:bg-amber-950 px-3 py-1 rounded-full mb-3">
+                Premium Course Enrollment
+              </span>
+
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mb-2">
+                Unlock Complete Course Library &amp; Video Modules
+              </h2>
+
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6 max-w-lg">
+                Gain immediate, unrestricted access to the master Google Drive containing all 4-5 module folders, recorded video masterclasses, question banks, and class notes.
+              </p>
+
+              {/* What is included checklist */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full text-left mb-8 max-w-lg">
+                <div className="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Listening Strategy Masterclass</span>
+                </div>
+                <div className="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Reading Skimming &amp; Scanning</span>
+                </div>
+                <div className="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Writing Task 1 &amp; 2 Formula</span>
+                </div>
+                <div className="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Speaking Band 8+ Interview Prep</span>
+                </div>
+              </div>
+
+              {onUpgradeClick && (
+                <button
+                  id="course-upgrade-btn"
+                  onClick={onUpgradeClick}
+                  className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
+                >
+                  <Zap className="h-4 w-4 fill-current text-amber-300" />
+                  <span>Upgrade to Premium to Start Course</span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Curriculum Preview Grid */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Course Curriculum Preview
+              </h3>
+              <span className="text-xs text-slate-500">5 Comprehensive Modules</span>
             </div>
 
-            <span className="px-3 py-1 rounded-full text-[11px] font-bold tracking-wider bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 uppercase mb-3">
-              Premium Academic Content
-            </span>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {courseCurriculum.map((module) => {
+                const IconComponent = module.icon;
+                return (
+                  <div 
+                    key={module.id} 
+                    className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-2xs flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/80 px-2 py-0.5 rounded-md">
+                          {module.moduleNumber}
+                        </span>
+                        <span className="text-[10px] text-slate-400 flex items-center gap-1">
+                          <Lock className="h-3 w-3 text-slate-400" />
+                          Locked
+                        </span>
+                      </div>
 
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mb-3 font-serif">
-              Course Access Locked
-            </h2>
+                      <div className="flex items-center space-x-2.5 mb-2">
+                        <div className="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                          <IconComponent className="h-4 w-4" />
+                        </div>
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                          {module.title}
+                        </h4>
+                      </div>
 
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-8">
-              Full access to complete IELTS video masterclasses, downloadable study materials, and module folders is reserved for Premium candidates. Upgrade your account to unlock all classes.
-            </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
+                        {module.description}
+                      </p>
+                    </div>
 
-            {/* Feature Highlights Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full text-left mb-8">
-              <div className="flex items-center space-x-2.5 p-3 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Full Video Masterclasses</span>
-              </div>
-              <div className="flex items-center space-x-2.5 p-3 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Band 8.5+ Writing Frameworks</span>
-              </div>
-              <div className="flex items-center space-x-2.5 p-3 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Downloadable Drive Files &amp; PDFs</span>
-              </div>
-              <div className="flex items-center space-x-2.5 p-3 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Speaking Cue Card Strategies</span>
-              </div>
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-500 flex items-center justify-between">
+                      <span className="font-medium">{module.duration}</span>
+                      <span className="text-blue-600 dark:text-blue-400 font-semibold">Preview Details</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-
-            {/* Upgrade CTA Button */}
-            {onUpgradeClick && (
-              <motion.button
-                id="course-upgrade-btn"
-                whileHover={{ scale: 1.03, boxShadow: "0 12px 28px -6px rgba(37, 99, 235, 0.4)" }}
-                whileTap={{ scale: 0.97 }}
-                onClick={onUpgradeClick}
-                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-black shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
-              >
-                <Zap className="h-4 w-4 fill-current text-amber-300" />
-                <span>Upgrade to Unlock Course</span>
-              </motion.button>
-            )}
           </div>
         </div>
       )}
 
-      {/* ================= CASE 2: USER IS PREMIUM ================= */}
+      {/* ================= 3. STATE: PREMIUM UNLOCKED ================= */}
       {isPremium && (
-        <>
-          {/* 1. Loading State */}
-          {loading && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-16 text-center shadow-sm flex flex-col items-center justify-center min-h-[380px]">
-              <div className="relative mb-5">
-                <div className="h-16 w-16 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200/60 dark:border-blue-800/60">
-                  <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
+        <div>
+          
+          {/* TAB 1: PLAYER & WORKSPACE */}
+          {activeTab === "player" && (
+            <div className="space-y-6">
+              
+              {/* Loading State */}
+              {loading && (
+                <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-16 text-center shadow-xs flex flex-col items-center justify-center min-h-[420px]">
+                  <div className="h-14 w-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200/70 dark:border-blue-800/70 mb-4">
+                    <Loader2 className="h-7 w-7 animate-spin" />
+                  </div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white mb-1">
+                    Connecting to Supabase Master Course Drive...
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
+                    Retrieving master folder access token and verifying permissions.
+                  </p>
                 </div>
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mb-1">
-                Loading Course...
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
-                Connecting to Supabase and retrieving the course folder link.
-              </p>
-            </div>
-          )}
+              )}
 
-          {/* 2. Error State */}
-          {!loading && errorMessage && (
-            <div className="bg-white dark:bg-slate-900 border border-red-200/80 dark:border-red-900/40 rounded-3xl p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[380px]">
-              <div className="h-16 w-16 rounded-2xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center mb-5 border border-red-200/60 dark:border-red-800/60">
-                <AlertCircle className="h-8 w-8" />
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mb-2">
-                Unable to load the course. Please try again later.
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
-                There was a problem retrieving the course link from the server. Please check your network connection and retry.
-              </p>
-              <button
-                id="course-retry-btn"
-                onClick={fetchCourseLink}
-                className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer"
-              >
-                <RotateCw className="h-4 w-4" />
-                <span>Retry Loading</span>
-              </button>
-            </div>
-          )}
-
-          {/* 3. Empty / Not Available State */}
-          {!loading && !errorMessage && !driveLink && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[380px]">
-              <div className="h-16 w-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center mb-5 border border-slate-200/60 dark:border-slate-700/60 shadow-inner">
-                <BookOpen className="h-8 w-8" />
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-200 mb-2">
-                Course content is not available yet.
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md leading-relaxed mb-6">
-                The course folder link is currently being prepared by the instructors and will appear here shortly.
-              </p>
-              <button
-                id="course-refresh-empty-btn"
-                onClick={fetchCourseLink}
-                className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition cursor-pointer"
-              >
-                <RotateCw className="h-3.5 w-3.5" />
-                <span>Check Again</span>
-              </button>
-            </div>
-          )}
-
-          {/* 4. Ready State -> Clean Portal Banner with "Start Course" opening in new tab */}
-          {!loading && !errorMessage && driveLink && (
-            <div className="bg-gradient-to-br from-white via-slate-50 to-blue-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/30 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden">
-              {/* Background Glow */}
-              <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/5 dark:bg-blue-400/5 rounded-full blur-3xl pointer-events-none" />
-
-              <div className="max-w-2xl relative z-10">
-                {/* Header Tag */}
-                <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-100/80 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300 text-[11px] font-bold mb-4">
-                  <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                  <span>Verified Google Drive Classes</span>
-                </div>
-
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight mb-3">
-                  Start Your IELTS Masterclass
-                </h2>
-
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-8">
-                  {candidateName ? `Welcome ${candidateName}! ` : ""}Your premium access grants you direct access to the complete Google Drive course folder containing full recorded video lectures, lesson worksheets, practice sets, and official study materials.
-                </p>
-
-                {/* Primary Action Button: "Start Course" */}
-                <div className="flex flex-wrap items-center gap-4">
-                  <motion.button
-                    id="course-start-button"
-                    whileHover={{ scale: 1.03, boxShadow: "0 14px 32px -6px rgba(37, 99, 235, 0.4)" }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={handleStartCourse}
-                    className="inline-flex items-center space-x-3 px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-base font-black shadow-xl shadow-blue-600/30 transition-all duration-200 cursor-pointer group"
+              {/* Error State */}
+              {!loading && errorMessage && (
+                <div className="bg-white dark:bg-slate-900 border border-red-200/80 dark:border-red-900/40 rounded-3xl p-12 text-center shadow-xs flex flex-col items-center justify-center min-h-[400px]">
+                  <div className="h-14 w-14 rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mb-4 border border-red-200/70 dark:border-red-800/70">
+                    <AlertCircle className="h-7 w-7" />
+                  </div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-1">
+                    Connection Issue
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
+                    {errorMessage}
+                  </p>
+                  <button
+                    id="course-retry-btn"
+                    onClick={fetchCourseLink}
+                    className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
                   >
-                    <Play className="h-5 w-5 fill-current group-hover:scale-110 transition-transform" />
-                    <span>Start Course</span>
-                    <ExternalLink className="h-4 w-4 opacity-80 group-hover:opacity-100 transition-opacity" />
-                  </motion.button>
+                    <RotateCw className="h-3.5 w-3.5" />
+                    <span>Retry Connection</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Empty / Not Configured State */}
+              {!loading && !errorMessage && !driveLink && (
+                <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-12 text-center shadow-xs flex flex-col items-center justify-center min-h-[400px]">
+                  <div className="h-14 w-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center mb-4 border border-slate-200/60 dark:border-slate-700/60">
+                    <BookOpen className="h-7 w-7" />
+                  </div>
+                  <h2 className="text-base font-bold text-slate-800 dark:text-slate-200 mb-1">
+                    Course Drive Link in Preparation
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md leading-relaxed mb-6">
+                    The course drive link in the database is being synced. Please click below to refresh and load the latest link.
+                  </p>
+                  <button
+                    id="course-refresh-empty-btn"
+                    onClick={fetchCourseLink}
+                    className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                  >
+                    <RotateCw className="h-3.5 w-3.5" />
+                    <span>Check &amp; Reload Course</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Active Ready State */}
+              {!loading && !errorMessage && driveLink && (
+                <div className="space-y-6">
+                  
+                  {/* Overview Hero & Fast Launcher (When Workspace is Closed) */}
+                  {!isWorkspaceOpen ? (
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs">
+                      <div className="max-w-3xl">
+                        
+                        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 text-xs font-semibold mb-4 border border-blue-200/60 dark:border-blue-800/60">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                          <span>Connected to Supabase Master Drive</span>
+                        </div>
+
+                        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mb-3">
+                          Complete IELTS Course Drive &amp; Video Modules
+                        </h2>
+
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
+                          {candidateName ? `Hello ${candidateName}! ` : ""}This master repository contains all 4-5 organized module folders (Listening, Reading, Writing, Speaking &amp; Question Banks). Double-click any folder or video lecture below to learn directly inside this portal.
+                        </p>
+
+                        {/* Action Buttons */}
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            id="course-enter-workspace-btn"
+                            onClick={handleOpenWorkspace}
+                            className="inline-flex items-center space-x-2.5 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all duration-200 cursor-pointer"
+                          >
+                            <Play className="h-4 w-4 fill-current" />
+                            <span>Start Course &amp; Open Drive Player</span>
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+
+                          <button
+                            id="course-open-direct-tab-btn"
+                            onClick={handleOpenExternal}
+                            className="inline-flex items-center space-x-2 px-5 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+                          >
+                            <ExternalLink className="h-4 w-4 text-slate-500" />
+                            <span>Open in Google Drive Tab</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Fast Feature Info Strip */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex items-start space-x-3 p-3 rounded-xl bg-slate-50/70 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
+                          <FolderOpen className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                          <div>
+                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Organized Module Folders</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Separate subfolders for each module</div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start space-x-3 p-3 rounded-xl bg-slate-50/70 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
+                          <Video className="h-5 w-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+                          <div>
+                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Video Masterclasses</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Stream video lessons with speed controls</div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start space-x-3 p-3 rounded-xl bg-slate-50/70 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
+                          <FileText className="h-5 w-5 text-purple-600 dark:text-purple-400 mt-0.5 shrink-0" />
+                          <div>
+                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Printable Question Sets</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">PDF question papers &amp; lecture notes</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    
+                    /* Active In-App Drive Explorer */
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+                      
+                      {/* Explorer Control Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 bg-slate-50 dark:bg-slate-850 border-b border-slate-200/80 dark:border-slate-800">
+                        <div className="flex items-center space-x-2.5">
+                          <div className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="text-xs font-bold text-slate-900 dark:text-white">
+                            PTC IELTS Master Drive Player
+                          </span>
+                          <span className="text-[10px] text-slate-400 hidden sm:inline">• Live Embedded Explorer</span>
+                        </div>
+
+                        <div className="flex items-center space-x-2">
+                          <button
+                            onClick={() => {
+                              setIframeLoaded(false);
+                              const iframe = document.getElementById("ptc-course-drive-iframe") as HTMLIFrameElement;
+                              if (iframe) iframe.src = iframe.src;
+                            }}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700 transition cursor-pointer"
+                            title="Reload Drive Player"
+                          >
+                            <RotateCw className="h-3.5 w-3.5" />
+                          </button>
+
+                          <button
+                            onClick={() => setIsFullscreen(!isFullscreen)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700 transition cursor-pointer"
+                            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen View"}
+                          >
+                            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                          </button>
+
+                          <button
+                            onClick={handleOpenExternal}
+                            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>Open in Google Drive</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Navigation Tip Helper */}
+                      <div className="px-5 py-2.5 bg-blue-50/70 dark:bg-blue-950/40 border-b border-blue-100 dark:border-blue-900/40 text-[11px] text-blue-900 dark:text-blue-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                        <div className="flex items-center space-x-1.5">
+                          <Info className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                          <span>
+                            <strong>কীভাবে ব্যবহার করবেন:</strong> নিচের ড্রাইভে যে-কোনো মডিউল ফোল্ডার বা ভিডিওতে <strong>ডাবল ক্লিক (Double Click)</strong> করলেই তা খুলে যাবে।
+                          </span>
+                        </div>
+                        <button
+                          onClick={handleOpenExternal}
+                          className="font-bold underline text-blue-700 dark:text-blue-300 hover:text-blue-900 cursor-pointer shrink-0 text-[11px]"
+                        >
+                          Open in Google Drive Tab ↗
+                        </button>
+                      </div>
+
+                      {/* Iframe View Container */}
+                      <div className={`relative w-full bg-slate-950 transition-all duration-300 ${isFullscreen ? "h-[85vh]" : "h-[600px] sm:h-[720px]"}`}>
+                        {!iframeLoaded && (
+                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 text-white z-10">
+                            <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-3" />
+                            <span className="text-xs font-medium text-slate-300">Loading Google Drive folder contents...</span>
+                          </div>
+                        )}
+                        <iframe
+                          id="ptc-course-drive-iframe"
+                          src={embedUrl}
+                          title="PTC IELTS Course Drive"
+                          className="w-full h-full border-0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                          allowFullScreen
+                          onLoad={() => setIframeLoaded(true)}
+                        />
+                      </div>
+
+                      {/* Footer Toolbar */}
+                      <div className="p-4 bg-slate-50 dark:bg-slate-850 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+                        <div className="flex items-center space-x-2">
+                          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                          <span>PTC IELTS Official Curriculum</span>
+                        </div>
+                        <div className="flex items-center space-x-4">
+                          <button
+                            onClick={() => setIsWorkspaceOpen(false)}
+                            className="text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 font-semibold cursor-pointer"
+                          >
+                            ← Back to Overview
+                          </button>
+                          <button
+                            onClick={handleOpenExternal}
+                            className="text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer"
+                          >
+                            Open in Google Drive ↗
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Curriculum Guide Accordion / Cards */}
+                  <div className="mt-8 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                          Course Modules &amp; Study Guide
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Overview of the 4-5 module folders available inside your Google Drive link
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setActiveTab("curriculum")}
+                        className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1 cursor-pointer"
+                      >
+                        <span>View Detailed Syllabus</span>
+                        <ChevronRight className="h-3 w-3" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {courseCurriculum.map((module) => {
+                        const IconComponent = module.icon;
+                        return (
+                          <div 
+                            key={module.id}
+                            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-2xs hover:border-blue-300 dark:hover:border-blue-600 transition flex flex-col justify-between group cursor-pointer"
+                            onClick={() => {
+                              setIsWorkspaceOpen(true);
+                            }}
+                          >
+                            <div>
+                              <div className="flex items-center justify-between mb-3">
+                                <span className="text-[10px] font-mono font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/80 px-2 py-0.5 rounded-md border border-blue-200/60 dark:border-blue-800/60">
+                                  {module.moduleNumber}
+                                </span>
+                                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  Unlocked
+                                </span>
+                              </div>
+
+                              <div className="flex items-center space-x-2.5 mb-2">
+                                <div className="h-8 w-8 rounded-lg bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                  <IconComponent className="h-4 w-4" />
+                                </div>
+                                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                  {module.title}
+                                </h4>
+                              </div>
+
+                              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-3 line-clamp-2">
+                                {module.description}
+                              </p>
+                            </div>
+
+                            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-500 flex items-center justify-between">
+                              <span>{module.duration}</span>
+                              <span className="text-blue-600 dark:text-blue-400 font-bold flex items-center gap-0.5">
+                                <span>Open</span>
+                                <ChevronRight className="h-3 w-3" />
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: DETAILED CURRICULUM SYLLABUS */}
+          {activeTab === "curriculum" && (
+            <div className="space-y-6">
+              
+              {/* Search Bar */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl">
+                <div className="relative w-full sm:w-80">
+                  <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search topics, questions, skills..."
+                    className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="text-xs text-slate-500 self-end sm:self-auto">
+                  Showing {filteredCurriculum.length} of {courseCurriculum.length} Modules
                 </div>
               </div>
 
-              {/* Module Cards Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-10 pt-8 border-t border-slate-200/70 dark:border-slate-800">
-                <div className="flex items-center space-x-3 p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                  <div className="h-10 w-10 rounded-xl bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                    <Video className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Video Masterclasses</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">High-definition recorded lectures</div>
-                  </div>
-                </div>
+              {/* Curriculum Cards */}
+              <div className="space-y-4">
+                {filteredCurriculum.map((module) => {
+                  const IconComponent = module.icon;
+                  return (
+                    <div 
+                      key={module.id}
+                      className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xs hover:shadow-xs transition"
+                    >
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                        <div className="flex items-start space-x-3.5">
+                          <div className="h-10 w-10 rounded-xl bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <IconComponent className="h-5 w-5" />
+                          </div>
 
-                <div className="flex items-center space-x-3 p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                  <div className="h-10 w-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200">PDFs &amp; Worksheets</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Class notes &amp; template frameworks</div>
-                  </div>
-                </div>
+                          <div>
+                            <div className="flex items-center space-x-2">
+                              <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/80 px-2 py-0.5 rounded-md">
+                                {module.moduleNumber}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-500">
+                                {module.badge}
+                              </span>
+                            </div>
 
-                <div className="flex items-center space-x-3 p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                  <div className="h-10 w-10 rounded-xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                    <FolderOpen className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Drive Cloud Storage</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Instant access from any device</div>
-                  </div>
-                </div>
+                            <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1">
+                              {module.title}
+                            </h3>
+
+                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                              {module.description}
+                            </p>
+
+                            {/* Core Subtopics Covered */}
+                            <div className="flex flex-wrap items-center gap-1.5 mt-3.5">
+                              {module.topics.map((t, idx) => (
+                                <span 
+                                  key={idx} 
+                                  className="text-[11px] font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md"
+                                >
+                                  • {t}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action on Right */}
+                        <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800">
+                          <span className="text-xs font-medium text-slate-500">
+                            {module.duration}
+                          </span>
+
+                          <button
+                            onClick={() => {
+                              setActiveTab("player");
+                              setIsWorkspaceOpen(true);
+                            }}
+                            className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                            <span>Study in Player</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
-        </>
+
+          {/* TAB 3: STUDY NOTES & SCRATCHPAD */}
+          {activeTab === "notes" && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Personal Lesson Notes &amp; Vocabulary Scratchpad
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Your notes are automatically saved locally on this browser so you can reference them while watching video lectures.
+                  </p>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  {savedNotesToast && (
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 animate-in fade-in duration-200">
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Saved</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <textarea
+                value={studentNotes}
+                onChange={(e) => handleSaveNotes(e.target.value)}
+                placeholder="Type your IELTS grammar notes, vocabulary lists, writing tips, or lecture key points here..."
+                rows={12}
+                className="w-full p-4 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:border-blue-500 leading-relaxed font-mono"
+              />
+
+              <div className="flex items-center justify-between mt-3 text-xs text-slate-400">
+                <span>{studentNotes.length} characters written</span>
+                <span>Auto-saved to local browser storage</span>
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
