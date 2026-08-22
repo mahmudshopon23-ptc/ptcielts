@@ -20,7 +20,11 @@ import {
   IdCard,
   LayoutGrid,
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Volume2,
+  VolumeX,
+  Play,
+  Pause
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -194,41 +198,91 @@ export default function ListeningPanel({
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
   const [isLoadingHtml, setIsLoadingHtml] = useState<boolean>(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [isAudioPlaying, setIsAudioPlaying] = useState<boolean>(false);
 
   const prepareListeningHtmlForIframe = (rawHtml: string, testNumber: string): string => {
     if (!rawHtml) return "";
     let html = rawHtml;
 
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+
     // 1. Injected Base Href:
-    // In srcDoc iframe, setting <base href="/"> ensures all relative URLs resolve directly from the production site root
+    // In srcDoc iframe, setting full base URL ensures all relative URLs resolve directly from the app domain
     if (/<base\s+href=/i.test(html)) {
-      html = html.replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, `<base href="/">`);
+      html = html.replace(/<base\s+href=["'][^"']*["']\s*\/?>/i, `<base href="${origin}/">`);
     } else if (/<head>/i.test(html)) {
-      html = html.replace(/<head>/i, `<head>\n  <base href="/">`);
+      html = html.replace(/<head>/i, `<head>\n  <base href="${origin}/">`);
     } else {
-      html = `<head><base href="/"></head>\n` + html;
+      html = `<head><base href="${origin}/"></head>\n` + html;
     }
 
-    // 2. Ensure all relative assets/... or ./assets/... paths resolve to /assets/...
-    html = html.replace(/([\'\"\`])(?:\.\/)?assets\//gi, '$1/assets/');
-
-    // 3. Audio mapping dictionary for verified local audio files
-    const localAudioMap: Record<string, Record<number, string>> = {
-      "1": { 1: "/assets/part1.mp3", 2: "/assets/part2.mp3", 3: "/assets/part3.mp3", 4: "/assets/part4.mp3" },
-      "2": { 1: "/assets/test2_part1.mp3", 2: "/assets/test2_part2.mp3", 3: "/assets/test2_part3.mp3", 4: "/assets/test2_part4.mp3" },
-      "3": { 1: "/assets/test3_part1.mp3", 2: "/assets/test3_part2.mp3", 3: "/assets/test3_part3.mp3", 4: "/assets/test2_part4.mp3" },
-      "4": { 1: "/assets/test4_part1.m4a", 2: "/assets/test2_part2.mp3", 3: "/assets/test2_part3.mp3", 4: "/assets/test1_part4.mp3" },
-      "5": { 1: "/assets/test2_part1.mp3", 2: "/assets/test3_part2.mp3", 3: "/assets/test3_part3.mp3", 4: "/assets/test5_part4.mp3" },
-      "6": { 1: "/assets/test6_part1.mp3", 2: "/assets/test1_part2.mp3", 3: "/assets/test2_part3.mp3", 4: "/assets/test6_part4.m4a" },
-      "7": { 1: "/assets/test7_part1.m4a", 2: "/assets/test2_part2.mp3", 3: "/assets/test3_part3.mp3", 4: "/assets/test2_part4.mp3" },
-      "8": { 1: "/assets/test1_part1.mp3", 2: "/assets/test8_part2.mp3", 3: "/assets/test8_part3.mp3", 4: "/assets/test1_part4.mp3" },
-      "9": { 1: "/assets/test6_part1.mp3", 2: "/assets/test9_part2.m4a", 3: "/assets/test9_part3.m4a", 4: "/assets/test5_part4.mp3" },
-      "10": { 1: "/assets/test2_part1.mp3", 2: "/assets/test9_part2.m4a", 3: "/assets/test9_part3.m4a", 4: "/assets/test2_part4.mp3" }
+    // 2. Map of all 10 IELTS Tests with their original authentic IELTS audio tracks (streamed via proxy)
+    const originalAudioMap: Record<string, Record<number, string>> = {
+      "1": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test1-part1.mp3"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test2-Section2.mp3"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test3-part3.MP3"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test4-Part4.mp3")
+      },
+      "2": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test1-Section1.mp3"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test2-part2.mp3"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test3-Part3.m4a"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test4-part4.MP3")
+      },
+      "3": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test1-part1.m4a"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test2-Section2.mp3"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test3-Section3.mp3"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test4-part4.mp3")
+      },
+      "4": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test1-Part1.mp3"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test2-part2.MP3"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test3-part3.mp3"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test4-Section4.mp3")
+      },
+      "5": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test1-Section1.mp3"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test2-part2.MP3"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test3-Section3.mp3"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test4-part4.m4a")
+      },
+      "6": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test1-Part1.m4a"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test2-part2.mp3"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test3-Section3.mp3"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test4-part4.mp3")
+      },
+      "7": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test1-part1.MP3"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test2-Part2.mp3"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test3-part3.MP3"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test4-Section4.mp3")
+      },
+      "8": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test1-Section1.mp3"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test2-Part2.m4a"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test3-part3.m4a"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test4-Section4.mp3")
+      },
+      "9": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test1-part1.MP3"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test2-Section2.mp3"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test3-part3.mp3"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test4-Section4.mp3")
+      },
+      "10": {
+        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test1-part1.mp3"),
+        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test2-part2.m4a"),
+        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test3-Part3.mp3"),
+        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test4-part4.MP3")
+      }
     };
 
-    const currentMap = localAudioMap[testNumber] || localAudioMap["1"];
+    const currentMap = originalAudioMap[testNumber] || originalAudioMap["1"];
 
-    // Replace audioSources object inside the HTML with verified local paths
+    // Replace audioSources object inside the HTML with verified original paths via proxy
     const audioSourcesRegex = /const\s+audioSources\s*=\s*\{[^}]*\};?/i;
     const replacementAudioSources = `const audioSources = {
       1: '${currentMap[1]}',
@@ -241,7 +295,7 @@ export default function ListeningPanel({
       html = html.replace(audioSourcesRegex, replacementAudioSources);
     }
 
-    // 4. Inject robust audio player & autoplay handler script into iframe head
+    // 3. Inject robust audio player & autoplay handler script into iframe head
     const audioPatchScript = `
 <script>
 (function() {
@@ -254,14 +308,11 @@ export default function ListeningPanel({
   function playAudioSafely() {
     var ap = getAudioPlayer();
     if (!ap) return;
-    if (!ap.src || ap.src === '' || ap.src === window.location.href) {
-      if (typeof currentPart !== 'undefined' && verifiedMap[currentPart]) {
-        ap.src = verifiedMap[currentPart];
-      } else if (typeof audioSources !== 'undefined' && audioSources[1]) {
-        ap.src = audioSources[1];
-      } else {
-        ap.src = verifiedMap[1] || '/assets/part1.mp3';
-      }
+    var targetPart = (typeof currentPart !== 'undefined' && currentPart) ? currentPart : 1;
+    var targetSrc = verifiedMap[targetPart] || (typeof audioSources !== 'undefined' && audioSources[targetPart]) || verifiedMap[1];
+    
+    if (!ap.src || ap.src === '' || ap.src === window.location.href || ap.src.endsWith('/')) {
+      ap.src = targetSrc;
       ap.load();
     }
     ap.volume = 1;
@@ -284,17 +335,21 @@ export default function ListeningPanel({
     var ap = getAudioPlayer();
     if (ap) {
       ap.volume = 1;
+      var targetSrc = verifiedMap[1];
       if (!ap.src || ap.src === '' || ap.src === window.location.href) {
-        ap.src = verifiedMap[1] || '/assets/part1.mp3';
+        ap.src = targetSrc;
         ap.load();
       }
 
-      // Handle any loading error by using verified local asset
+      // Automatically play on any user gesture inside iframe
+      playAudioSafely();
+
+      // Fallback on error
       ap.addEventListener('error', function(e) {
-        console.warn('[IELTS Audio Error Handler] Retrying with verified local asset...');
+        console.warn('[IELTS Audio Error Handler] Retrying with mapped asset...');
         var p = (typeof currentPart !== 'undefined' && currentPart) ? currentPart : 1;
-        var fallback = verifiedMap[p] || '/assets/part1.mp3';
-        if (ap.src !== fallback && !ap.src.endsWith(fallback)) {
+        var fallback = verifiedMap[p] || verifiedMap[1];
+        if (ap.src !== fallback) {
           ap.src = fallback;
           ap.load();
           playAudioSafely();
@@ -302,8 +357,8 @@ export default function ListeningPanel({
       });
     }
 
-    // User gesture listener: seamlessly start audio on any user interaction inside iframe
-    ['click', 'pointerdown', 'keydown', 'touchstart'].forEach(function(evt) {
+    // User gesture listener: seamlessly start audio on any interaction inside iframe
+    ['click', 'pointerdown', 'keydown', 'touchstart', 'focus'].forEach(function(evt) {
       document.addEventListener(evt, function() {
         playAudioSafely();
       }, { passive: true });
@@ -574,11 +629,17 @@ export default function ListeningPanel({
         const doc = iframe.contentDocument || win?.document;
         if (doc) {
           const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
-          if (audioPlayer && !isSubmitted) {
-            audioPlayer.volume = 1;
-            audioPlayer.play().catch((err) => {
-              console.log("[Parent Frame Direct Play Request]:", err);
-            });
+          if (audioPlayer) {
+            audioPlayer.addEventListener('play', () => setIsAudioPlaying(true));
+            audioPlayer.addEventListener('pause', () => setIsAudioPlaying(false));
+            audioPlayer.addEventListener('ended', () => setIsAudioPlaying(false));
+
+            if (!isSubmitted) {
+              audioPlayer.volume = 1;
+              audioPlayer.play().then(() => setIsAudioPlaying(true)).catch((err) => {
+                console.log("[Parent Frame Direct Play Request]:", err);
+              });
+            }
           }
         }
       } catch (e) {
@@ -687,7 +748,27 @@ export default function ListeningPanel({
       if (!doc) return;
       const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
       if (audioPlayer && audioPlayer.paused && audioPlayer.src) {
-        audioPlayer.play().catch(() => {});
+        audioPlayer.play().then(() => setIsAudioPlaying(true)).catch(() => {});
+      }
+    } catch (e) {}
+  };
+
+  const toggleHeaderAudio = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const win = iframe.contentWindow;
+      const doc = iframe.contentDocument || win?.document;
+      if (!doc) return;
+      const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
+      if (audioPlayer) {
+        if (audioPlayer.paused) {
+          audioPlayer.play().then(() => setIsAudioPlaying(true)).catch(() => {});
+        } else {
+          audioPlayer.pause();
+          setIsAudioPlaying(false);
+        }
       }
     } catch (e) {}
   };
@@ -736,6 +817,31 @@ export default function ListeningPanel({
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Test Completed</span>
             </div>
+          )}
+
+          {/* Audio Player Control Button in Header */}
+          {!isSubmitted && (
+            <button
+              onClick={toggleHeaderAudio}
+              className={`flex items-center space-x-1.5 border rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer shadow-2xs ${
+                isAudioPlaying 
+                  ? "border-amber-500/50 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300"
+                  : "border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-750 dark:text-stone-200"
+              }`}
+              title={isAudioPlaying ? "Pause Audio" : "Play Audio"}
+            >
+              {isAudioPlaying ? (
+                <>
+                  <Pause className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <span>Audio Playing</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4 text-emerald-600 dark:text-emerald-400 fill-emerald-600 dark:fill-emerald-400" />
+                  <span>Play Audio</span>
+                </>
+              )}
+            </button>
           )}
 
           {/* Notes Button next to Timer */}

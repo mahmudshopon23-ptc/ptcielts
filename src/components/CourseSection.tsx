@@ -25,7 +25,7 @@ import {
   EyeOff
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { OFFICIAL_COURSE_MODULES, CourseModule, CourseLesson } from "../data/courseData";
+import { OFFICIAL_COURSE_MODULES, CourseModule, CourseLesson, IELTS_FULL_COURSE_COVER_IMAGE } from "../data/courseData";
 
 interface CourseSectionProps {
   onBackToDashboard?: () => void;
@@ -214,42 +214,73 @@ export default function CourseSection({
           </div>
 
           {/* Master Course Folder Card */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
             <div
               id="ielts-full-course-folder-card"
               onClick={() => setCurrentLevel("modules")}
-              className="group relative bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs hover:shadow-md hover:border-blue-500/60 dark:hover:border-blue-500/50 transition-all duration-200 cursor-pointer flex flex-col justify-between"
+              className="group relative bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:border-blue-500/60 dark:hover:border-blue-500/50 transition-all duration-300 cursor-pointer flex flex-col justify-between"
             >
               <div>
-                {/* Folder Icon & Badge */}
-                <div className="flex items-center justify-between mb-5">
-                  <div className="h-16 w-16 rounded-2xl bg-blue-50 dark:bg-blue-950/80 border border-blue-100 dark:border-blue-900/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-                    <FolderOpen className="h-8 w-8 stroke-[1.75]" />
-                  </div>
+                {/* Course Poster / Cover Image Thumbnail */}
+                <div className="relative w-full h-52 sm:h-64 overflow-hidden bg-slate-950">
+                  <img
+                    src={IELTS_FULL_COURSE_COVER_IMAGE}
+                    alt="IELTS Full Course Official Cover"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent pointer-events-none" />
                   
-                  <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 border border-blue-200/60 dark:border-blue-800/60 px-3 py-1 rounded-full uppercase tracking-wider">
-                    6 Modules Included
-                  </span>
+                  {/* Floating Module Badge & Icon */}
+                  <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+                    <div className="h-10 w-10 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/20 text-white flex items-center justify-center shadow-md">
+                      <FolderOpen className="h-5 w-5 stroke-[2]" />
+                    </div>
+                    
+                    <span className="text-[11px] font-bold text-white bg-blue-600/90 backdrop-blur-md border border-blue-400/40 px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
+                      6 Modules Included
+                    </span>
+                  </div>
+
+                  {/* Bottom Image Overlay Title */}
+                  <div className="absolute bottom-3 left-4 right-4 text-white pointer-events-none">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-blue-300 font-bold block mb-0.5">
+                      Academic Syllabus
+                    </span>
+                    <h3 className="text-lg sm:text-xl font-black tracking-tight text-white drop-shadow-xs">
+                      IELTS Full Course
+                    </h3>
+                  </div>
                 </div>
 
-                {/* Title */}
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors tracking-tight">
-                  IELTS Full Course
-                </h2>
-                
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                  Complete video syllabus covering Fundamentals, Listening, Reading, Speaking, and Writing Task 1 &amp; 2 with official practice sheets.
-                </p>
+                {/* Body Content */}
+                <div className="p-6 sm:p-7">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Complete video syllabus covering Fundamentals, Listening, Reading, Speaking, and Writing Task 1 &amp; 2 with official practice sheets and strategies.
+                  </p>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                    <div className="flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-850 p-2 rounded-xl border border-slate-100 dark:border-slate-800">
+                      <Video className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                      <span>37 Lectures</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-850 p-2 rounded-xl border border-slate-100 dark:border-slate-800">
+                      <FileText className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                      <span>Practice Sheets</span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Card Footer */}
-              <div className="mt-8 pt-5 border-t border-slate-100 dark:border-slate-850 flex items-center justify-between">
-                <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  <Video className="h-4 w-4 text-blue-500" />
-                  <span>37 Video Lectures &amp; Worksheets</span>
+              <div className="p-6 sm:p-7 pt-0 border-t border-slate-100 dark:border-slate-850 flex items-center justify-between mt-2">
+                <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500 dark:text-slate-400 pt-4">
+                  <Sparkles className="h-4 w-4 text-amber-500" />
+                  <span>Masterclass Syllabus</span>
                 </div>
 
-                <div className="inline-flex items-center space-x-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform">
+                <div className="inline-flex items-center space-x-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform pt-4">
                   <span>Open Folder</span>
                   <ChevronRight className="h-4 w-4" />
                 </div>
@@ -268,20 +299,39 @@ export default function CourseSection({
           transition={{ duration: 0.2 }}
           className="space-y-6"
         >
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                IELTS Full Course — Modules
+          {/* Header Banner with Course Image */}
+          <div className="relative overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
+            <div className="absolute inset-0 opacity-15 pointer-events-none">
+              <img
+                src={IELTS_FULL_COURSE_COVER_IMAGE}
+                alt=""
+                className="w-full h-full object-cover object-center filter blur-xs"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div className="relative z-10 space-y-2 text-left max-w-xl">
+              <div className="inline-flex items-center space-x-2 bg-blue-500/20 border border-blue-400/30 px-3 py-1 rounded-full text-[11px] font-bold text-blue-300">
+                <FolderOpen className="h-3.5 w-3.5" />
+                <span>IELTS Full Course Syllabus</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                Course Modules &amp; Video Classes
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Choose a module folder to start watching classes and doing practice tasks.
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Choose a module folder below to stream interactive video classes and access downloadable worksheets.
               </p>
             </div>
 
-            <span className="text-xs font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl">
-              6 Modules
-            </span>
+            <div className="relative z-10 flex flex-col sm:flex-row md:flex-col items-center gap-3 shrink-0">
+              <div className="bg-white/10 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-2xl text-center">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">Total Modules</span>
+                <span className="text-xl font-black text-white font-mono">6 Modules</span>
+              </div>
+              <div className="bg-white/10 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-2xl text-center">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">Completed</span>
+                <span className="text-xl font-black text-emerald-400 font-mono">{totalCompletedAll}/{totalAllLessons}</span>
+              </div>
+            </div>
           </div>
 
           {/* 6 Modules Grid */}

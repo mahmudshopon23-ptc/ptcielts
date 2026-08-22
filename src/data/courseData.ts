@@ -5,6 +5,8 @@ export interface CourseLesson {
   duration?: string;
 }
 
+export const IELTS_FULL_COURSE_COVER_IMAGE = "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/FULL%20IELTS%20COURSE/IMAGE/photo_2026-08-23_00-24-51.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8wNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJGVUxMIElFTFRTIENPVVJTRS9JTUFHRS9waG90b18yMDI2LTA4LTIzXzAwLTI0LTUxLmpwZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3ODc0MjMxMzAsImV4cCI6MjEwMjc4MzEzMH0.Y-DH-5QWTr6Yus069CDMahXVgGfTcU7UI4at0P8BzBI";
+
 export interface CourseModule {
   id: string;
   moduleCode: string;

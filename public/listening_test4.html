@@ -465,10 +465,10 @@ label.incorrect{color:#721c24}
 let currentPart = 1, currentQuestion = 1, selectedRange = null, draggedElement = null;
 
 const audioSources = {
-  1: 'assets/test4_part1.m4a',
-  2: 'assets/test4_part2.mp3',
-  3: 'assets/test4_part3.mp3',
-  4: 'assets/test4_part4.mp3'
+    1: "/api/audio-proxy?url=" + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test1-Part1.mp3"),
+    2: "/api/audio-proxy?url=" + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test2-part2.MP3"),
+    3: "/api/audio-proxy?url=" + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test3-part3.mp3"),
+    4: "/api/audio-proxy?url=" + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test4-Section4.mp3")
 };
 
 const correctAnswers = {

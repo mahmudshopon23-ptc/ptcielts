@@ -460,11 +460,11 @@ label.incorrect{color:#721c24}
 
 <script>
 let currentPart=1,currentQuestion=1,selectedRange=null,draggedElement=null;
-const audioSources={
- 1:'assets/test7_part1.m4a',
- 2:'assets/test7_part2.mp3',
- 3:'assets/test7_part3.mp3',
- 4:'assets/test7_part4.mp3'
+const audioSources = {
+    1: "/api/audio-proxy?url=" + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test1-part1.MP3"),
+    2: "/api/audio-proxy?url=" + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test2-Part2.mp3"),
+    3: "/api/audio-proxy?url=" + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test3-part3.MP3"),
+    4: "/api/audio-proxy?url=" + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test4-Section4.mp3")
 };
 const correctAnswers={
  q1:['jamieson'],q2:['afternoon'],q3:['communication'],q4:['week'],

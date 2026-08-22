@@ -552,6 +552,67 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", aiInitialized: !!ai });
 });
 
+// Audio proxy endpoint to stream original listening audio reliably without CORS or Referrer blocking
+app.get("/api/audio-proxy", async (req, res) => {
+  try {
+    const audioUrl = req.query.url;
+    if (!audioUrl || typeof audioUrl !== "string") {
+      return res.status(400).send("Audio URL is required");
+    }
+
+    const range = req.headers.range;
+    const fetchHeaders: Record<string, string> = {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "Referer": "https://ieltstrainingonline.com/"
+    };
+    if (range) {
+      fetchHeaders["Range"] = range;
+    }
+
+    const audioRes = await fetch(audioUrl, { headers: fetchHeaders });
+    if (!audioRes.ok && audioRes.status !== 206) {
+      return res.status(audioRes.status).send(`Failed to fetch audio: ${audioRes.statusText}`);
+    }
+
+    res.status(audioRes.status);
+    const contentType = audioRes.headers.get("content-type") || (audioUrl.endsWith(".m4a") ? "audio/mp4" : "audio/mpeg");
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+
+    const contentRange = audioRes.headers.get("content-range");
+    if (contentRange) res.setHeader("Content-Range", contentRange);
+
+    const contentLength = audioRes.headers.get("content-length");
+    if (contentLength) res.setHeader("Content-Length", contentLength);
+
+    if (!audioRes.body) {
+      return res.end();
+    }
+
+    const reader = audioRes.body.getReader();
+    const pump = async () => {
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          res.write(value);
+        }
+        res.end();
+      } catch (err) {
+        res.end();
+      }
+    };
+    pump();
+  } catch (err: any) {
+    console.error("Audio proxy error:", err?.message || err);
+    if (!res.headersSent) {
+      res.status(500).send("Error streaming audio");
+    }
+  }
+});
+
 // Proxy route to render Supabase HTML files as proper HTML instead of plain text
 app.get("/api/listening-html", async (req, res) => {
   try {
@@ -604,13 +665,14 @@ app.get("/api/listening-html", async (req, res) => {
       return res.status(404).send("Listening test content not found.");
     }
 
-    // Fix dead third-party audio URLs if present in remote html
+    // Proxy third-party audio URLs through our robust /api/audio-proxy endpoint
     htmlText = htmlText.replace(/https?:\/\/ieltstrainingonline\.com\/[^\s'"]+/gi, (match) => {
-      return `assets/part1.mp3`;
+      return `${appOrigin}/api/audio-proxy?url=${encodeURIComponent(match)}`;
     });
 
-    // Replace leading slash /assets/ with relative assets/ so base tag resolves audio correctly
-    htmlText = htmlText.replace(/(['"])\/assets\//gi, "$1assets/");
+    // Replace leading slash /assets/ with full appOrigin /assets/ so srcDoc iframe resolves audio reliably
+    htmlText = htmlText.replace(/(['"])\/assets\//gi, `$1${appOrigin}/assets/`);
+    htmlText = htmlText.replace(/(['"])assets\//gi, `$1${appOrigin}/assets/`);
 
     // Derive base tag pointing to app origin so audio/images load reliably
     const baseTag = `<base href="${appOrigin}/">`;
