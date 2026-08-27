@@ -18,6 +18,12 @@ import { questions7, passages7 } from "./data/mockTestData7";
 import { questions8, passages8 } from "./data/mockTestData8";
 import { questions9, passages9 } from "./data/mockTestData9";
 import { questions10, passages10 } from "./data/mockTestData10";
+import { 
+  getListeningTestDuration, 
+  getListeningFormattedDuration, 
+  READING_TEST_DURATION,
+  LISTENING_TEST_DURATIONS 
+} from "./data/listeningData";
 
 const testDataMap: Record<number, { passages: any[]; questions: any[] }> = {
   1: { passages: passages1, questions: questions1 },
@@ -143,20 +149,43 @@ export default function App() {
   });
   
   const [timeLeftRecord, setTimeLeftRecord] = useState<Record<number, number>>(() => {
-    const raw = safeParseJson("ielts_time_left_record", { 1: 3600, 2: 3600, 3: 3600, 4: 3600, 5: 3600, 6: 3600, 7: 3600, 8: 3600 });
+    const raw = safeParseJson("ielts_time_left_record", { 1: 3600, 2: 3600, 3: 3600, 4: 3600, 5: 3600, 6: 3600, 7: 3600, 8: 3600, 9: 3600, 10: 3600 });
     const clean: Record<number, number> = {};
     Object.entries(raw || {}).forEach(([k, v]) => {
       const id = Number(k);
       const val = Number(v);
       if (!isNaN(id)) {
-        // If a test has 1800 (listening timing artifact) or invalid value, ensure Reading is 3600 (60 minutes)
+        // Reading test duration is strictly 60 minutes (3600s) everywhere
         clean[id] = (val <= 0 || val === 1800) ? 3600 : val;
       }
     });
-    return Object.keys(clean).length > 0 ? clean : { 1: 3600, 2: 3600, 3: 3600, 4: 3600, 5: 3600, 6: 3600, 7: 3600, 8: 3600 };
+    return Object.keys(clean).length > 0 ? clean : { 1: 3600, 2: 3600, 3: 3600, 4: 3600, 5: 3600, 6: 3600, 7: 3600, 8: 3600, 9: 3600, 10: 3600 };
   });
   const [listeningTimeLeftRecord, setListeningTimeLeftRecord] = useState<Record<number, number>>(() => {
-    return safeParseJson("ielts_listening_time_left_record", { 1: 1800, 2: 1800, 3: 1800, 4: 1800, 5: 1800, 6: 1800, 7: 1800, 8: 1800 });
+    const raw = safeParseJson("ielts_listening_time_left_record", null);
+    const defaults: Record<number, number> = {
+      1: getListeningTestDuration(1),
+      2: getListeningTestDuration(2),
+      3: getListeningTestDuration(3),
+      4: getListeningTestDuration(4),
+      5: getListeningTestDuration(5),
+      6: getListeningTestDuration(6),
+      7: getListeningTestDuration(7),
+      8: getListeningTestDuration(8),
+      9: getListeningTestDuration(9),
+      10: getListeningTestDuration(10)
+    };
+    if (!raw) return defaults;
+    const clean: Record<number, number> = {};
+    Object.entries(raw).forEach(([k, v]) => {
+      const id = Number(k);
+      const val = Number(v);
+      if (!isNaN(id)) {
+        // If old legacy 1800 was stored or value is invalid, upgrade to exact audio duration + 2 min extra
+        clean[id] = (val <= 0 || val === 1800) ? getListeningTestDuration(id) : val;
+      }
+    });
+    return { ...defaults, ...clean };
   });
   const [isSubmittedRecord, setIsSubmittedRecord] = useState<Record<number, boolean>>(() => {
     return safeParseJson("ielts_is_submitted_record", { 1: false, 2: false });
@@ -415,7 +444,7 @@ export default function App() {
   }>({});
 
   const timeLeft = activeModule === "listening"
-    ? (listeningTimeLeftRecord[selectedTestId] ?? 1800)
+    ? (listeningTimeLeftRecord[selectedTestId] ?? getListeningTestDuration(selectedTestId))
     : (timeLeftRecord[selectedTestId] && timeLeftRecord[selectedTestId] > 0 && timeLeftRecord[selectedTestId] !== 1800
         ? timeLeftRecord[selectedTestId]
         : 3600);
@@ -423,7 +452,7 @@ export default function App() {
   const setTimeLeft = (val: any) => {
     if (activeModule === "listening") {
       setListeningTimeLeftRecord((prev) => {
-        const current = prev[selectedTestId] ?? 1800;
+        const current = prev[selectedTestId] ?? getListeningTestDuration(selectedTestId);
         const nextVal = typeof val === "function" ? val(current) : val;
         return { ...prev, [selectedTestId]: nextVal };
       });
@@ -608,7 +637,9 @@ export default function App() {
           if (listeningProgress) {
             setListeningTimeLeftRecord((prev) => ({
               ...prev,
-              [selectedTestId]: listeningProgress.timeLeft ?? 1800
+              [selectedTestId]: (listeningProgress.timeLeft && listeningProgress.timeLeft !== 1800)
+                ? listeningProgress.timeLeft
+                : getListeningTestDuration(selectedTestId)
             }));
           }
         } catch (error) {
@@ -785,7 +816,8 @@ export default function App() {
       });
     }
 
-    const elapsed = 3600 - timeLeft;
+    const totalExamSeconds = activeModule === "listening" ? getListeningTestDuration(selectedTestId) : 3600;
+    const elapsed = Math.max(0, totalExamSeconds - timeLeft);
     setElapsedTimeInSeconds(elapsed);
     setIsSubmitted(true);
 
@@ -1036,7 +1068,7 @@ export default function App() {
                 });
                 return next;
               });
-              setListeningTimeLeftRecord(prev => ({ ...prev, [testId]: 1800 }));
+              setListeningTimeLeftRecord(prev => ({ ...prev, [testId]: getListeningTestDuration(testId) }));
               setTimeLeftRecord(prev => ({ ...prev, [testId]: 3600 }));
               setActiveModule("listening");
               setMode("instructions");
@@ -1093,8 +1125,8 @@ export default function App() {
                 if (module === "listening") {
                   setListeningTimeLeftRecord(prev => {
                     const current = prev[testId];
-                    if (!current) {
-                      return { ...prev, [testId]: 1800 };
+                    if (!current || current === 1800) {
+                      return { ...prev, [testId]: getListeningTestDuration(testId) };
                     }
                     return prev;
                   });

@@ -27,6 +27,7 @@ import {
   Pause
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { getListeningTestDuration } from "../data/listeningData";
 
 interface ListeningPanelProps {
   darkMode: boolean;
@@ -75,7 +76,7 @@ export default function ListeningPanel({
   darkMode, 
   onGoBack, 
   selectedTestId = 1,
-  timeLeft = 1800, // 30 minutes default for listening
+  timeLeft = getListeningTestDuration(selectedTestId),
   isSubmitted = false,
   setIsSubmitted,
   setHistoricalScores,

@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { getListeningTestDuration } from "../data/listeningData";
 
 export interface MockResult {
   id?: string;
@@ -323,7 +324,7 @@ export const resultsService = {
   ): Promise<ProgressData | null> {
     const userEmail = localStorage.getItem("ielts_local_user_email") || "";
     const mod = moduleName.toLowerCase();
-    const defaultTimeLeft = mod === "listening" ? 1800 : 3600;
+    const defaultTimeLeft = mod === "listening" ? getListeningTestDuration(testId) : 3600;
     const storageKey = `ielts_progress_${attemptType}_${mod}_${testId}_${fullMockId || 0}`;
 
     // 1. Try Supabase progress table

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Shield, Book, Clock, Volume2, AlertCircle, ArrowLeft, Sun, Moon, Sparkles } from "lucide-react";
+import { getListeningFormattedDuration, getListeningShortFormatted } from "../data/listeningData";
 
 interface InstructionScreenProps {
   candidateName: string;
@@ -180,11 +181,15 @@ export default function InstructionScreen({
               </div>
               <div className="space-y-0.5">
                 <strong className="block text-stone-800 dark:text-stone-100 font-serif">
-                  {isListening ? "Time Constraint (30 Minutes)" : isWriting ? "Time Constraint (60 Minutes)" : "Time Constraint (60 Minutes)"}
+                  {isListening 
+                    ? `Time Constraint: ${getListeningFormattedDuration(selectedTestId)}` 
+                    : isWriting 
+                    ? "Time Constraint (60 Minutes)" 
+                    : "Time Constraint (60 Minutes)"}
                 </strong>
                 <p className="leading-relaxed font-sans">
                   {isListening ? (
-                    "The listening test contains 4 parts with a total of 40 questions. For this practice session, you will complete Part 1: Oyster Bay Sailing Club Courses (Questions 1-10). The countdown clock and tape player controls are active inside the module."
+                    `The listening test duration is synchronized with the complete audio recording plus 2 extra minutes to transfer and verify your answers (Total: ${getListeningShortFormatted(selectedTestId)}). The countdown begins when you enter the exam.`
                   ) : isWriting ? (
                     "You have 60 minutes to complete two academic writing tasks. Task 1 requires a descriptive report of at least 150 words (20 mins). Task 2 requires a discursive essay of at least 250 words (40 mins)."
                   ) : (

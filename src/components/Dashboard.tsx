@@ -79,6 +79,7 @@ import CourseSection from "./CourseSection";
 import WeeklyLeaderboard from "./WeeklyLeaderboard";
 import AdminPaymentPortal from "./AdminPaymentPortal";
 import TopNavbar from "./TopNavbar";
+import { getListeningShortFormatted } from "../data/listeningData";
 
 const getMockTestTitle = (id: number): string => {
   const wordMap: Record<number, string> = {
@@ -1243,7 +1244,7 @@ export default function Dashboard({
 
                         <div className="relative z-10 pt-2 flex items-center justify-between border-t border-blue-50/50 dark:border-stone-850 pt-4 mt-auto">
                           <span className="text-[10px] font-mono text-stone-500">
-                            Duration: 40 Mins
+                            Duration: {getListeningShortFormatted(test.id)} (Audio + 2m)
                           </span>
                           {renderCardActionButton("listening", test.id, () => onSelectModule("listening", test.id))}
                         </div>
