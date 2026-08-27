@@ -190,6 +190,9 @@ export default function App() {
   const [isSubmittedRecord, setIsSubmittedRecord] = useState<Record<number, boolean>>(() => {
     return safeParseJson("ielts_is_submitted_record", { 1: false, 2: false });
   });
+  const [listeningIsSubmittedRecord, setListeningIsSubmittedRecord] = useState<Record<number, boolean>>(() => {
+    return safeParseJson("ielts_listening_is_submitted_record", { 1: false, 2: false });
+  });
   const [elapsedTimeRecord, setElapsedTimeRecord] = useState<Record<number, number>>(() => {
     return safeParseJson("ielts_elapsed_seconds_record", { 1: 0, 2: 0 });
   });
@@ -197,13 +200,24 @@ export default function App() {
     return safeParseJson("ielts_is_simulated_record", { 1: false, 2: false });
   });
 
-  const isSubmitted = isSubmittedRecord[selectedTestId] ?? false;
+  const isSubmitted = activeModule === "listening"
+    ? (listeningIsSubmittedRecord[selectedTestId] ?? false)
+    : (isSubmittedRecord[selectedTestId] ?? false);
+
   const setIsSubmitted = (val: any) => {
-    setIsSubmittedRecord((prev) => {
-      const current = prev[selectedTestId] ?? false;
-      const nextVal = typeof val === "function" ? val(current) : val;
-      return { ...prev, [selectedTestId]: nextVal };
-    });
+    if (activeModule === "listening") {
+      setListeningIsSubmittedRecord((prev) => {
+        const current = prev[selectedTestId] ?? false;
+        const nextVal = typeof val === "function" ? val(current) : val;
+        return { ...prev, [selectedTestId]: nextVal };
+      });
+    } else {
+      setIsSubmittedRecord((prev) => {
+        const current = prev[selectedTestId] ?? false;
+        const nextVal = typeof val === "function" ? val(current) : val;
+        return { ...prev, [selectedTestId]: nextVal };
+      });
+    }
   };
 
   const isSimulated = isSimulatedRecord[selectedTestId] ?? false;
@@ -515,6 +529,10 @@ export default function App() {
   }, [isSubmittedRecord]);
 
   useEffect(() => {
+    safeSetItem("ielts_listening_is_submitted_record", JSON.stringify(listeningIsSubmittedRecord));
+  }, [listeningIsSubmittedRecord]);
+
+  useEffect(() => {
     safeSetItem("ielts_is_simulated_record", JSON.stringify(isSimulatedRecord));
   }, [isSimulatedRecord]);
 
@@ -637,10 +655,16 @@ export default function App() {
           if (listeningProgress) {
             setListeningTimeLeftRecord((prev) => ({
               ...prev,
-              [selectedTestId]: (listeningProgress.timeLeft && listeningProgress.timeLeft !== 1800)
+              [selectedTestId]: (listeningProgress.timeLeft && listeningProgress.timeLeft > 0 && listeningProgress.timeLeft !== 1800)
                 ? listeningProgress.timeLeft
                 : getListeningTestDuration(selectedTestId)
             }));
+            if (typeof listeningProgress.isSubmitted === "boolean") {
+              setListeningIsSubmittedRecord((prev) => ({
+                ...prev,
+                [selectedTestId]: listeningProgress.isSubmitted
+              }));
+            }
           }
         } catch (error) {
           console.error("Error syncing progress on login:", error);
@@ -709,11 +733,15 @@ export default function App() {
     if (mode !== "exam" || isPaused || isSubmitted) return;
 
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
+      setTimeLeft((prev: number) => {
         if (prev <= 1) {
           clearInterval(timer);
-          // Alarming forced submit
-          handleDirectSubmit(true);
+          // Forced submit on time expiration
+          if (activeModule === "reading") {
+            handleDirectSubmit(true);
+          } else if (activeModule === "listening") {
+            setIsSubmitted(true);
+          }
           return 0;
         }
         return prev - 1;
@@ -721,7 +749,7 @@ export default function App() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [mode, isPaused, isSubmitted]);
+  }, [mode, isPaused, isSubmitted, selectedTestId, activeModule]);
 
   // Synchronized navigation actions to prevent circular update loops and infinite re-renders
   const handleSelectPassage = (passageIdx: number) => {
@@ -994,9 +1022,16 @@ export default function App() {
             
             const checkIsCompleted = (modType: string, tId: number): boolean => {
               try {
-                if (modType === "reading" || modType === "listening") {
+                if (modType === "reading") {
                   if (isSubmittedRecord && isSubmittedRecord[tId]) return true;
                   const subRecRaw = safeGetItem("ielts_is_submitted_record");
+                  if (subRecRaw) {
+                    const parsedRec = JSON.parse(subRecRaw);
+                    if (parsedRec && parsedRec[tId]) return true;
+                  }
+                } else if (modType === "listening") {
+                  if (listeningIsSubmittedRecord && listeningIsSubmittedRecord[tId]) return true;
+                  const subRecRaw = safeGetItem("ielts_listening_is_submitted_record");
                   if (subRecRaw) {
                     const parsedRec = JSON.parse(subRecRaw);
                     if (parsedRec && parsedRec[tId]) return true;
@@ -1061,6 +1096,7 @@ export default function App() {
               setFullMockScores({});
               setIsSubmitted(false);
               setIsSubmittedRecord(prev => ({ ...prev, [testId]: false }));
+              setListeningIsSubmittedRecord(prev => ({ ...prev, [testId]: false }));
               setAnswers(prev => {
                 const next = { ...prev };
                 questions.forEach((q) => {
@@ -1105,28 +1141,32 @@ export default function App() {
               const isDone = checkIsCompleted(module, testId);
               if (isDone) {
                 setIsSubmitted(true);
-                setIsSubmittedRecord(prev => ({ ...prev, [testId]: true }));
+                if (module === "listening") {
+                  setListeningIsSubmittedRecord(prev => ({ ...prev, [testId]: true }));
+                } else {
+                  setIsSubmittedRecord(prev => ({ ...prev, [testId]: true }));
+                }
                 setMode("exam");
                 if (module === "reading") {
                   setShowReadingReportModal(true);
                 }
               } else {
                 setIsSubmitted(false);
-                setIsSubmittedRecord(prev => ({ ...prev, [testId]: false }));
-                if (module === "reading") {
-                  setTimeLeftRecord(prev => {
-                    const current = prev[testId];
-                    if (!current || current === 1800) {
-                      return { ...prev, [testId]: 3600 };
-                    }
-                    return prev;
-                  });
-                }
                 if (module === "listening") {
+                  setListeningIsSubmittedRecord(prev => ({ ...prev, [testId]: false }));
                   setListeningTimeLeftRecord(prev => {
                     const current = prev[testId];
                     if (!current || current === 1800) {
                       return { ...prev, [testId]: getListeningTestDuration(testId) };
+                    }
+                    return prev;
+                  });
+                } else if (module === "reading") {
+                  setIsSubmittedRecord(prev => ({ ...prev, [testId]: false }));
+                  setTimeLeftRecord(prev => {
+                    const current = prev[testId];
+                    if (!current || current === 1800) {
+                      return { ...prev, [testId]: 3600 };
                     }
                     return prev;
                   });
@@ -1286,7 +1326,35 @@ export default function App() {
           setCandidateName={setCandidateName}
           activeModule={activeModule}
           isFullMockMode={isFullMockMode}
-          onConfirm={() => setMode("exam")}
+          selectedTestId={selectedTestId}
+          onConfirm={() => {
+            if (activeModule === "listening") {
+              setListeningTimeLeftRecord(prev => {
+                const cur = prev[selectedTestId];
+                return {
+                  ...prev,
+                  [selectedTestId]: (cur && cur > 0 && cur !== 1800) ? cur : getListeningTestDuration(selectedTestId)
+                };
+              });
+              setListeningIsSubmittedRecord(prev => ({
+                ...prev,
+                [selectedTestId]: false
+              }));
+            } else if (activeModule === "reading") {
+              setTimeLeftRecord(prev => {
+                const cur = prev[selectedTestId];
+                return {
+                  ...prev,
+                  [selectedTestId]: (cur && cur > 0 && cur !== 1800) ? cur : 3600
+                };
+              });
+              setIsSubmittedRecord(prev => ({
+                ...prev,
+                [selectedTestId]: false
+              }));
+            }
+            setMode("exam");
+          }}
           onCancel={handleGoBackToMenu}
           darkMode={darkMode}
           setDarkMode={setDarkMode}

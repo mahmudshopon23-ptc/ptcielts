@@ -580,10 +580,13 @@ app.get("/api/audio-proxy", async (req, res) => {
     }
 
     res.status(audioRes.status);
-    const contentType = audioRes.headers.get("content-type") || (audioUrl.endsWith(".m4a") ? "audio/mp4" : "audio/mpeg");
+    const contentType = audioRes.headers.get("content-type") || 
+      (audioUrl.toLowerCase().endsWith(".m4a") ? "audio/mp4" : "audio/mpeg");
     res.setHeader("Content-Type", contentType);
     res.setHeader("Accept-Ranges", "bytes");
     res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "*");
     res.setHeader("Cache-Control", "public, max-age=86400");
 
     const contentRange = audioRes.headers.get("content-range");
@@ -596,20 +599,16 @@ app.get("/api/audio-proxy", async (req, res) => {
       return res.end();
     }
 
-    const reader = audioRes.body.getReader();
-    const pump = async () => {
+    const { Readable } = await import("stream");
+    const nodeStream = Readable.fromWeb(audioRes.body as any);
+
+    req.on("close", () => {
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          res.write(value);
-        }
-        res.end();
-      } catch (err) {
-        res.end();
-      }
-    };
-    pump();
+        nodeStream.destroy();
+      } catch (e) {}
+    });
+
+    nodeStream.pipe(res);
   } catch (err: any) {
     console.error("Audio proxy error:", err?.message || err);
     if (!res.headersSent) {

@@ -217,7 +217,7 @@ export default function ListeningPanel({
       html = `<head><base href="${origin}/"></head>\n` + html;
     }
 
-    // 2. Map of all 10 IELTS Tests with direct authentic IELTS audio tracks (Option A + Option B resilient fallback)
+    // 2. Map of all 10 IELTS Tests with direct authentic IELTS audio tracks
     const directAudioMap: Record<string, Record<number, string>> = {
       "1": {
         1: "https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test1-part1.mp3",
@@ -289,98 +289,207 @@ export default function ListeningPanel({
       4: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[4])
     };
 
-    // Replace audioSources object inside the HTML with direct authentic MP3/M4A paths
-    const audioSourcesRegex = /const\s+audioSources\s*=\s*\{[^}]*\};?/i;
+    // Replace audioSources in the HTML with our proxy URLs as primary for reliable CORS/streaming
+    const audioSourcesRegex = /(const|let|var)\s+audioSources\s*=\s*\{[^}]*\};?/i;
     const replacementAudioSources = `const audioSources = {
-      1: '${currentDirectMap[1]}',
-      2: '${currentDirectMap[2]}',
-      3: '${currentDirectMap[3]}',
-      4: '${currentDirectMap[4]}'
+      1: '${currentProxyMap[1]}',
+      2: '${currentProxyMap[2]}',
+      3: '${currentProxyMap[3]}',
+      4: '${currentProxyMap[4]}'
     };`;
 
     if (audioSourcesRegex.test(html)) {
       html = html.replace(audioSourcesRegex, replacementAudioSources);
     }
 
-    // 3. Inject robust audio player & autoplay handler script into iframe head
+    // 3. Inject bulletproof audio controller script into iframe head
     const audioPatchScript = `
 <script>
 (function() {
   var directMap = ${JSON.stringify(currentDirectMap)};
   var proxyMap = ${JSON.stringify(currentProxyMap)};
-  var retryCount = 0;
+  var failoverAttempts = {};
+
+  function notifyParent(isPlaying) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'IELTS_AUDIO_STATUS', isPlaying: !!isPlaying }, '*');
+      }
+    } catch(e) {}
+  }
 
   function getAudioPlayer() {
     return document.getElementById('global-audio-player') || document.querySelector('audio');
   }
 
-  function playAudioSafely() {
+  function getAudioSrcForPart(part) {
+    var p = part || (typeof currentPart !== 'undefined' ? currentPart : 1);
+    if (failoverAttempts[p] && failoverAttempts[p] > 0) {
+      return directMap[p] || proxyMap[p];
+    }
+    return proxyMap[p] || directMap[p];
+  }
+
+  function updateAllPlayIcons(isPlaying) {
+    var playBtn = document.getElementById('play-pause-btn');
+    if (playBtn) {
+      if (isPlaying) {
+        playBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+      } else {
+        playBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+      }
+    }
+    var overlay = document.getElementById('play-overlay');
+    if (overlay && isPlaying) {
+      overlay.remove();
+    }
+  }
+
+  function showInteractivePlayOverlay() {
+    var overlay = document.getElementById('play-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'play-overlay';
+      overlay.style.cssText = 'position:fixed;top:68px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#ffffff;padding:10px 24px;border-radius:9999px;cursor:pointer;z-index:9999;font-weight:700;font-size:13px;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 10px 25px -5px rgba(29,78,216,0.5);display:flex;align-items:center;gap:8px;border:1.5px solid rgba(255,255,255,0.3);letter-spacing:0.5px;transition:all 0.2s;';
+      overlay.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg><span>Click to Start Listening Audio</span>';
+      overlay.onclick = function() {
+        window.playAudio();
+      };
+      document.body.appendChild(overlay);
+    }
+  }
+
+  window.playAudio = function() {
     var ap = getAudioPlayer();
     if (!ap) return;
-    var targetPart = (typeof currentPart !== 'undefined' && currentPart) ? currentPart : 1;
-    var targetSrc = directMap[targetPart] || (typeof audioSources !== 'undefined' && audioSources[targetPart]) || directMap[1];
+    var p = (typeof currentPart !== 'undefined' && currentPart) ? currentPart : 1;
+    var expectedSrc = getAudioSrcForPart(p);
     
     if (!ap.src || ap.src === '' || ap.src === window.location.href || ap.src.endsWith('/')) {
-      ap.src = targetSrc;
+      ap.src = expectedSrc;
       ap.load();
     }
     ap.volume = 1;
+    
+    var playPromise = ap.play();
+    if (playPromise !== undefined) {
+      playPromise.then(function() {
+        updateAllPlayIcons(true);
+        notifyParent(true);
+        var overlay = document.getElementById('play-overlay');
+        if (overlay) overlay.remove();
+      }).catch(function(err) {
+        console.log('[IELTS Audio]: Autoplay restricted by browser policy. Displaying start button.');
+        showInteractivePlayOverlay();
+        updateAllPlayIcons(false);
+        notifyParent(false);
+      });
+    }
+  };
+
+  window.pauseAudio = function() {
+    var ap = getAudioPlayer();
+    if (!ap) return;
+    ap.pause();
+    updateAllPlayIcons(false);
+    notifyParent(false);
+  };
+
+  window.toggleAudio = function() {
+    var ap = getAudioPlayer();
+    if (!ap) return;
     if (ap.paused) {
+      window.playAudio();
+    } else {
+      window.pauseAudio();
+    }
+  };
+
+  window.switchToPartSafe = function(p, andPlay) {
+    if (typeof andPlay === 'undefined') andPlay = true;
+    var ap = getAudioPlayer();
+    if (!ap) return;
+    
+    var targetSrc = getAudioSrcForPart(p);
+    ap.src = targetSrc;
+    ap.load();
+    
+    if (andPlay) {
       var promise = ap.play();
       if (promise !== undefined) {
         promise.then(function() {
-          var overlay = document.getElementById('play-overlay');
-          if (overlay) overlay.remove();
-          if (typeof updatePlayIcon === 'function') updatePlayIcon();
-          if (typeof updatePlayPauseIcon === 'function') updatePlayPauseIcon();
-        }).catch(function(err) {
-          console.log('[IELTS Audio]: Awaiting user interaction for autoplay.', err && err.name ? err.name : err);
+          updateAllPlayIcons(true);
+          notifyParent(true);
+        }).catch(function() {
+          showInteractivePlayOverlay();
         });
       }
     }
-  }
+  };
 
   document.addEventListener('DOMContentLoaded', function() {
     var ap = getAudioPlayer();
     if (ap) {
       ap.volume = 1;
-      var targetSrc = directMap[1];
-      if (!ap.src || ap.src === '' || ap.src === window.location.href) {
-        ap.src = targetSrc;
-        ap.load();
-      }
+      ap.src = getAudioSrcForPart(1);
+      ap.load();
 
-      // Automatically play on initial load
-      playAudioSafely();
+      ap.addEventListener('play', function() {
+        updateAllPlayIcons(true);
+        notifyParent(true);
+      });
 
-      // Resilient fallback on error (e.g. switch to proxy or direct URL)
+      ap.addEventListener('pause', function() {
+        updateAllPlayIcons(false);
+        notifyParent(false);
+      });
+
+      ap.addEventListener('ended', function() {
+        updateAllPlayIcons(false);
+        notifyParent(false);
+        var p = (typeof currentPart !== 'undefined') ? currentPart : 1;
+        if (p < 4) {
+          setTimeout(function() {
+            if (typeof switchToPart === 'function') {
+              switchToPart(p + 1, true);
+            }
+          }, 1200);
+        }
+      });
+
+      // Failover to direct or proxy source on error
       ap.addEventListener('error', function(e) {
-        var p = (typeof currentPart !== 'undefined' && currentPart) ? currentPart : 1;
-        retryCount++;
-        if (retryCount <= 3) {
-          console.warn('[IELTS Audio Failover] Switching audio source for Part ' + p + '...');
-          var currentSrc = ap.src || '';
-          var nextSrc = currentSrc.includes('api/audio-proxy') ? directMap[p] : proxyMap[p];
-          if (nextSrc && ap.src !== nextSrc) {
-            ap.src = nextSrc;
+        var p = (typeof currentPart !== 'undefined') ? currentPart : 1;
+        failoverAttempts[p] = (failoverAttempts[p] || 0) + 1;
+        if (failoverAttempts[p] <= 2) {
+          var fallback = (failoverAttempts[p] === 1) ? directMap[p] : proxyMap[p];
+          if (fallback && ap.src !== fallback) {
+            console.warn('[IELTS Audio] Switching to fallback source for Part ' + p + ':', fallback);
+            ap.src = fallback;
             ap.load();
-            playAudioSafely();
+            ap.play().catch(function() {});
           }
         }
       });
+
+      // Try initial playback
+      window.playAudio();
     }
 
-    // Seamless start on any interaction inside iframe
-    ['click', 'pointerdown', 'keydown', 'touchstart', 'focus'].forEach(function(evt) {
-      document.addEventListener(evt, function() {
-        playAudioSafely();
-      }, { passive: true });
-    });
+    // Attach click handler to in-page play button if present
+    var pb = document.getElementById('play-pause-btn');
+    if (pb) {
+      pb.onclick = function(e) {
+        e.stopPropagation();
+        window.toggleAudio();
+      };
+    }
   });
 
-  window.playAudioDirectly = playAudioSafely;
-  window.showPlayButton = playAudioSafely;
-  window.showPlayOverlay = playAudioSafely;
+  // Export helper aliases
+  window.playAudioDirectly = window.playAudio;
+  window.showPlayButton = showInteractivePlayOverlay;
+  window.showPlayOverlay = showInteractivePlayOverlay;
 })();
 </script>
 `;
@@ -632,13 +741,24 @@ export default function ListeningPanel({
     }
   };
 
+  // Listen for audio status changes from within the test iframe
+  useEffect(() => {
+    const handleAudioMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === 'IELTS_AUDIO_STATUS') {
+        setIsAudioPlaying(!!event.data.isPlaying);
+      }
+    };
+    window.addEventListener('message', handleAudioMessage);
+    return () => window.removeEventListener('message', handleAudioMessage);
+  }, []);
+
   // When iframe finishes loading, trigger audio playback if active, or evaluate if submitted
   const handleIframeLoad = () => {
     setIframeLoaded(true);
     const iframe = iframeRef.current;
     if (iframe) {
       try {
-        const win = iframe.contentWindow;
+        const win = iframe.contentWindow as any;
         const doc = iframe.contentDocument || win?.document;
         if (doc) {
           const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
@@ -648,10 +768,14 @@ export default function ListeningPanel({
             audioPlayer.addEventListener('ended', () => setIsAudioPlaying(false));
 
             if (!isSubmitted) {
-              audioPlayer.volume = 1;
-              audioPlayer.play().then(() => setIsAudioPlaying(true)).catch((err) => {
-                console.log("[Parent Frame Direct Play Request]:", err);
-              });
+              if (typeof win.playAudio === 'function') {
+                win.playAudio();
+              } else {
+                audioPlayer.volume = 1;
+                audioPlayer.play().then(() => setIsAudioPlaying(true)).catch((err) => {
+                  console.log("[Parent Frame Direct Play Request]:", err);
+                });
+              }
             }
           }
         }
@@ -743,6 +867,13 @@ export default function ListeningPanel({
     }, 100);
   };
 
+  // Auto-submit when time expires (timeLeft <= 0)
+  React.useEffect(() => {
+    if (!isSubmitted && timeLeft <= 0 && iframeLoaded) {
+      handleConfirmSubmit();
+    }
+  }, [timeLeft, isSubmitted, iframeLoaded]);
+
   // Format countdown clock (MM:SS)
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -750,37 +881,25 @@ export default function ListeningPanel({
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  // Unblock and play audio silently on any interaction with the panel wrapper
-  const unblockAndPlayAudio = () => {
-    if (isSubmitted) return;
-    const iframe = iframeRef.current;
-    if (!iframe) return;
-    try {
-      const win = iframe.contentWindow;
-      const doc = iframe.contentDocument || win?.document;
-      if (!doc) return;
-      const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
-      if (audioPlayer && audioPlayer.paused && audioPlayer.src) {
-        audioPlayer.play().then(() => setIsAudioPlaying(true)).catch(() => {});
-      }
-    } catch (e) {}
-  };
-
   const toggleHeaderAudio = (e: React.MouseEvent) => {
     e.stopPropagation();
     const iframe = iframeRef.current;
     if (!iframe) return;
     try {
-      const win = iframe.contentWindow;
-      const doc = iframe.contentDocument || win?.document;
-      if (!doc) return;
-      const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
-      if (audioPlayer) {
-        if (audioPlayer.paused) {
-          audioPlayer.play().then(() => setIsAudioPlaying(true)).catch(() => {});
-        } else {
-          audioPlayer.pause();
-          setIsAudioPlaying(false);
+      const win = iframe.contentWindow as any;
+      if (win && typeof win.toggleAudio === 'function') {
+        win.toggleAudio();
+      } else {
+        const doc = iframe.contentDocument || win?.document;
+        if (!doc) return;
+        const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
+        if (audioPlayer) {
+          if (audioPlayer.paused) {
+            audioPlayer.play().then(() => setIsAudioPlaying(true)).catch(() => {});
+          } else {
+            audioPlayer.pause();
+            setIsAudioPlaying(false);
+          }
         }
       }
     } catch (e) {}
@@ -788,8 +907,6 @@ export default function ListeningPanel({
 
   return (
     <div
-      onPointerDown={unblockAndPlayAudio}
-      onClick={unblockAndPlayAudio}
       className={`h-screen flex flex-col overflow-hidden font-sans ${darkMode ? "bg-stone-900 text-stone-100 dark" : "bg-[#FAF8F5] text-stone-900"}`}
     >
       
