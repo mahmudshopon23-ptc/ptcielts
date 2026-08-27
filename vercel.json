@@ -26,7 +26,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|listening_test|.*\\.[\\w]+$).*)",
+      "source": "/((?!api/|assets/|listening_test|.*\\.[\\w]+$).*)",
       "destination": "/index.html"
     }
   ]

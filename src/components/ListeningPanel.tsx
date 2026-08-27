@@ -216,79 +216,85 @@ export default function ListeningPanel({
       html = `<head><base href="${origin}/"></head>\n` + html;
     }
 
-    // 2. Map of all 10 IELTS Tests with their original authentic IELTS audio tracks (streamed via proxy)
-    const originalAudioMap: Record<string, Record<number, string>> = {
+    // 2. Map of all 10 IELTS Tests with direct authentic IELTS audio tracks (Option A + Option B resilient fallback)
+    const directAudioMap: Record<string, Record<number, string>> = {
       "1": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test1-part1.mp3"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test2-Section2.mp3"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test3-part3.MP3"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test4-Part4.mp3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test1-part1.mp3",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test2-Section2.mp3",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test3-part3.MP3",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test4-Part4.mp3"
       },
       "2": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test1-Section1.mp3"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test2-part2.mp3"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test3-Part3.m4a"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test4-part4.MP3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test1-Section1.mp3",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test2-part2.mp3",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test3-Part3.m4a",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test4-part4.MP3"
       },
       "3": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test1-part1.m4a"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test2-Section2.mp3"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test3-Section3.mp3"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test4-part4.mp3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test1-part1.m4a",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test2-Section2.mp3",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test3-Section3.mp3",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test4-part4.mp3"
       },
       "4": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test1-Part1.mp3"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test2-part2.MP3"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test3-part3.mp3"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test4-Section4.mp3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test1-Part1.mp3",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test2-part2.MP3",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test3-part3.mp3",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test4-Section4.mp3"
       },
       "5": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test1-Section1.mp3"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test2-part2.MP3"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test3-Section3.mp3"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test4-part4.m4a")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test1-Section1.mp3",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test2-part2.MP3",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test3-Section3.mp3",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test4-part4.m4a"
       },
       "6": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test1-Part1.m4a"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test2-part2.mp3"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test3-Section3.mp3"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test4-part4.mp3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test1-Part1.m4a",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test2-part2.mp3",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test3-Section3.mp3",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test4-part4.mp3"
       },
       "7": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test1-part1.MP3"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test2-Part2.mp3"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test3-part3.MP3"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test4-Section4.mp3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test1-part1.MP3",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test2-Part2.mp3",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test3-part3.MP3",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test4-Section4.mp3"
       },
       "8": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test1-Section1.mp3"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test2-Part2.m4a"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test3-part3.m4a"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test4-Section4.mp3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test1-Section1.mp3",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test2-Part2.m4a",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test3-part3.m4a",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test4-Section4.mp3"
       },
       "9": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test1-part1.MP3"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test2-Section2.mp3"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test3-part3.mp3"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test4-Section4.mp3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test1-part1.MP3",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test2-Section2.mp3",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test3-part3.mp3",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test4-Section4.mp3"
       },
       "10": {
-        1: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test1-part1.mp3"),
-        2: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test2-part2.m4a"),
-        3: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test3-Part3.mp3"),
-        4: `${origin}/api/audio-proxy?url=` + encodeURIComponent("https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test4-part4.MP3")
+        1: "https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test1-part1.mp3",
+        2: "https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test2-part2.m4a",
+        3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test3-Part3.mp3",
+        4: "https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test4-part4.MP3"
       }
     };
 
-    const currentMap = originalAudioMap[testNumber] || originalAudioMap["1"];
+    const currentDirectMap = directAudioMap[testNumber] || directAudioMap["1"];
+    const currentProxyMap: Record<number, string> = {
+      1: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[1]),
+      2: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[2]),
+      3: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[3]),
+      4: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[4])
+    };
 
-    // Replace audioSources object inside the HTML with verified original paths via proxy
+    // Replace audioSources object inside the HTML with direct authentic MP3/M4A paths
     const audioSourcesRegex = /const\s+audioSources\s*=\s*\{[^}]*\};?/i;
     const replacementAudioSources = `const audioSources = {
-      1: '${currentMap[1]}',
-      2: '${currentMap[2]}',
-      3: '${currentMap[3]}',
-      4: '${currentMap[4]}'
+      1: '${currentDirectMap[1]}',
+      2: '${currentDirectMap[2]}',
+      3: '${currentDirectMap[3]}',
+      4: '${currentDirectMap[4]}'
     };`;
 
     if (audioSourcesRegex.test(html)) {
@@ -299,7 +305,9 @@ export default function ListeningPanel({
     const audioPatchScript = `
 <script>
 (function() {
-  var verifiedMap = ${JSON.stringify(currentMap)};
+  var directMap = ${JSON.stringify(currentDirectMap)};
+  var proxyMap = ${JSON.stringify(currentProxyMap)};
+  var retryCount = 0;
 
   function getAudioPlayer() {
     return document.getElementById('global-audio-player') || document.querySelector('audio');
@@ -309,7 +317,7 @@ export default function ListeningPanel({
     var ap = getAudioPlayer();
     if (!ap) return;
     var targetPart = (typeof currentPart !== 'undefined' && currentPart) ? currentPart : 1;
-    var targetSrc = verifiedMap[targetPart] || (typeof audioSources !== 'undefined' && audioSources[targetPart]) || verifiedMap[1];
+    var targetSrc = directMap[targetPart] || (typeof audioSources !== 'undefined' && audioSources[targetPart]) || directMap[1];
     
     if (!ap.src || ap.src === '' || ap.src === window.location.href || ap.src.endsWith('/')) {
       ap.src = targetSrc;
@@ -325,7 +333,7 @@ export default function ListeningPanel({
           if (typeof updatePlayIcon === 'function') updatePlayIcon();
           if (typeof updatePlayPauseIcon === 'function') updatePlayPauseIcon();
         }).catch(function(err) {
-          console.log('[IELTS Audio]: Waiting for user gesture.', err && err.name ? err.name : err);
+          console.log('[IELTS Audio]: Awaiting user interaction for autoplay.', err && err.name ? err.name : err);
         });
       }
     }
@@ -335,29 +343,33 @@ export default function ListeningPanel({
     var ap = getAudioPlayer();
     if (ap) {
       ap.volume = 1;
-      var targetSrc = verifiedMap[1];
+      var targetSrc = directMap[1];
       if (!ap.src || ap.src === '' || ap.src === window.location.href) {
         ap.src = targetSrc;
         ap.load();
       }
 
-      // Automatically play on any user gesture inside iframe
+      // Automatically play on initial load
       playAudioSafely();
 
-      // Fallback on error
+      // Resilient fallback on error (e.g. switch to proxy or direct URL)
       ap.addEventListener('error', function(e) {
-        console.warn('[IELTS Audio Error Handler] Retrying with mapped asset...');
         var p = (typeof currentPart !== 'undefined' && currentPart) ? currentPart : 1;
-        var fallback = verifiedMap[p] || verifiedMap[1];
-        if (ap.src !== fallback) {
-          ap.src = fallback;
-          ap.load();
-          playAudioSafely();
+        retryCount++;
+        if (retryCount <= 3) {
+          console.warn('[IELTS Audio Failover] Switching audio source for Part ' + p + '...');
+          var currentSrc = ap.src || '';
+          var nextSrc = currentSrc.includes('api/audio-proxy') ? directMap[p] : proxyMap[p];
+          if (nextSrc && ap.src !== nextSrc) {
+            ap.src = nextSrc;
+            ap.load();
+            playAudioSafely();
+          }
         }
       });
     }
 
-    // User gesture listener: seamlessly start audio on any interaction inside iframe
+    // Seamless start on any interaction inside iframe
     ['click', 'pointerdown', 'keydown', 'touchstart', 'focus'].forEach(function(evt) {
       document.addEventListener(evt, function() {
         playAudioSafely();

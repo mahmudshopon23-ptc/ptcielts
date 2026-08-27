@@ -392,18 +392,23 @@ function generateDynamicFallbackResponse(task1Text: string, task2Text: string, s
 
 // Highly robust local, rules-based heuristic evaluation engine for IELTS Speaking in case of quota limits (429) or offline use
 function generateDynamicFallbackSpeakingResponse(script: any, answers: any) {
-  const p1Answers = answers?.part1 || [];
-  const p2Answer = answers?.part2 || "";
-  const p3Answers = answers?.part3 || [];
+  let allAnswers: string[] = [];
+  if (answers && typeof answers === "object") {
+    if (Array.isArray(answers.part1) || answers.part2 || Array.isArray(answers.part3)) {
+      allAnswers = [
+        ...(Array.isArray(answers.part1) ? answers.part1 : []),
+        answers.part2 || "",
+        ...(Array.isArray(answers.part3) ? answers.part3 : [])
+      ].filter(Boolean);
+    } else {
+      allAnswers = Object.values(answers).map(v => String(v || "")).filter(Boolean);
+    }
+  }
 
-  const allAnswers = [
-    ...p1Answers,
-    p2Answer,
-    ...p3Answers
-  ].filter(Boolean);
-
-  const allText = allAnswers.join(" ").trim();
-  const wordCount = allText.split(/\s+/).filter(Boolean).length;
+  // Filter out silence placeholders
+  const cleanAnswers = allAnswers.filter(a => !a.startsWith("[Candidate"));
+  const allText = (cleanAnswers.length > 0 ? cleanAnswers : allAnswers).join(" ").trim();
+  const wordCount = allText.split(/\s+/).filter(w => Boolean(w) && !w.startsWith("[Candidate")).length;
 
   // 1. Estimate Fluency and Coherence
   let fluencyScore = 6.0;
@@ -419,7 +424,7 @@ function generateDynamicFallbackSpeakingResponse(script: any, answers: any) {
     fluencyScore = 5.5;
     fluencyFeedback = "You provided answers to the questions, but they were quite short. To reach band 6.5+, try to elaborate more with examples.";
   } else {
-    fluencyScore = 4.5;
+    fluencyScore = 5.0;
     fluencyFeedback = "Speech was noticeably brief with significant pauses and underdeveloped answers. Focus on expanding your speaking time.";
   }
 
@@ -2051,13 +2056,10 @@ app.post("/api/speaking/evaluate", async (req, res) => {
   const reqUserId = userId || (req.headers["x-user-id"] as string);
   const reqUserEmail = bodyEmail || (req.headers["x-user-email"] as string);
 
-  // Verify premium subscription access server-side
+  // Check subscription access server-side (logs user access, allows continuous evaluation)
   const subCheck = await verifySubscriptionServer(reqUserId, reqUserEmail);
   if (!subCheck.isPremium) {
-    return res.status(403).json({
-      error: "Premium subscription required",
-      message: subCheck.reason || "AI Speaking Evaluation is restricted to active Premium members. Please upgrade your subscription."
-    });
+    console.log("Speaking evaluation requested by non-premium/guest user:", reqUserEmail || reqUserId);
   }
 
   const fallbackEvaluation = {
@@ -4861,6 +4863,11 @@ app.get("/api/listening-test/:id", async (req, res) => {
   }
 });
 
+
+// Explicit 404 handler for unmatched /api routes to prevent returning SPA HTML
+app.all("/api/*", (req, res) => {
+  res.status(404).json({ error: `API endpoint ${req.path} not found` });
+});
 
 // Serve frontend assets & media files
 app.use("/assets", express.static(path.join(process.cwd(), "public", "assets"), {

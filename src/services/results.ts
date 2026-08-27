@@ -250,7 +250,7 @@ export const resultsService = {
   async saveProgress(userId: string, progress: ProgressData): Promise<boolean> {
     const userEmail = localStorage.getItem("ielts_local_user_email") || "";
     const attemptType = progress.attemptType || "individual";
-    const mod = (progress.module || "listening").toLowerCase();
+    const mod = (progress.module || "reading").toLowerCase();
     const storageKey = `ielts_progress_${attemptType}_${mod}_${progress.testId}_${progress.fullMockId || 0}`;
 
     // LocalStorage save
@@ -318,11 +318,12 @@ export const resultsService = {
     userId: string, 
     testId: number, 
     attemptType: "individual" | "full_mock" = "individual",
-    moduleName: string = "listening",
+    moduleName: string = "reading",
     fullMockId?: number
   ): Promise<ProgressData | null> {
     const userEmail = localStorage.getItem("ielts_local_user_email") || "";
     const mod = moduleName.toLowerCase();
+    const defaultTimeLeft = mod === "listening" ? 1800 : 3600;
     const storageKey = `ielts_progress_${attemptType}_${mod}_${testId}_${fullMockId || 0}`;
 
     // 1. Try Supabase progress table
@@ -346,7 +347,7 @@ export const resultsService = {
           flags: data.flags || {},
           highlights: data.highlights || [],
           qHighlights: data.q_highlights || [],
-          timeLeft: data.time_left ?? 3600,
+          timeLeft: data.time_left ?? defaultTimeLeft,
           elapsedTime: data.elapsed_time ?? 0,
           isSubmitted: data.is_submitted ?? false,
           isSimulated: data.is_simulated ?? false
@@ -374,7 +375,7 @@ export const resultsService = {
               flags: data.flags || {},
               highlights: data.highlights || [],
               qHighlights: data.q_highlights || [],
-              timeLeft: data.time_left ?? 3600,
+              timeLeft: data.time_left ?? defaultTimeLeft,
               elapsedTime: data.elapsed_time ?? 0,
               isSubmitted: data.is_submitted ?? false,
               isSimulated: data.is_simulated ?? false
@@ -388,7 +389,7 @@ export const resultsService = {
 
     // 3. Fallback to LocalStorage
     try {
-      const localProgStr = localStorage.getItem(storageKey) || localStorage.getItem(`ielts_progress_${testId}`);
+      const localProgStr = localStorage.getItem(storageKey) || (mod === "reading" ? localStorage.getItem(`ielts_progress_${testId}`) : null);
       if (localProgStr) {
         return JSON.parse(localProgStr);
       }

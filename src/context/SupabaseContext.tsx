@@ -47,7 +47,7 @@ interface SupabaseContextType {
   saveScore: (score: ScoreData) => Promise<void>;
   fetchScores: () => Promise<ScoreData[]>;
   saveProgress: (progress: ProgressData) => Promise<void>;
-  fetchProgress: (testId: number) => Promise<ProgressData | null>;
+  fetchProgress: (testId: number, attemptType?: "individual" | "full_mock", moduleName?: string, fullMockId?: number) => Promise<ProgressData | null>;
   updateProfileName: (name: string) => Promise<void>;
   signInWithEmail: (email: string, name: string, mobileNumber?: string, targetBand?: string, examDate?: string) => Promise<any>;
   signInWithPassword: (email: string, password: string) => Promise<any>;
@@ -996,9 +996,14 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   /**
    * Fetch Active Progress
    */
-  const fetchProgress = async (testId: number): Promise<ProgressData | null> => {
+  const fetchProgress = async (
+    testId: number,
+    attemptType: "individual" | "full_mock" = "individual",
+    moduleName: string = "reading",
+    fullMockId?: number
+  ): Promise<ProgressData | null> => {
     if (!user) return null;
-    return await resultsService.fetchProgress(user.uid, testId);
+    return await resultsService.fetchProgress(user.uid, testId, attemptType, moduleName, fullMockId);
   };
 
   return (

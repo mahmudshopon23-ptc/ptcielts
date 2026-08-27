@@ -1,0 +1,5 @@
+# Robots.txt for PTC IELTS
+User-agent: *
+Allow: /
+
+Sitemap: https://ptcielts.vercel.app/sitemap.xml

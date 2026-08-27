@@ -143,7 +143,17 @@ export default function App() {
   });
   
   const [timeLeftRecord, setTimeLeftRecord] = useState<Record<number, number>>(() => {
-    return safeParseJson("ielts_time_left_record", { 1: 3600, 2: 3600 });
+    const raw = safeParseJson("ielts_time_left_record", { 1: 3600, 2: 3600, 3: 3600, 4: 3600, 5: 3600, 6: 3600, 7: 3600, 8: 3600 });
+    const clean: Record<number, number> = {};
+    Object.entries(raw || {}).forEach(([k, v]) => {
+      const id = Number(k);
+      const val = Number(v);
+      if (!isNaN(id)) {
+        // If a test has 1800 (listening timing artifact) or invalid value, ensure Reading is 3600 (60 minutes)
+        clean[id] = (val <= 0 || val === 1800) ? 3600 : val;
+      }
+    });
+    return Object.keys(clean).length > 0 ? clean : { 1: 3600, 2: 3600, 3: 3600, 4: 3600, 5: 3600, 6: 3600, 7: 3600, 8: 3600 };
   });
   const [listeningTimeLeftRecord, setListeningTimeLeftRecord] = useState<Record<number, number>>(() => {
     return safeParseJson("ielts_listening_time_left_record", { 1: 1800, 2: 1800, 3: 1800, 4: 1800, 5: 1800, 6: 1800, 7: 1800, 8: 1800 });
@@ -406,7 +416,9 @@ export default function App() {
 
   const timeLeft = activeModule === "listening"
     ? (listeningTimeLeftRecord[selectedTestId] ?? 1800)
-    : (timeLeftRecord[selectedTestId] ?? 3600);
+    : (timeLeftRecord[selectedTestId] && timeLeftRecord[selectedTestId] > 0 && timeLeftRecord[selectedTestId] !== 1800
+        ? timeLeftRecord[selectedTestId]
+        : 3600);
 
   const setTimeLeft = (val: any) => {
     if (activeModule === "listening") {
@@ -417,7 +429,7 @@ export default function App() {
       });
     } else {
       setTimeLeftRecord((prev) => {
-        const current = prev[selectedTestId] ?? 3600;
+        const current = (prev[selectedTestId] && prev[selectedTestId] !== 1800) ? prev[selectedTestId] : 3600;
         const nextVal = typeof val === "function" ? val(current) : val;
         return { ...prev, [selectedTestId]: nextVal };
       });
@@ -544,46 +556,59 @@ export default function App() {
     const syncProgressOnLogin = async () => {
       if (user && selectedTestId) {
         try {
-          const cloudProgress = await fetchProgress(selectedTestId);
+          // Sync Reading progress explicitly
+          const readingProgress = await fetchProgress(selectedTestId, "individual", "reading");
           if (!active) return;
-          if (cloudProgress) {
+          if (readingProgress) {
             setAnswers((prev) => {
               const merged = { ...prev };
-              Object.entries(cloudProgress.answers).forEach(([key, val]) => {
+              Object.entries(readingProgress.answers).forEach(([key, val]) => {
                 merged[key] = val;
               });
               return merged;
             });
             setFlags((prev) => {
               const merged = { ...prev };
-              Object.entries(cloudProgress.flags).forEach(([key, val]) => {
+              Object.entries(readingProgress.flags).forEach(([key, val]) => {
                 merged[key] = val;
               });
               return merged;
             });
             setHighlights((prev) => {
               const filtered = prev.filter(h => h.testId !== selectedTestId);
-              return [...filtered, ...cloudProgress.highlights];
+              return [...filtered, ...readingProgress.highlights];
             });
             setQHighlights((prev) => {
               const filtered = prev.filter(h => h.testId !== selectedTestId);
-              return [...filtered, ...cloudProgress.qHighlights];
+              return [...filtered, ...readingProgress.qHighlights];
             });
             setTimeLeftRecord((prev) => ({
               ...prev,
-              [selectedTestId]: cloudProgress.timeLeft
+              [selectedTestId]: (readingProgress.timeLeft && readingProgress.timeLeft > 0 && readingProgress.timeLeft !== 1800)
+                ? readingProgress.timeLeft
+                : 3600
             }));
             setIsSubmittedRecord((prev) => ({
               ...prev,
-              [selectedTestId]: cloudProgress.isSubmitted
+              [selectedTestId]: readingProgress.isSubmitted
             }));
             setElapsedTimeRecord((prev) => ({
               ...prev,
-              [selectedTestId]: cloudProgress.elapsedTime
+              [selectedTestId]: readingProgress.elapsedTime
             }));
             setIsSimulatedRecord((prev) => ({
               ...prev,
-              [selectedTestId]: cloudProgress.isSimulated
+              [selectedTestId]: readingProgress.isSimulated
+            }));
+          }
+
+          // Sync Listening progress separately
+          const listeningProgress = await fetchProgress(selectedTestId, "individual", "listening");
+          if (!active) return;
+          if (listeningProgress) {
+            setListeningTimeLeftRecord((prev) => ({
+              ...prev,
+              [selectedTestId]: listeningProgress.timeLeft ?? 1800
             }));
           }
         } catch (error) {
@@ -618,6 +643,8 @@ export default function App() {
     
     const progress = {
       testId: selectedTestId,
+      module: "reading",
+      attemptType: (isFullMockMode ? "full_mock" : "individual") as "individual" | "full_mock",
       answers: activeTestAnswers,
       flags: activeTestFlags,
       highlights: highlights.filter(h => h.testId === selectedTestId),
@@ -897,7 +924,7 @@ export default function App() {
     });
     setHighlights((prev) => prev.filter((h) => h.testId !== selectedTestId));
     setQHighlights((prev) => prev.filter((h) => h.testId !== selectedTestId));
-    setTimeLeft(3600);
+    setTimeLeftRecord((prev) => ({ ...prev, [selectedTestId]: 3600 }));
     setIsSubmitted(false);
     setIsSimulated(false);
     setElapsedTimeInSeconds(0);
@@ -1009,7 +1036,8 @@ export default function App() {
                 });
                 return next;
               });
-              setTimeLeft(1800);
+              setListeningTimeLeftRecord(prev => ({ ...prev, [testId]: 1800 }));
+              setTimeLeftRecord(prev => ({ ...prev, [testId]: 3600 }));
               setActiveModule("listening");
               setMode("instructions");
             } else if (module === "full-mock-results" || module === "full-mock-report") {
@@ -1053,6 +1081,24 @@ export default function App() {
               } else {
                 setIsSubmitted(false);
                 setIsSubmittedRecord(prev => ({ ...prev, [testId]: false }));
+                if (module === "reading") {
+                  setTimeLeftRecord(prev => {
+                    const current = prev[testId];
+                    if (!current || current === 1800) {
+                      return { ...prev, [testId]: 3600 };
+                    }
+                    return prev;
+                  });
+                }
+                if (module === "listening") {
+                  setListeningTimeLeftRecord(prev => {
+                    const current = prev[testId];
+                    if (!current) {
+                      return { ...prev, [testId]: 1800 };
+                    }
+                    return prev;
+                  });
+                }
                 if (module === "listening" || module === "reading" || module === "writing") {
                   setMode("instructions");
                 } else {
@@ -1170,7 +1216,7 @@ export default function App() {
               });
               return next;
             });
-            setTimeLeft(3600);
+            setTimeLeftRecord(prev => ({ ...prev, [selectedTestId]: 3600 }));
             setActiveModule("reading");
             setMode("instructions");
           }}
