@@ -317,7 +317,7 @@ export default function ListeningPanel({
       html = html.replace(audioSourcesRegex, replacementAudioSources);
     }
 
-    // 3. Inject bulletproof audio controller script into iframe head
+    // 3. Inject bulletproof audio controller script and ash header layout into iframe head
     const audioPatchScript = `
 <script>
 (function() {
@@ -346,14 +346,14 @@ export default function ListeningPanel({
   }
 
   function updateAllPlayIcons(isPlaying) {
-    var playBtn = document.getElementById('play-pause-btn');
-    if (playBtn) {
+    var playBtns = document.querySelectorAll('.part-play-btn, #play-pause-btn');
+    playBtns.forEach(function(playBtn) {
       if (isPlaying) {
         playBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
       } else {
         playBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
       }
-    }
+    });
     var overlay = document.getElementById('play-overlay');
     if (overlay && isPlaying) {
       overlay.remove();
@@ -384,7 +384,6 @@ export default function ListeningPanel({
       ap.src = expectedSrc;
       ap.load();
     }
-    ap.volume = 1;
     
     var playPromise = ap.play();
     if (playPromise !== undefined) {
@@ -442,6 +441,88 @@ export default function ListeningPanel({
     }
   };
 
+  function setupPartHeadersAndAudio() {
+    var ap = getAudioPlayer();
+    var oldHeader = document.querySelector('.header');
+    if (oldHeader) {
+      oldHeader.style.display = 'none';
+    }
+
+    var partHeaders = document.querySelectorAll('.part-header');
+    partHeaders.forEach(function(ph, idx) {
+      // Check if already has part-audio-controls
+      if (!ph.querySelector('.part-audio-controls')) {
+        // Ensure text is wrapped cleanly
+        var childPs = ph.querySelectorAll('p');
+        var textWrapper = document.createElement('div');
+        textWrapper.className = 'part-header-text';
+        childPs.forEach(function(p) {
+          textWrapper.appendChild(p);
+        });
+        ph.innerHTML = '';
+        ph.appendChild(textWrapper);
+
+        // Create audio control container on the right
+        var audioDiv = document.createElement('div');
+        audioDiv.className = 'header-icons part-audio-controls';
+        audioDiv.innerHTML = [
+          '<button class="icon part-play-btn" title="Play/Pause Audio" type="button">',
+          '  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+          '</button>',
+          '<div class="icon part-vol-btn" title="Mute/Unmute">',
+          '  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>',
+          '</div>',
+          '<input type="range" class="part-volume-slider" min="0" max="1" step="0.01" value="' + (ap ? ap.volume : 1) + '">'
+        ].join('');
+
+        ph.appendChild(audioDiv);
+
+        var playBtn = audioDiv.querySelector('.part-play-btn');
+        if (playBtn) {
+          playBtn.onclick = function(e) {
+            e.stopPropagation();
+            window.toggleAudio();
+          };
+        }
+
+        var volSlider = audioDiv.querySelector('.part-volume-slider');
+        if (volSlider) {
+          volSlider.oninput = function(e) {
+            e.stopPropagation();
+            var val = parseFloat(this.value);
+            if (ap) {
+              ap.volume = val;
+            }
+            // Update all sliders
+            document.querySelectorAll('.part-volume-slider, #volume-slider').forEach(function(s) {
+              s.value = val;
+              s.style.background = 'linear-gradient(to right, #2563eb ' + (val * 100) + '%, #d1d5db ' + (val * 100) + '%)';
+            });
+          };
+          volSlider.style.background = 'linear-gradient(to right, #2563eb ' + (parseFloat(volSlider.value) * 100) + '%, #d1d5db ' + (parseFloat(volSlider.value) * 100) + '%)';
+        }
+
+        var volBtn = audioDiv.querySelector('.part-vol-btn');
+        if (volBtn) {
+          volBtn.onclick = function(e) {
+            e.stopPropagation();
+            if (!ap) return;
+            if (ap.volume > 0) {
+              ap.dataset.prevVol = ap.volume;
+              ap.volume = 0;
+            } else {
+              ap.volume = parseFloat(ap.dataset.prevVol || '1');
+            }
+            document.querySelectorAll('.part-volume-slider, #volume-slider').forEach(function(s) {
+              s.value = ap.volume;
+              s.style.background = 'linear-gradient(to right, #2563eb ' + (ap.volume * 100) + '%, #d1d5db ' + (ap.volume * 100) + '%)';
+            });
+          };
+        }
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     var ap = getAudioPlayer();
     if (ap) {
@@ -487,17 +568,11 @@ export default function ListeningPanel({
         }
       });
 
+      // Setup headers and controls
+      setupPartHeadersAndAudio();
+
       // Try initial playback
       window.playAudio();
-    }
-
-    // Attach click handler to in-page play button if present
-    var pb = document.getElementById('play-pause-btn');
-    if (pb) {
-      pb.onclick = function(e) {
-        e.stopPropagation();
-        window.toggleAudio();
-      };
     }
   });
 
@@ -505,8 +580,131 @@ export default function ListeningPanel({
   window.playAudioDirectly = window.playAudio;
   window.showPlayButton = showInteractivePlayOverlay;
   window.showPlayOverlay = showInteractivePlayOverlay;
+  window.setupPartHeadersAndAudio = setupPartHeadersAndAudio;
 })();
 </script>
+<style id="ielts-listening-header-redesign">
+  /* Hide the old top header bar completely */
+  .header {
+    display: none !important;
+  }
+
+  /* Completely hide the bottom Check Answers deliver button */
+  #deliver-button, .footer__deliverButton___3FM07, button[id*="deliver"], button[class*="deliverButton"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Fixed Ash Bar for Active Part Header */
+  .part-header {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 100 !important;
+    background-color: #f1f2ec !important;
+    border-bottom: 1px solid #d8dad0 !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-radius: 0 !important;
+    padding: 10px 24px !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    min-height: 56px !important;
+    box-sizing: border-box !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important;
+  }
+
+  .part-header-text {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+  }
+
+  .part-header-text p, .part-header p {
+    margin: 0 !important;
+    line-height: 1.35 !important;
+    font-size: 14px !important;
+    color: #374151 !important;
+  }
+
+  .part-header-text strong, .part-header strong {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: #111827 !important;
+  }
+
+  /* Audio Control Icons & Slider inside Part Header */
+  .part-audio-controls, .part-header .header-icons {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-left: auto !important;
+  }
+
+  .part-audio-controls .icon, .part-header .icon {
+    width: 28px !important;
+    height: 28px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    background: none !important;
+    border: none !important;
+    color: #1f2937 !important;
+    border-radius: 4px !important;
+    padding: 0 !important;
+    transition: background 0.15s ease !important;
+  }
+
+  .part-audio-controls .icon:hover, .part-header .icon:hover {
+    background: rgba(0,0,0,0.08) !important;
+  }
+
+  .part-volume-slider, .part-header #volume-slider, #volume-slider {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 110px !important;
+    height: 6px !important;
+    background: linear-gradient(to right, #2563eb 100%, #d1d5db 100%) !important;
+    outline: none !important;
+    border-radius: 3px !important;
+    cursor: pointer !important;
+  }
+
+  .part-volume-slider::-webkit-slider-thumb, .part-header #volume-slider::-webkit-slider-thumb, #volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 14px !important;
+    height: 14px !important;
+    border-radius: 50% !important;
+    background: #1e293b !important;
+    cursor: pointer !important;
+    border: none !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3) !important;
+  }
+
+  .part-volume-slider::-moz-range-thumb, .part-header #volume-slider::-moz-range-thumb, #volume-slider::-moz-range-thumb {
+    width: 14px !important;
+    height: 14px !important;
+    border-radius: 50% !important;
+    background: #1e293b !important;
+    cursor: pointer !important;
+    border: none !important;
+  }
+
+  /* Content Spacing under Fixed Part Header */
+  .main-container {
+    margin-top: 60px !important;
+    padding-top: 14px !important;
+  }
+</style>
 <style id="ielts-mcq-vertical-alignment">
   /* Force all question containers, groups, and parts to be 100% full-width vertical blocks */
   .question, .question-item, .mcq-item, .question-block, .questions-section, .questions-container, .part-container {
@@ -517,8 +715,99 @@ export default function ListeningPanel({
     float: none !important;
   }
 
-  /* Force all MCQ option containers (ul, ol, div.options, .two-col-checks, etc.) to stack strictly vertically in column order */
-  .question ul, .question ol, ul.options, .options-list, .choices-list, .two-col-checks, .options-grid, .choices-grid, .two-col-options {
+  /* Note Completion & Summary Notes Typography & Sentence Structure */
+  .notes-block, .notes-container, .summary-block {
+    display: block !important;
+    width: 100% !important;
+    line-height: 2 !important;
+    font-size: 15px !important;
+    color: #1f2937 !important;
+    margin: 14px 0 !important;
+  }
+
+  .notes-block ul, .notes-container ul, .summary-block ul,
+  .question ul:not(.options):not(.options-list):not(.choices-list):not(.two-col-checks) {
+    display: block !important;
+    list-style-type: disc !important;
+    padding-left: 26px !important;
+    margin: 10px 0 16px !important;
+  }
+
+  .notes-block ol, .notes-container ol, .summary-block ol,
+  .question ol:not(.options):not(.options-list):not(.choices-list):not(.two-col-checks) {
+    display: block !important;
+    list-style-type: decimal !important;
+    padding-left: 26px !important;
+    margin: 10px 0 16px !important;
+  }
+
+  .notes-block li, .notes-container li, .summary-block li,
+  .question ul:not(.options):not(.options-list):not(.choices-list):not(.two-col-checks) li,
+  .question ol:not(.options):not(.options-list):not(.choices-list):not(.two-col-checks) li {
+    display: list-item !important;
+    float: none !important;
+    clear: none !important;
+    margin-bottom: 10px !important;
+    line-height: 2.1 !important;
+    vertical-align: baseline !important;
+    word-break: normal !important;
+    white-space: normal !important;
+  }
+
+  .question p, .notes-block p, .notes-container p {
+    line-height: 2.1 !important;
+    margin-bottom: 10px !important;
+  }
+
+  /* Table and input alignment */
+  .people-table, table.notes-table {
+    width: 100% !important;
+    line-height: 1.8 !important;
+  }
+
+  .people-table td, table.notes-table td {
+    line-height: 1.8 !important;
+    vertical-align: middle !important;
+  }
+
+  /* Fill-in-the-blank input fields: perfectly aligned with text baseline, never breaking sentence flow */
+  input.answer-input,
+  .answer-input[type="text"],
+  input[type="text"].answer-input,
+  .notes-block input[type="text"],
+  .notes-container input[type="text"],
+  .people-table input[type="text"],
+  .question input[type="text"] {
+    display: inline-block !important;
+    vertical-align: middle !important;
+    height: 32px !important;
+    line-height: 28px !important;
+    font-size: 15px !important;
+    font-family: inherit !important;
+    font-weight: 600 !important;
+    color: #1e3a8a !important;
+    background-color: #ffffff !important;
+    border: 1.5px solid #94a3b8 !important;
+    border-radius: 6px !important;
+    padding: 0 8px !important;
+    margin: 0 4px !important;
+    box-sizing: border-box !important;
+    transition: all 0.15s ease-in-out !important;
+    text-align: center !important;
+  }
+
+  input.answer-input:focus,
+  .answer-input[type="text"]:focus,
+  input[type="text"].answer-input:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2) !important;
+    outline: none !important;
+    background-color: #eff6ff !important;
+  }
+
+  /* Force MCQ option containers to stack strictly vertically in column order ONLY */
+  ul.options, ol.options, .options-list, .choices-list, .two-col-checks, .options-grid, .choices-grid, .two-col-options,
+  .question ul:has(input[type="radio"]), .question ul:has(input[type="checkbox"]) {
     display: flex !important;
     flex-direction: column !important;
     list-style: none !important;
@@ -529,8 +818,10 @@ export default function ListeningPanel({
     max-width: 100% !important;
   }
 
-  /* Force each option item (li, label) to be a full-width row with radio/checkbox on the left and label text on right */
-  .question ul li, .question ol li, .options-list li, .choices-list li, .two-col-checks label, .options-grid label, .choices-grid label {
+  /* Force each MCQ option item (li, label) to be a full-width row with radio/checkbox on the left and label text on right */
+  ul.options li, ol.options li, .options-list li, .choices-list li,
+  .question ul:has(input[type="radio"]) li, .question ul:has(input[type="checkbox"]) li,
+  .two-col-checks label, .options-grid label, .choices-grid label {
     display: flex !important;
     flex-direction: row !important;
     align-items: flex-start !important;
@@ -544,7 +835,8 @@ export default function ListeningPanel({
     line-height: 1.5 !important;
   }
 
-  .question ul li label, .question ol li label, .question label {
+  ul.options li label, ol.options li label, .options-list li label,
+  .question ul:has(input[type="radio"]) li label, .question ul:has(input[type="checkbox"]) li label {
     display: flex !important;
     flex-direction: row !important;
     align-items: flex-start !important;
@@ -570,7 +862,7 @@ export default function ListeningPanel({
   }
 
   /* Text inside options wraps nicely without overflow */
-  .question label span, .question li span, .two-col-checks label span {
+  ul.options label span, .options-list label span, .two-col-checks label span {
     display: inline !important;
     flex: 1 !important;
   }
@@ -988,6 +1280,24 @@ export default function ListeningPanel({
     } catch (e) {}
   };
 
+  const handleReviewClick = () => {
+    try {
+      const iframe = iframeRef.current;
+      if (iframe) {
+        const win = iframe.contentWindow as any;
+        if (win && typeof win.checkAnswers === 'function') {
+          win.checkAnswers();
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn("Could not invoke iframe checkAnswers:", e);
+    }
+    if (onReviewClick) {
+      onReviewClick();
+    }
+  };
+
   return (
     <div
       className={`h-screen flex flex-col overflow-hidden font-sans ${darkMode ? "bg-stone-900 text-stone-100 dark" : "bg-[#FAF8F5] text-stone-900"}`}
@@ -1015,7 +1325,7 @@ export default function ListeningPanel({
         }}
         candidateName={candidateName}
         onNotesClick={onNotesClick}
-        onReviewClick={onReviewClick}
+        onReviewClick={handleReviewClick}
         onOptionsClick={onOptionsClick}
         isFullscreen={isFullscreen}
         toggleFullscreen={toggleFullscreen}
