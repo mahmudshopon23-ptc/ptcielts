@@ -3930,43 +3930,6 @@ app.post("/api/community/messages/:id/pin", async (req, res) => {
 app.get("/api/community/profiles", async (req, res) => {
   const store = getLocalStore();
 
-  // Ensure default core profiles exist in store.users if missing
-  const defaultProfiles: Array<{ id: string; candidate_name: string; email: string; subscription_status: string; plan: string; isPremium: boolean }> = [
-    {
-      id: "9463500c-f4e6-49eb-b970-11e2a7fde599",
-      candidate_name: "PTC IELTS Official",
-      email: "ieltsptcofficial@gmail.com",
-      subscription_status: "active",
-      plan: "Admin Official",
-      isPremium: true
-    },
-    {
-      id: "5701ac92-d98d-44fd-957e-de15e28430f5",
-      candidate_name: "5G Shopon Gaming",
-      email: "mahmudshoponbd@gmail.com",
-      subscription_status: "active",
-      plan: "Admin Sovereign",
-      isPremium: true
-    }
-  ];
-
-  defaultProfiles.forEach(dp => {
-    if (!store.users[dp.id]) {
-      const existingByEmail = Object.values(store.users).find(u => u.email === dp.email);
-      if (!existingByEmail) {
-        store.users[dp.id] = {
-          id: dp.id,
-          candidate_name: dp.candidate_name,
-          email: dp.email,
-          subscription_status: dp.subscription_status,
-          plan: dp.plan,
-          isPremium: dp.isPremium,
-          updated_at: new Date().toISOString()
-        };
-      }
-    }
-  });
-
   // Ensure candidates from manual payments exist in store.users
   if (store.manual_payments && Array.isArray(store.manual_payments)) {
     store.manual_payments.forEach(p => {

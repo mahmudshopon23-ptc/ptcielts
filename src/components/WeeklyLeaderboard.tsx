@@ -104,8 +104,7 @@ export default function WeeklyLeaderboard({
         if (combinedSb.length > 0) {
           combinedSb.forEach((p) => {
             if (!p.id) return;
-            const pName = p.candidate_name || p.full_name || p.name || p.email?.split("@")[0] || "Candidate User";
-            if (DEMO_NAMES.has(pName)) return;
+            const pName = p.candidate_name || p.full_name || p.name || p.email?.split("@")[0] || "IELTS Candidate";
 
             const pAvatar = p.avatar_url || p.avatar || p.photo_url || p.picture || null;
             const validAvatar = (pAvatar && typeof pAvatar === "string" && pAvatar.length > 5 && (pAvatar.startsWith("http") || pAvatar.startsWith("data:") || pAvatar.startsWith("/"))) ? pAvatar : null;
@@ -170,8 +169,7 @@ export default function WeeklyLeaderboard({
           if (json.leaderboard && Array.isArray(json.leaderboard)) {
             json.leaderboard.forEach((sp: any) => {
               if (!sp.email && !sp.id) return;
-              const spName = sp.name || "Candidate User";
-              if (DEMO_NAMES.has(spName)) return;
+              const spName = sp.name || "IELTS Candidate";
 
               const spAvatar = sp.avatar || null;
               const validSpAvatar = (spAvatar && typeof spAvatar === "string" && spAvatar.length > 5 && (spAvatar.startsWith("http") || spAvatar.startsWith("data:") || spAvatar.startsWith("/"))) ? spAvatar : null;
@@ -277,7 +275,7 @@ export default function WeeklyLeaderboard({
       // Priority 2 (Tie-Breaker): Higher Average Band Score
       // Priority 3: Higher Weekly Mocks Count
       // Priority 4: Total Mocks Count
-      let userList = Array.from(userMap.values()).filter((u) => !DEMO_NAMES.has(u.name));
+      let userList = Array.from(userMap.values());
 
       userList.sort((a, b) => {
         // 1. Performance Points
