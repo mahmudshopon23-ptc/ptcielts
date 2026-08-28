@@ -4161,6 +4161,114 @@ app.post("/api/community/profiles/update", async (req, res) => {
   res.json({ success: true, user });
 });
 
+// 12. Weekly Leaderboard (Calculated dynamically on request based on Weekly Mocks × Average Band)
+app.get("/api/community/weekly-leaderboard", async (req, res) => {
+  const store = getLocalStore();
+  const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+
+  const parseScoreTime = (s: any): number => {
+    const raw = s.created_at || s.submitted_at || s.date;
+    if (!raw) return 0;
+    const t = new Date(raw).getTime();
+    return isNaN(t) ? 0 : t;
+  };
+
+  // Try to pull fresh profile records from Supabase if connected
+  try {
+    const supabase = getSupabase();
+    if (supabase) {
+      const { data: sbUsers } = await supabase.from("users").select("*");
+      const { data: sbProfiles } = await supabase.from("profiles").select("*");
+      const combined = [...(sbUsers || []), ...(sbProfiles || [])];
+      combined.forEach(sbu => {
+        if (!sbu.id) return;
+        const name = sbu.candidate_name || sbu.full_name || sbu.name || "IELTS Candidate";
+        const avatar = sbu.avatar_url || sbu.avatar || sbu.photo_url || null;
+        const crown = sbu.equipped_crown || null;
+        if (!store.users[sbu.id]) {
+          store.users[sbu.id] = {
+            id: sbu.id,
+            candidate_name: name,
+            email: sbu.email || "",
+            avatar_url: avatar,
+            equipped_crown: crown,
+            subscription_status: sbu.subscription_status || "free",
+            plan: sbu.subscription_status === "active" || sbu.subscription_status === "premium" ? "Premium" : "Free Candidate",
+            isPremium: sbu.subscription_status === "active" || sbu.subscription_status === "premium",
+            updated_at: sbu.updated_at || new Date().toISOString()
+          };
+        } else {
+          if (avatar) store.users[sbu.id].avatar_url = avatar;
+          if (crown) store.users[sbu.id].equipped_crown = crown;
+          if (name && name !== "IELTS Candidate") store.users[sbu.id].candidate_name = name;
+        }
+      });
+    }
+  } catch (err: any) {
+    // Non-blocking
+  }
+
+  const profiles = Object.values(store.users);
+
+  const leaderboard = profiles.map(user => {
+    const userScores = store.scores.filter(s => s.user_id === user.id || (user.email && s.email === user.email));
+    
+    // Filter tests taken in the last 7 days
+    const weeklyScores = userScores.filter(s => {
+      const t = parseScoreTime(s);
+      return t > 0 && (now - t) <= ONE_WEEK_MS;
+    });
+
+    const weeklyMocksCount = weeklyScores.length;
+    let weeklyAvgBand = 0;
+    if (weeklyMocksCount > 0) {
+      const sum = weeklyScores.reduce((acc, curr) => acc + (parseFloat(curr.band || "0") || 0), 0);
+      weeklyAvgBand = parseFloat((sum / weeklyMocksCount).toFixed(1));
+    }
+
+    // Formula: Weekly Score = Weekly Mocks Completed × Average Weekly Band Score
+    const weeklyPoints = parseFloat((weeklyMocksCount * weeklyAvgBand).toFixed(1));
+
+    // Overall total tests fallback stats
+    const totalMocks = userScores.length;
+    let totalAvgBand = 0;
+    if (totalMocks > 0) {
+      const sum = userScores.reduce((acc, curr) => acc + (parseFloat(curr.band || "0") || 0), 0);
+      totalAvgBand = parseFloat((sum / totalMocks).toFixed(1));
+    }
+
+    return {
+      id: user.id,
+      name: user.candidate_name,
+      email: user.email,
+      avatar: user.avatar_url || null,
+      equippedCrown: user.equipped_crown || null,
+      targetBand: user.target_band || "7.5",
+      plan: user.plan || (user.isPremium ? "Premium" : "Free Candidate"),
+      weeklyMocksCount,
+      weeklyAvgBand: weeklyMocksCount > 0 ? String(weeklyAvgBand) : "0.0",
+      weeklyScore: weeklyPoints,
+      totalMocksCount: totalMocks,
+      overallAvgBand: totalMocks > 0 ? String(totalAvgBand) : "0.0",
+      rawAvg: weeklyMocksCount > 0 ? weeklyAvgBand : totalAvgBand
+    };
+  })
+  .sort((a, b) => {
+    // 1. Primary: Weekly Points (Weekly Tests × Weekly Avg Band)
+    if (b.weeklyScore !== a.weeklyScore) return b.weeklyScore - a.weeklyScore;
+    // 2. Secondary: Higher Average Band
+    if (b.rawAvg !== a.rawAvg) return b.rawAvg - a.rawAvg;
+    // 3. Tertiary: Weekly Mocks Count
+    if (b.weeklyMocksCount !== a.weeklyMocksCount) return b.weeklyMocksCount - a.weeklyMocksCount;
+    // 4. Quaternary: Total Mocks Count
+    return b.totalMocksCount - a.totalMocksCount;
+  })
+  .map((u, idx) => ({ ...u, rank: idx + 1 }));
+
+  res.json({ success: true, leaderboard });
+});
+
 // 12. Weekly Leaderboard (Calculated dynamically on request)
 app.get("/api/community/leaderboard", async (req, res) => {
   const store = getLocalStore();
@@ -4186,6 +4294,7 @@ app.get("/api/community/leaderboard", async (req, res) => {
         userId: user.id,
         name: user.candidate_name,
         avatar: user.avatar_url || user.candidate_name.charAt(0).toUpperCase(),
+        equippedCrown: user.equipped_crown || null,
         score: scoreVal,
         isPremium: user.subscription_status === "premium" || user.subscription_status === "active"
       };
