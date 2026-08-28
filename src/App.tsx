@@ -1197,6 +1197,10 @@ export default function App() {
       {activeModule === "writing" && mode === "exam" && (
         <WritingPanel
           darkMode={darkMode}
+          setDarkMode={setDarkMode}
+          isFullscreen={isFullscreen}
+          toggleFullscreen={toggleFullscreen}
+          onOptionsClick={() => setShowOptionsModal(true)}
           onGoBack={handleGoBackToMenu}
           selectedTestId={selectedTestId}
           isFullMockMode={isFullMockMode}

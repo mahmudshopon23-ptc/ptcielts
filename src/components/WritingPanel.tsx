@@ -13,9 +13,14 @@ import {
   WritingTask2 
 } from "../data/writingTasks";
 import { useSupabase } from "../context/SupabaseContext";
+import Navbar from "./Navbar";
 
 interface WritingPanelProps {
   darkMode: boolean;
+  setDarkMode?: (val: boolean) => void;
+  isFullscreen?: boolean;
+  toggleFullscreen?: () => void;
+  onOptionsClick?: () => void;
   onGoBack: () => void;
   selectedTestId: number;
   isFullMockMode?: boolean;
@@ -56,7 +61,17 @@ interface EvaluationResult {
   overallSummary: string;
 }
 
-export default function WritingPanel({ darkMode, onGoBack, selectedTestId, isFullMockMode = false, onFinishFullMock }: WritingPanelProps) {
+export default function WritingPanel({ 
+  darkMode, 
+  setDarkMode,
+  isFullscreen = false,
+  toggleFullscreen = () => {},
+  onOptionsClick,
+  onGoBack, 
+  selectedTestId, 
+  isFullMockMode = false, 
+  onFinishFullMock 
+}: WritingPanelProps) {
   const { saveScore, user, candidateName } = useSupabase();
   // Navigation: 1 = Task 1, 2 = Task 2
   const [activeTask, setActiveTask] = useState<1 | 2>(1);
@@ -1861,43 +1876,37 @@ export default function WritingPanel({ darkMode, onGoBack, selectedTestId, isFul
   return (
     <div className="bg-[#FCFBF9] dark:bg-stone-950 min-h-screen flex flex-col font-sans transition-colors" id="writing-exam-view">
       
-      {/* 3.1 Computer-delivered IELTS Status Banner (styled like Reading's Navbar) */}
-      <header className="border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900 transition-colors duration-200 select-none shrink-0" id="writing-exam-header">
-        <div className="mx-auto max-w-[1600px] px-6 py-2.5 grid grid-cols-3 items-center">
-          {/* Left: Candidate info */}
-          <div className="flex items-center space-x-2 text-stone-700 dark:text-stone-300">
-            <div className="h-7 w-7 rounded-full bg-stone-100 dark:bg-stone-800 flex items-center justify-center border border-stone-200 dark:border-stone-700 shrink-0">
-              <svg className="h-4 w-4 text-stone-500 dark:text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            </div>
-            <span className="font-bold text-sm text-stone-800 dark:text-stone-100 font-sans">
-              Shopon - 12365489
-            </span>
-          </div>
-
-          {/* Center: Beautiful Timer Capsule Pill */}
-          <div className="justify-self-center flex items-center space-x-2.5">
-            <div className="flex items-center space-x-2 rounded-full border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-850 px-4 py-1.5 text-sm transition-all shadow-3xs">
-              <Clock className="h-4 w-4 text-stone-500 dark:text-stone-400 animate-pulse" />
-              <span className="font-mono text-base font-bold text-stone-850 dark:text-stone-100 tracking-tight min-w-[70px] text-center">
-                {formatTime(timeLeft)}
-              </span>
-            </div>
-          </div>
-
-          {/* Right: Actions */}
-          <div className="justify-self-end flex items-center space-x-2">
-            <button
-              onClick={handleFullSubmission}
-              className="rounded bg-[#002147] hover:bg-[#00142b] px-4 py-1.5 text-xs font-bold text-white shadow-xs transition-all cursor-pointer font-sans"
-              id="submit-test-header-btn"
-            >
-              Submit test
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* 3.1 Synchronized Navigation Bar (100% match with Reading & Listening, with Notes & Review hidden) */}
+      <Navbar
+        timeLeft={timeLeft}
+        setTimeLeft={setTimeLeft}
+        isSubmitted={isSubmitted}
+        onSubmit={() => {
+          setModal({
+            isOpen: true,
+            title: "Submit Writing Test?",
+            message: "Are you sure you want to finish and submit your writing test for automated evaluation?",
+            type: "confirm",
+            onConfirm: () => {
+              setModal(prev => ({ ...prev, isOpen: false }));
+              handleFullSubmission();
+            }
+          });
+        }}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode || (() => {})}
+        totalAnswered={(task1Text.trim() ? 1 : 0) + (task2Text.trim() ? 1 : 0)}
+        totalQuestions={2}
+        onViewResults={() => {
+          setShowDetailedExplanation(true);
+        }}
+        candidateName={candidateName}
+        onOptionsClick={onOptionsClick}
+        isFullscreen={isFullscreen}
+        toggleFullscreen={toggleFullscreen}
+        hideNotes={true}
+        hideReview={true}
+      />
 
       {/* Part Heading Instruction Banner spanning 100% width */}
       <div className="bg-stone-100 dark:bg-stone-950 border-b border-stone-250 dark:border-stone-850 px-6 py-2.5 flex flex-col justify-center shrink-0 select-none">

@@ -23,6 +23,8 @@ interface NavbarProps {
   onOptionsClick?: () => void;
   isFullscreen: boolean;
   toggleFullscreen: () => void;
+  hideNotes?: boolean;
+  hideReview?: boolean;
 }
 
 export default function Navbar({
@@ -44,6 +46,8 @@ export default function Navbar({
   onOptionsClick,
   isFullscreen,
   toggleFullscreen,
+  hideNotes = false,
+  hideReview = false,
 }: NavbarProps) {
   const [isClockVisible, setIsClockVisible] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -211,23 +215,27 @@ export default function Navbar({
         <div className="justify-self-end flex items-center space-x-2">
           
           {/* Notes Button */}
-          <button
-            onClick={onNotesClick}
-            className="flex items-center border border-slate-200/80 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-850 hover:bg-blue-50/60 dark:hover:bg-slate-800 hover:border-blue-300/50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer shadow-3xs"
-            title="Studying Notes"
-          >
-            <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400 mr-1.5 shrink-0" />
-            <span>Notes</span>
-          </button>
+          {!hideNotes && (
+            <button
+              onClick={onNotesClick}
+              className="flex items-center border border-slate-200/80 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-850 hover:bg-blue-50/60 dark:hover:bg-slate-800 hover:border-blue-300/50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer shadow-3xs"
+              title="Studying Notes"
+            >
+              <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400 mr-1.5 shrink-0" />
+              <span>Notes</span>
+            </button>
+          )}
 
           {/* Review Button */}
-          <button
-            onClick={onReviewClick}
-            className="flex items-center border border-slate-200/80 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-850 hover:bg-blue-50/60 dark:hover:bg-slate-800 hover:border-blue-300/50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer shadow-3xs"
-            title="Review questions statuses"
-          >
-            <span>Review</span>
-          </button>
+          {!hideReview && (
+            <button
+              onClick={onReviewClick}
+              className="flex items-center border border-slate-200/80 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-850 hover:bg-blue-50/60 dark:hover:bg-slate-800 hover:border-blue-300/50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer shadow-3xs"
+              title="Review questions statuses"
+            >
+              <span>Review</span>
+            </button>
+          )}
 
           {/* Theme & Fullscreen toggles */}
           <button
