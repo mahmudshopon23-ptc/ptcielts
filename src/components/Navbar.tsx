@@ -4,18 +4,18 @@ import { useSupabase } from "../context/SupabaseContext";
 import { ProfileAvatarWithCrown } from "./CrownBadge";
 
 interface NavbarProps {
-  activePassage: number;
-  setActivePassage: (val: number) => void;
+  activePassage?: number;
+  setActivePassage?: (val: number) => void;
   timeLeft: number;
   setTimeLeft: React.Dispatch<React.SetStateAction<number>>;
-  isPaused: boolean;
-  setIsPaused: (val: boolean) => void;
+  isPaused?: boolean;
+  setIsPaused?: (val: boolean) => void;
   isSubmitted: boolean;
   onSubmit: () => void;
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
-  totalAnswered: number;
-  totalQuestions: number;
+  totalAnswered?: number;
+  totalQuestions?: number;
   onViewResults?: () => void;
   candidateName?: string;
   onNotesClick?: () => void;
@@ -26,18 +26,18 @@ interface NavbarProps {
 }
 
 export default function Navbar({
-  activePassage,
-  setActivePassage,
+  activePassage = 0,
+  setActivePassage = () => {},
   timeLeft,
   setTimeLeft,
-  isPaused,
-  setIsPaused,
+  isPaused = false,
+  setIsPaused = () => {},
   isSubmitted,
   onSubmit,
   darkMode,
   setDarkMode,
-  totalAnswered,
-  totalQuestions,
+  totalAnswered = 0,
+  totalQuestions = 40,
   onViewResults,
   onNotesClick,
   onReviewClick,

@@ -181,8 +181,8 @@ export default function App() {
       const id = Number(k);
       const val = Number(v);
       if (!isNaN(id)) {
-        // If old legacy 1800 was stored or value is invalid, upgrade to exact audio duration + 2 min extra
-        clean[id] = (val <= 0 || val === 1800) ? getListeningTestDuration(id) : val;
+        // If old legacy 1800 or 3600 (from reading) was stored or val is > 2400 or invalid, upgrade to exact audio duration + 2 min extra
+        clean[id] = (val <= 0 || val === 1800 || val === 3600 || val > 2400) ? getListeningTestDuration(id) : val;
       }
     });
     return { ...defaults, ...clean };
@@ -458,7 +458,9 @@ export default function App() {
   }>({});
 
   const timeLeft = activeModule === "listening"
-    ? (listeningTimeLeftRecord[selectedTestId] ?? getListeningTestDuration(selectedTestId))
+    ? ((listeningTimeLeftRecord[selectedTestId] && listeningTimeLeftRecord[selectedTestId] > 0 && listeningTimeLeftRecord[selectedTestId] <= 2400 && listeningTimeLeftRecord[selectedTestId] !== 1800 && listeningTimeLeftRecord[selectedTestId] !== 3600)
+        ? listeningTimeLeftRecord[selectedTestId]
+        : getListeningTestDuration(selectedTestId))
     : (timeLeftRecord[selectedTestId] && timeLeftRecord[selectedTestId] > 0 && timeLeftRecord[selectedTestId] !== 1800
         ? timeLeftRecord[selectedTestId]
         : 3600);
@@ -466,7 +468,8 @@ export default function App() {
   const setTimeLeft = (val: any) => {
     if (activeModule === "listening") {
       setListeningTimeLeftRecord((prev) => {
-        const current = prev[selectedTestId] ?? getListeningTestDuration(selectedTestId);
+        const cur = prev[selectedTestId];
+        const current = (cur && cur > 0 && cur <= 2400 && cur !== 1800 && cur !== 3600) ? cur : getListeningTestDuration(selectedTestId);
         const nextVal = typeof val === "function" ? val(current) : val;
         return { ...prev, [selectedTestId]: nextVal };
       });
@@ -655,7 +658,7 @@ export default function App() {
           if (listeningProgress) {
             setListeningTimeLeftRecord((prev) => ({
               ...prev,
-              [selectedTestId]: (listeningProgress.timeLeft && listeningProgress.timeLeft > 0 && listeningProgress.timeLeft !== 1800)
+              [selectedTestId]: (listeningProgress.timeLeft && listeningProgress.timeLeft > 0 && listeningProgress.timeLeft <= 2400 && listeningProgress.timeLeft !== 1800 && listeningProgress.timeLeft !== 3600)
                 ? listeningProgress.timeLeft
                 : getListeningTestDuration(selectedTestId)
             }));
@@ -1156,7 +1159,7 @@ export default function App() {
                   setListeningIsSubmittedRecord(prev => ({ ...prev, [testId]: false }));
                   setListeningTimeLeftRecord(prev => {
                     const current = prev[testId];
-                    if (!current || current === 1800) {
+                    if (!current || current === 1800 || current === 3600 || current > 2400) {
                       return { ...prev, [testId]: getListeningTestDuration(testId) };
                     }
                     return prev;
@@ -1261,6 +1264,7 @@ export default function App() {
           setTimeLeft={setTimeLeft}
           onNotesClick={() => setShowNotesModal(true)}
           onReviewClick={() => setShowReviewModal(true)}
+          onOptionsClick={() => setShowOptionsModal(true)}
           isSubmitted={isSubmitted}
           setIsSubmitted={setIsSubmitted}
           setHistoricalScores={setHistoricalScores}
@@ -1333,7 +1337,7 @@ export default function App() {
                 const cur = prev[selectedTestId];
                 return {
                   ...prev,
-                  [selectedTestId]: (cur && cur > 0 && cur !== 1800) ? cur : getListeningTestDuration(selectedTestId)
+                  [selectedTestId]: (cur && cur > 0 && cur <= 2400 && cur !== 1800 && cur !== 3600) ? cur : getListeningTestDuration(selectedTestId)
                 };
               });
               setListeningIsSubmittedRecord(prev => ({

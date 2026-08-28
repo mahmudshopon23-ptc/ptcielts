@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { getListeningTestDuration } from "../data/listeningData";
+import Navbar from "./Navbar";
 
 interface ListeningPanelProps {
   darkMode: boolean;
@@ -44,6 +45,7 @@ interface ListeningPanelProps {
   candidateName?: string;
   onNotesClick?: () => void;
   onReviewClick?: () => void;
+  onOptionsClick?: () => void;
   isFullMockMode?: boolean;
   onProceedToReading?: (score: { correct: number; total: number; band: string; perc: number }) => void;
   onProceedToWriting?: (score: { correct: number; total: number; band: string; perc: number }) => void;
@@ -75,14 +77,19 @@ interface ReportData {
 export default function ListeningPanel({ 
   darkMode, 
   onGoBack, 
+  setDarkMode,
+  isFullscreen = false,
+  toggleFullscreen = () => {},
   selectedTestId = 1,
   timeLeft = getListeningTestDuration(selectedTestId),
+  setTimeLeft,
   isSubmitted = false,
   setIsSubmitted,
   setHistoricalScores,
   candidateName = "Candidate Academic 01",
   onNotesClick,
   onReviewClick,
+  onOptionsClick,
   isFullMockMode = false,
   onProceedToReading,
   onProceedToWriting,
@@ -96,6 +103,14 @@ export default function ListeningPanel({
   const userDismissedModalRef = React.useRef(false);
   
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
+
+  // Guarantee listening time is strictly bounded to listening test duration (exact audio + 2m extra, never 60m / 3600s)
+  React.useEffect(() => {
+    const expectedDuration = getListeningTestDuration(selectedTestId);
+    if (!isSubmitted && setTimeLeft && (timeLeft === 3600 || timeLeft > 2400 || timeLeft <= 0)) {
+      setTimeLeft(expectedDuration);
+    }
+  }, [selectedTestId, isSubmitted, timeLeft, setTimeLeft]);
 
   // Audio prevention helper for review/explanation mode
   const pauseIframeAudio = React.useCallback(() => {
@@ -492,6 +507,74 @@ export default function ListeningPanel({
   window.showPlayOverlay = showInteractivePlayOverlay;
 })();
 </script>
+<style id="ielts-mcq-vertical-alignment">
+  /* Force all question containers, groups, and parts to be 100% full-width vertical blocks */
+  .question, .question-item, .mcq-item, .question-block, .questions-section, .questions-container, .part-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    clear: both !important;
+    float: none !important;
+  }
+
+  /* Force all MCQ option containers (ul, ol, div.options, .two-col-checks, etc.) to stack strictly vertically in column order */
+  .question ul, .question ol, ul.options, .options-list, .choices-list, .two-col-checks, .options-grid, .choices-grid, .two-col-options {
+    display: flex !important;
+    flex-direction: column !important;
+    list-style: none !important;
+    padding-left: 0 !important;
+    margin: 10px 0 16px !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Force each option item (li, label) to be a full-width row with radio/checkbox on the left and label text on right */
+  .question ul li, .question ol li, .options-list li, .choices-list li, .two-col-checks label, .options-grid label, .choices-grid label {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 4px 0 !important;
+    float: none !important;
+    clear: both !important;
+    cursor: pointer !important;
+    line-height: 1.5 !important;
+  }
+
+  .question ul li label, .question ol li label, .question label {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    cursor: pointer !important;
+    gap: 8px !important;
+    line-height: 1.5 !important;
+  }
+
+  /* Radio & Checkbox positioning */
+  .question input[type="radio"],
+  .question input[type="checkbox"],
+  .two-col-checks input[type="checkbox"],
+  .two-col-checks input[type="radio"],
+  input[type="radio"].answer-input,
+  input[type="checkbox"].answer-input {
+    margin-top: 3px !important;
+    margin-right: 8px !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    display: inline-block !important;
+  }
+
+  /* Text inside options wraps nicely without overflow */
+  .question label span, .question li span, .two-col-checks label span {
+    display: inline !important;
+    flex: 1 !important;
+  }
+</style>
 `;
 
     if (/<head>/i.test(html)) {
@@ -910,132 +993,33 @@ export default function ListeningPanel({
       className={`h-screen flex flex-col overflow-hidden font-sans ${darkMode ? "bg-stone-900 text-stone-100 dark" : "bg-[#FAF8F5] text-stone-900"}`}
     >
       
-      {/* Top Header Bar */}
-      <header className="flex items-center justify-between px-6 py-3 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shrink-0 z-10 select-none">
-        <div className="flex items-center space-x-4">
-          <button
-            onClick={onGoBack}
-            className="p-2 rounded-xl border border-stone-200 hover:bg-stone-50 dark:border-stone-800 dark:hover:bg-stone-850 transition cursor-pointer text-stone-600 dark:text-stone-300"
-            title="Back to Dashboard"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <span className="text-[10px] font-mono tracking-widest text-[#C5A059] uppercase block font-bold">
-              Listening desk
-            </span>
-            <h1 className="font-serif text-sm font-bold text-stone-950 dark:text-stone-100">
-              IELTS Listening Test {getTestNumStr()}
-            </h1>
-          </div>
-        </div>
-
-        {/* Dynamic Timer Capsule & Notes/Review Buttons - Placed together as requested */}
-        <div className="flex items-center space-x-3">
-          {/* Clock timer display */}
-          {!isSubmitted && (
-            <div className="flex items-center space-x-2 rounded-full border border-red-500/50 bg-red-50/25 dark:bg-red-950/15 px-5 py-1.5 text-sm transition-all shadow-2xs">
-              <Clock className="h-4 w-4 text-red-500 animate-pulse" />
-              <span className="font-mono text-base font-bold text-stone-850 dark:text-stone-100 tracking-tight text-center min-w-[70px]">
-                {formatTime(timeLeft)}
-              </span>
-            </div>
-          )}
-
-          {isSubmitted && (
-            <div className="flex items-center space-x-2 rounded-full border border-emerald-500/50 bg-emerald-50/25 dark:bg-emerald-950/15 px-4 py-1.5 text-xs font-mono font-bold uppercase text-emerald-600 dark:text-emerald-400">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Test Completed</span>
-            </div>
-          )}
-
-          {/* Audio Player Control Button in Header */}
-          {!isSubmitted && (
-            <button
-              onClick={toggleHeaderAudio}
-              className={`flex items-center space-x-1.5 border rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer shadow-2xs ${
-                isAudioPlaying 
-                  ? "border-amber-500/50 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300"
-                  : "border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-750 dark:text-stone-200"
-              }`}
-              title={isAudioPlaying ? "Pause Audio" : "Play Audio"}
-            >
-              {isAudioPlaying ? (
-                <>
-                  <Pause className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                  <span>Audio Playing</span>
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4 text-emerald-600 dark:text-emerald-400 fill-emerald-600 dark:fill-emerald-400" />
-                  <span>Play Audio</span>
-                </>
-              )}
-            </button>
-          )}
-
-          {/* Notes Button next to Timer */}
-          <button
-            onClick={onNotesClick}
-            className="flex items-center space-x-1.5 border border-stone-300 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 px-3.5 py-1.5 text-xs font-bold text-stone-750 dark:text-stone-200 transition cursor-pointer shadow-2xs"
-            title="Studying Notes"
-          >
-            <FileText className="h-4 w-4 text-stone-500 dark:text-stone-400" />
-            <span>Notes</span>
-          </button>
-
-          {/* Review Button next to Timer */}
-          <button
-            onClick={onReviewClick}
-            className="flex items-center space-x-1.5 border border-stone-300 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 px-3.5 py-1.5 text-xs font-bold text-stone-750 dark:text-stone-200 transition cursor-pointer shadow-2xs"
-            title="Review questions statuses"
-          >
-            <CheckSquare className="h-4 w-4 text-stone-500 dark:text-stone-400" />
-            <span>Review</span>
-          </button>
-        </div>
-
-        {/* Action Button: Status Done, Score Report & Back to Mock Folder */}
-        <div className="flex items-center space-x-2">
-          {isSubmitted ? (
-            <>
-              <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-xs font-mono font-bold uppercase tracking-wider">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Status: Done</span>
-              </div>
-              <button
-                onClick={() => {
-                  userDismissedModalRef.current = false;
-                  pauseIframeAudio();
-                  triggerEvaluation();
-                  if (onViewResults) {
-                    onViewResults();
-                  } else {
-                    setShowReportModal(true);
-                  }
-                }}
-                className="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer shadow-xs flex items-center space-x-1"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                <span>Score Report</span>
-              </button>
-              <button
-                onClick={onGoBack}
-                className="px-4 py-2 bg-stone-900 hover:bg-stone-800 dark:bg-stone-800 dark:hover:bg-stone-700 text-white rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer shadow-xs"
-              >
-                Back to Mock Folder
-              </button>
-            </>
-          ) : (
-            <button
-              onClick={() => setShowSubmitConfirm(true)}
-              className="px-5 py-2 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-800 hover:to-indigo-700 text-white rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer shadow-xs border border-blue-400/20"
-            >
-              {isFullMockMode ? "Submit Listening Test" : "Submit Test"}
-            </button>
-          )}
-        </div>
-      </header>
+      {/* Top Header Bar - 100% Synchronized with Reading Navbar */}
+      <Navbar
+        timeLeft={timeLeft}
+        setTimeLeft={setTimeLeft || (() => {})}
+        isSubmitted={isSubmitted}
+        onSubmit={() => setShowSubmitConfirm(true)}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode || (() => {})}
+        totalAnswered={reportData?.answeredCount || 0}
+        totalQuestions={40}
+        onViewResults={() => {
+          userDismissedModalRef.current = false;
+          pauseIframeAudio();
+          triggerEvaluation();
+          if (onViewResults) {
+            onViewResults();
+          } else {
+            setShowReportModal(true);
+          }
+        }}
+        candidateName={candidateName}
+        onNotesClick={onNotesClick}
+        onReviewClick={onReviewClick}
+        onOptionsClick={onOptionsClick}
+        isFullscreen={isFullscreen}
+        toggleFullscreen={toggleFullscreen}
+      />
 
       {/* Main Container Area - Full Mock Intermediate Submission Overlay or Iframe */}
       {showFullMockNextScreen ? (
