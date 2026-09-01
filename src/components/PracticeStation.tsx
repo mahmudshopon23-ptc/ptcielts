@@ -13,30 +13,32 @@ import {
   PenTool, 
   Mic, 
   GraduationCap, 
-  FileText,
-  Folder,
-  FolderOpen,
-  ArrowLeft,
-  Search,
-  Check,
-  RotateCcw,
-  VolumeX,
-  Volume1,
-  Sparkle,
-  Trash2,
-  StopCircle,
-  Award,
-  Circle,
-  Lock,
-  Video,
-  Youtube,
-  Filter,
-  ExternalLink,
-  Share2,
-  Bookmark,
-  X
+  FileText, 
+  Folder, 
+  FolderOpen, 
+  ArrowLeft, 
+  Search, 
+  Check, 
+  RotateCcw, 
+  VolumeX, 
+  Volume1, 
+  Sparkle, 
+  Trash2, 
+  StopCircle, 
+  Award, 
+  Circle, 
+  Lock, 
+  Video, 
+  Youtube, 
+  Filter, 
+  ExternalLink, 
+  Share2, 
+  Bookmark, 
+  X,
+  Zap
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { useSupabase } from "../context/SupabaseContext";
 import { practiceDrills, PracticeItem } from "../data/dashboardData";
 import { tongueTwisterData, TongueTwister, TongueTwisterCategory } from "../data/tongueTwisters";
 import { videoPodcasts, VideoPodcast } from "../data/listeningPodcastsData";
@@ -48,7 +50,8 @@ import {
   ReadingNewspaper, 
   ReadingArticle 
 } from "../data/readingAssetsData";
-import WritingSampleAnswersBank from "./WritingSampleAnswersBank";
+import OfficialWritingTestsBank from "./OfficialWritingTestsBank";
+import OfficialSpeakingTestsBank from "./OfficialSpeakingTestsBank";
 
 interface PracticeStationProps {
   activeNav: string; // e.g. "practice_listening", "practice_vocab"
@@ -74,13 +77,15 @@ export default function PracticeStation({ activeNav, isPremium, onUpgradeClick }
             Practice Drills and Skill Assets are locked for Free members. Upgrade to Premium Pass to unlock all listening audio drills, reading speed trainers, essay vocabulary banks, and speaking tongue-twister audio modules!
           </p>
         </div>
-        <button
-          onClick={onUpgradeClick}
-          className="px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl text-xs font-bold transition shadow-md cursor-pointer inline-flex items-center gap-2"
-        >
-          <Sparkles className="h-4 w-4" />
-          <span>Upgrade to Unlock Practice Assets</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            onClick={onUpgradeClick}
+            className="px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl text-xs font-bold transition shadow-md cursor-pointer inline-flex items-center gap-2"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span>Upgrade to Unlock Practice Assets</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -136,9 +141,6 @@ export default function PracticeStation({ activeNav, isPremium, onUpgradeClick }
   const [vocabNotes, setVocabNotes] = useState<Record<string, string>>({});
   const [videoGeneralNotes, setVideoGeneralNotes] = useState<Record<string, string>>({});
   const [speakingWord, setSpeakingWord] = useState<string | null>(null);
-
-  // ================= WRITING PRACTICE ASSETS STATES =================
-  const [writingSubTab, setWritingSubTab] = useState<"sample_answers" | "drills">("sample_answers");
 
   // ================= READING PRACTICE ASSETS STATES =================
   const [readingSubTab, setReadingSubTab] = useState<"ebooks" | "newspapers" | "articles" | "drills">("ebooks");
@@ -402,457 +404,11 @@ export default function PracticeStation({ activeNav, isPremium, onUpgradeClick }
     return tips[index] || "Focus on deep breath support and distinct consonant isolation.";
   };
 
-  // ================= SPEAKING MODULE CUSTOM RENDERING =================
+  // ================= SPEAKING MODULE (100 SPEAKING TESTS PDF) =================
   if (categoryKey === "speaking") {
-    // 1. OUTER VIEW: Single Tongue Twisters Folder Only
-    if (!insideTongueTwisters) {
-      return (
-        <div className="space-y-6 text-left animate-fade-in max-w-5xl mx-auto">
-          {/* Header */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-stone-200/50 dark:border-stone-850">
-            <div className="space-y-1.5">
-              <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold tracking-widest bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-sky-400 uppercase leading-none">
-                IELTS SKILLS DRILLS
-              </span>
-              <h2 className="font-serif text-2xl font-black text-stone-900 dark:text-stone-50 flex items-center gap-2">
-                <HeaderIcon className="h-6 w-6 text-blue-600 dark:text-sky-400 shrink-0" />
-                <span>SPEAKING PRACTICE ASSETS</span>
-              </h2>
-            </div>
-            <div className="flex items-center space-x-2 text-stone-400 text-xs">
-              <Flame className="h-4 w-4 text-orange-500 shrink-0" />
-              <span className="font-mono font-bold text-stone-600 dark:text-stone-400">Speech Streak: Active</span>
-            </div>
-          </div>
-
-          {/* Folder Card */}
-          <div className="pt-4 max-w-xl">
-            <motion.div
-              whileHover={{ y: -6, scale: 1.01 }}
-              onClick={() => setInsideTongueTwisters(true)}
-              className="relative group cursor-pointer w-full text-left"
-            >
-              {/* Folder Tab decoration */}
-              <div className="absolute -top-3.5 left-6 h-4 w-36 bg-white dark:bg-stone-900 border-t border-l border-r border-stone-200 dark:border-stone-800 rounded-t-lg z-10 flex items-center px-3 shadow-3xs transition-colors duration-300 group-hover:bg-blue-50/50 dark:group-hover:bg-stone-850">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-sky-400 mr-2 animate-pulse"></span>
-                <span className="text-[8px] font-mono font-black uppercase tracking-wider text-blue-600 dark:text-sky-300">
-                  SYSTEMATIC ASSET
-                </span>
-              </div>
-
-              {/* Folder Main Body */}
-              <div className="bg-white dark:bg-stone-900 border border-stone-200/60 dark:border-stone-800/80 rounded-2xl rounded-tl-none p-6 pt-8 shadow-3xs hover:shadow-md hover:border-blue-400 dark:hover:border-stone-700 transition-all duration-300 relative overflow-hidden flex flex-col justify-between h-64">
-                <div className="absolute -bottom-10 -right-10 h-28 w-28 bg-blue-500/5 rounded-full blur-2xl group-hover:bg-blue-500/10 transition-colors duration-300"></div>
-
-                <div className="relative z-10 flex justify-between items-start">
-                  <div className="h-14 w-14 rounded-xl bg-blue-50 dark:bg-stone-850/60 text-blue-600 dark:text-sky-400 flex items-center justify-center border border-blue-100/50 dark:border-stone-850 transition-transform duration-300 group-hover:scale-105">
-                    <FolderOpen className="h-7 w-7" />
-                  </div>
-                  <div className="bg-stone-100 dark:bg-stone-800 px-3 py-1 rounded-full text-[9px] font-mono font-bold text-stone-500 dark:text-stone-300 uppercase">
-                    100 Master Drills
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 py-4 relative z-10">
-                  <h3 className="font-serif text-lg font-black text-stone-900 dark:text-stone-50 flex items-center gap-1.5 group-hover:text-blue-500 transition-colors">
-                    <span>Tongue Twisters</span>
-                  </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 font-serif leading-relaxed line-clamp-3">
-                    Develop flawless oral articulation, accent precision, and speech muscles using 100 systematic English tongue twisters. Includes native Text-to-Speech helpers, microphone self-recorders, and gamified IELTS speed rating stopwatch.
-                  </p>
-                </div>
-
-                <div className="border-t border-stone-100 dark:border-stone-850 pt-3 flex justify-between items-center relative z-10">
-                  <div className="w-2/3 pr-4">
-                    <div className="flex justify-between text-[9px] font-mono font-bold text-stone-400 uppercase mb-1">
-                      <span>Practice Completion</span>
-                      <span>{totalCompletedCount}%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-stone-100 dark:bg-stone-950 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-500 rounded-full transition-all duration-300" style={{ width: `${totalCompletedCount}%` }} />
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-sky-400 group-hover:translate-x-1 transition-transform flex items-center gap-0.5">
-                    <span>Open Folder</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      );
-    }
-
-    // 2. INNER WORKSPACE: Category Split Pane with 100 Twisters
-    const currentCategory = tongueTwisterData[activeCategoryIdx];
-    const filteredTwisters = currentCategory?.twisters.filter(t => 
-      t.text.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      t.title.toLowerCase().includes(searchQuery.toLowerCase())
-    ) || [];
-
     return (
-      <div className="space-y-6 text-left animate-fade-in">
-        {/* Navigation Breadcrumb */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-stone-200/50 dark:border-stone-850">
-          <div className="space-y-1">
-            <button
-              onClick={() => {
-                setInsideTongueTwisters(false);
-                stopSpeakingText();
-              }}
-              className="px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-850 text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer shadow-3xs"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Folder View</span>
-            </button>
-            <div className="flex items-center space-x-1.5 pt-2 text-[10px] font-mono font-bold text-stone-400 uppercase">
-              <span>Speaking Assets</span>
-              <ChevronRight className="h-3 w-3" />
-              <span className="text-blue-500">Tongue Twisters Workspace</span>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-4 bg-stone-50 dark:bg-stone-950/60 p-3 rounded-2xl border border-stone-100 dark:border-stone-850">
-            <div className="text-right">
-              <span className="text-[9px] font-mono text-stone-400 block uppercase font-bold">Workspace Mastered</span>
-              <span className="text-xs font-bold font-sans text-stone-900 dark:text-stone-100">{totalCompletedCount} of 100 Mastered</span>
-            </div>
-            <div className="h-10 w-10 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-500">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Primary Workspace Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT COLUMN: Categories Menu (10 list items) */}
-          <div className="lg:col-span-4 space-y-2.5">
-            <div className="border-b border-stone-100 dark:border-stone-850 pb-2">
-              <span className="text-[10px] font-mono font-bold text-stone-400 uppercase tracking-wider block">
-                Phonetic Category Select
-              </span>
-            </div>
-            
-            <div className="space-y-1.5 max-h-[62vh] overflow-y-auto pr-1">
-              {tongueTwisterData.map((cat, idx) => {
-                const isActive = idx === activeCategoryIdx;
-                // Calculate completion inside this category
-                const catCompletedCount = cat.twisters.reduce((acc, t) => 
-                  acc + (completedTwisters[getUniqueTwisterKey(idx, t.id)] ? 1 : 0), 0
-                );
-
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      setActiveCategoryIdx(idx);
-                      setExpandedTwisterId(null);
-                      stopSpeakingText();
-                      setRecordedAudioUrl(null);
-                      resetStopwatch();
-                    }}
-                    className={`w-full p-3.5 rounded-xl border text-left transition relative flex justify-between items-center cursor-pointer ${
-                      isActive 
-                        ? "bg-stone-900 border-stone-900 text-white dark:bg-stone-800 dark:border-stone-750" 
-                        : "bg-white dark:bg-stone-900 border-stone-200/50 dark:border-stone-850/80 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-850"
-                    }`}
-                  >
-                    <div className="space-y-0.5 max-w-[80%]">
-                      <span className={`text-[8px] font-mono uppercase tracking-widest font-bold block ${isActive ? "text-sky-300" : "text-stone-400"}`}>
-                        Category {idx + 1}
-                      </span>
-                      <span className="font-serif text-xs font-black block truncate">
-                        {cat.category.split(": ")[1] || cat.category}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center space-x-1.5 font-mono text-[9px] font-extrabold shrink-0">
-                      <span className={isActive ? "text-white" : "text-stone-500"}>
-                        {catCompletedCount}/10
-                      </span>
-                      {catCompletedCount === 10 && (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: Active Category Content Area */}
-          <div className="lg:col-span-8 space-y-5">
-            {/* SEARCH & FILTER BAR */}
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
-              <input
-                type="text"
-                placeholder={`Search through ${currentCategory?.category}...`}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs font-sans text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-
-            {/* CATEGORY METADATA TIP BANNER */}
-            <div className="bg-stone-50 dark:bg-stone-950/40 p-4 rounded-2xl border border-stone-150 dark:border-stone-850/80 text-left space-y-1.5">
-              <div className="flex items-center space-x-1.5 text-blue-600 dark:text-sky-400">
-                <Sparkles className="h-4.5 w-4.5 shrink-0" />
-                <span className="text-[10px] font-mono font-black uppercase tracking-wider">Pronunciation Guide</span>
-              </div>
-              <h4 className="font-serif text-xs font-black text-stone-800 dark:text-stone-200">
-                {currentCategory?.category} Training Target
-              </h4>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 font-serif leading-relaxed">
-                {getCategoryTip(activeCategoryIdx)} Focus on pristine articulative clarity rather than extreme speed during initial repetitions.
-              </p>
-            </div>
-
-            {/* LIST OF TWISTERS */}
-            <div className="space-y-4">
-              {filteredTwisters.length > 0 ? (
-                filteredTwisters.map((twister) => {
-                  const uniqueKey = getUniqueTwisterKey(activeCategoryIdx, twister.id);
-                  const isCompleted = completedTwisters[uniqueKey] || false;
-                  const isExpanded = expandedTwisterId === twister.id;
-
-                  return (
-                    <div 
-                      key={twister.id}
-                      className={`bg-white dark:bg-stone-900 border rounded-2xl p-4 transition-all duration-300 ${
-                        isExpanded 
-                          ? "border-blue-500/60 shadow-xs ring-1 ring-blue-500/10" 
-                          : "border-stone-200/50 dark:border-stone-850 hover:border-stone-300 dark:hover:border-stone-800"
-                      }`}
-                    >
-                      {/* Collapsed Top Bar click container */}
-                      <div className="flex justify-between items-start gap-4">
-                        <div 
-                          onClick={() => {
-                            setExpandedTwisterId(isExpanded ? null : twister.id);
-                            stopSpeakingText();
-                            setRecordedAudioUrl(null);
-                            resetStopwatch();
-                          }}
-                          className="flex-1 cursor-pointer text-left"
-                        >
-                          <div className="flex items-center space-x-2">
-                            <span className="px-2 py-0.5 rounded font-mono text-[8px] font-bold bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-300 uppercase">
-                              ID: #{twister.id}
-                            </span>
-                            <span className="text-[11px] font-mono font-black text-stone-400">
-                              {twister.title}
-                            </span>
-                          </div>
-                          
-                          {/* Main Text Presentation */}
-                          <p className={`font-serif leading-relaxed mt-2 text-stone-900 dark:text-stone-100 ${
-                            isExpanded 
-                              ? "text-base sm:text-lg font-black bg-stone-50/50 dark:bg-stone-950/30 p-4.5 rounded-xl border border-stone-100 dark:border-stone-850 select-text" 
-                              : "text-xs font-bold line-clamp-1 text-stone-700 dark:text-stone-300"
-                          }`}>
-                            {twister.text}
-                          </p>
-                        </div>
-
-                        {/* Complete Checkbox */}
-                        <button
-                          onClick={() => toggleCompleted(uniqueKey)}
-                          className={`p-1 rounded-full border transition shrink-0 cursor-pointer ${
-                            isCompleted 
-                              ? "bg-emerald-500 border-emerald-500 text-white" 
-                              : "border-stone-200 dark:border-stone-800 text-stone-300 dark:text-stone-700 hover:border-stone-400"
-                          }`}
-                        >
-                          <Check className="h-4 w-4 stroke-[3]" />
-                        </button>
-                      </div>
-
-                      {/* Expanded Workpanel Controls */}
-                      <AnimatePresence>
-                        {isExpanded && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.25 }}
-                            className="mt-4 pt-4 border-t border-stone-100 dark:border-stone-850 space-y-4"
-                          >
-                            {/* Controller Row */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              {/* 1. TEXT TO SPEECH TUTOR PANEL */}
-                              <div className="bg-stone-50 dark:bg-stone-950 p-4 rounded-xl border border-stone-150 dark:border-stone-850 text-left space-y-3">
-                                <span className="text-[9px] font-mono font-bold text-stone-400 uppercase tracking-wider block">
-                                  Text-to-Speech Pronunciation Tutor
-                                </span>
-                                
-                                <div className="flex items-center space-x-4">
-                                  {isSpeakingTts ? (
-                                    <button
-                                      onClick={stopSpeakingText}
-                                      className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition shadow-3xs"
-                                    >
-                                      <VolumeX className="h-4 w-4" />
-                                      <span>Stop Tutor</span>
-                                    </button>
-                                  ) : (
-                                    <button
-                                      onClick={() => speakText(twister.text)}
-                                      className="px-4 py-2 bg-stone-900 hover:bg-stone-800 dark:bg-stone-800 dark:hover:bg-stone-750 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition shadow-3xs"
-                                    >
-                                      <Volume2 className="h-4 w-4" />
-                                      <span>Listen to Tutor</span>
-                                    </button>
-                                  )}
-
-                                  {/* Speed Controller */}
-                                  <div className="flex-1 space-y-1">
-                                    <div className="flex justify-between items-baseline text-[10px] font-mono text-stone-500 font-bold">
-                                      <span>Tutor Speed</span>
-                                      <span>{ttsSpeed.toFixed(1)}x</span>
-                                    </div>
-                                    <input
-                                      type="range"
-                                      min="0.6"
-                                      max="1.4"
-                                      step="0.2"
-                                      value={ttsSpeed}
-                                      onChange={(e) => setTtsSpeed(parseFloat(e.target.value))}
-                                      className="w-full accent-blue-500 cursor-pointer"
-                                    />
-                                  </div>
-                                </div>
-                                <p className="text-[10px] text-stone-400 font-serif leading-normal italic">
-                                  Tip: Listen at 0.8x speed to analyze slow consonant-cluster positioning, then 1.2x to challenge articulation response.
-                                </p>
-                              </div>
-
-                              {/* 2. AUDIO RECORD SELF-EVALUATOR PANEL */}
-                              <div className="bg-stone-50 dark:bg-stone-950 p-4 rounded-xl border border-stone-150 dark:border-stone-850 text-left space-y-3">
-                                <span className="text-[9px] font-mono font-bold text-stone-400 uppercase tracking-wider block">
-                                  Self-Recording Evaluation Lab
-                                </span>
-
-                                <div className="flex items-center space-x-3">
-                                  {isRecording ? (
-                                    <button
-                                      onClick={stopRecording}
-                                      className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition animate-pulse shadow-3xs"
-                                    >
-                                      <StopCircle className="h-4 w-4" />
-                                      <span>Stop Recording ({recordingDuration}s)</span>
-                                    </button>
-                                  ) : (
-                                    <button
-                                      onClick={startRecording}
-                                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shadow-3xs"
-                                    >
-                                      <Mic className="h-4 w-4" />
-                                      <span>Record Voice</span>
-                                    </button>
-                                  )}
-
-                                  {/* Simulated Visual wave bars during recording */}
-                                  {isRecording && (
-                                    <div className="flex items-center space-x-1 pr-2">
-                                      <div className="w-1 h-4 bg-rose-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
-                                      <div className="w-1 h-6 bg-rose-500 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
-                                      <div className="w-1 h-5 bg-rose-500 rounded-full animate-bounce" style={{ animationDelay: '0.5s' }} />
-                                      <div className="w-1 h-3 bg-rose-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-                                    </div>
-                                  )}
-                                </div>
-
-                                {recordedAudioUrl && (
-                                  <div className="pt-2 border-t border-stone-200/50 dark:border-stone-850 flex items-center justify-between">
-                                    <span className="text-[9px] font-mono font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                                      <Check className="h-3.5 w-3.5" />
-                                      <span>Recording Captured!</span>
-                                    </span>
-                                    <audio src={recordedAudioUrl} controls className="h-7 w-44 scale-95 origin-right" />
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* 3. GAMIFIED SPEED STOPWATCH */}
-                            <div className="bg-stone-50 dark:bg-stone-950 p-4 rounded-xl border border-stone-150 dark:border-stone-850 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                              <div className="space-y-1 max-w-sm">
-                                <div className="flex items-center space-x-1 text-stone-500 dark:text-stone-400">
-                                  <Award className="h-4 w-4 text-amber-500" />
-                                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider">Speed Articulation Trial</span>
-                                </div>
-                                <p className="text-[11px] text-stone-500 dark:text-stone-400 font-serif leading-relaxed">
-                                  Click start, read the tongue twister as fast as possible without error, and click stop to measure your Articulatory Fluency rating.
-                                </p>
-                              </div>
-
-                              <div className="flex items-center space-x-4 shrink-0 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 border-stone-200/60 dark:border-stone-850 pt-3 md:pt-0">
-                                {/* Stopwatch Timer */}
-                                <div className="text-left md:text-right">
-                                  <span className="text-[8px] font-mono text-stone-400 uppercase block font-bold">Stopwatch time</span>
-                                  <span className="text-xl font-mono font-bold text-stone-800 dark:text-stone-200">
-                                    {stopwatchTime !== null ? `${stopwatchTime.toFixed(1)}s` : "--.-s"}
-                                  </span>
-                                </div>
-
-                                {/* Stopwatch Controls */}
-                                <div className="flex items-center space-x-2">
-                                  {isStopwatchRunning ? (
-                                    <button
-                                      onClick={stopStopwatch}
-                                      className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition cursor-pointer"
-                                    >
-                                      Stop
-                                    </button>
-                                  ) : (
-                                    <button
-                                      onClick={startStopwatch}
-                                      className="px-3.5 py-1.5 bg-stone-900 hover:bg-stone-800 dark:bg-stone-850 dark:hover:bg-stone-800 text-white rounded-lg text-xs font-bold transition cursor-pointer"
-                                    >
-                                      {stopwatchTime !== null ? "Re-start" : "Start"}
-                                    </button>
-                                  )}
-
-                                  {stopwatchTime !== null && (
-                                    <button
-                                      onClick={resetStopwatch}
-                                      className="p-1.5 bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300 rounded-lg hover:bg-stone-300 transition cursor-pointer"
-                                      title="Reset timer"
-                                    >
-                                      <RotateCcw className="h-4 w-4" />
-                                    </button>
-                                  )}
-                                </div>
-
-                                {/* Band calculation */}
-                                {stopwatchTime !== null && !isStopwatchRunning && (
-                                  <div className={`px-3 py-1.5 rounded-lg text-left ${getStopwatchBand(stopwatchTime)?.color}`}>
-                                    <span className="text-xs font-bold font-mono block leading-none">
-                                      {getStopwatchBand(stopwatchTime)?.band}
-                                    </span>
-                                    <span className="text-[8px] font-mono uppercase tracking-wider">
-                                      {getStopwatchBand(stopwatchTime)?.label}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="py-12 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/50 dark:border-stone-850 text-center space-y-2">
-                  <span className="text-xs text-stone-400 font-mono">No matching tongue twisters found for current search queries.</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      <div className="w-full animate-fade-in">
+        <OfficialSpeakingTestsBank />
       </div>
     );
   }
@@ -2399,111 +1955,8 @@ export default function PracticeStation({ activeNav, isPremium, onUpgradeClick }
   // ================= WRITING PRACTICE ASSETS =================
   if (categoryKey === "writing") {
     return (
-      <div className="space-y-6 text-left animate-fade-in max-w-6xl mx-auto">
-        {/* ================= HEADER SECTION ================= */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-stone-200/50 dark:border-stone-850">
-          <div className="space-y-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold tracking-widest bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400 uppercase leading-none">
-              IELTS WRITING PRACTICE ASSETS
-            </span>
-            <h2 className="font-serif text-2xl font-black text-stone-900 dark:text-stone-50 flex items-center gap-2">
-              <PenTool className="h-6 w-6 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>100 OFFICIAL SAMPLE ANSWERS &amp; WRITING LAB</span>
-            </h2>
-          </div>
-          <div className="flex items-center space-x-2 text-stone-400 text-xs">
-            <Flame className="h-4 w-4 text-orange-500 shrink-0" />
-            <span className="font-mono font-bold text-stone-600 dark:text-stone-400">100 Model Essays (50 Task 1 + 50 Task 2)</span>
-          </div>
-        </div>
-
-        {/* ================= SUB-NAVIGATION TABS ================= */}
-        <div className="flex items-center justify-between border-b border-stone-200/60 dark:border-stone-800 pb-2">
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => setWritingSubTab("sample_answers")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition flex items-center gap-2 cursor-pointer ${
-                writingSubTab === "sample_answers"
-                  ? "bg-[#002147] text-white shadow-xs"
-                  : "bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200"
-              }`}
-            >
-              <BookOpen className="h-4 w-4 text-amber-500" />
-              <span>100 Master Sample Answers</span>
-              <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px]">50 T1 + 50 T2</span>
-            </button>
-
-            <button
-              onClick={() => setWritingSubTab("drills")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition flex items-center gap-2 cursor-pointer ${
-                writingSubTab === "drills"
-                  ? "bg-[#002147] text-white shadow-xs"
-                  : "bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200"
-              }`}
-            >
-              <HelpCircle className="h-4 w-4 text-blue-500" />
-              <span>Task 1 &amp; Task 2 Skill Drills</span>
-              <span className="px-1.5 py-0.2 rounded bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300 text-[10px]">{drills.length}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* ================= SUB-TAB CONTENT ================= */}
-        {writingSubTab === "sample_answers" ? (
-          <div className="bg-white dark:bg-stone-900 border border-stone-200/60 dark:border-stone-800/80 rounded-2xl p-4 sm:p-6 shadow-3xs">
-            <WritingSampleAnswersBank />
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-4">
-            {drills.map((drill) => (
-              <div 
-                key={drill.id} 
-                className="bg-white dark:bg-stone-900 border border-stone-200/50 dark:border-stone-850/80 p-5 rounded-2xl shadow-3xs flex flex-col justify-between h-48 hover:border-amber-400/50 dark:hover:border-amber-700/50 transition duration-200 text-left"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 uppercase bg-amber-500/5 dark:bg-amber-400/5 px-2.5 py-0.5 rounded border border-amber-500/10 dark:border-amber-400/10">
-                      {drill.type}
-                    </span>
-                    <span className={`text-[9px] font-mono font-extrabold uppercase px-2 py-0.5 rounded ${
-                      drill.difficulty === "Easy" ? "bg-emerald-100/70 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400" :
-                      drill.difficulty === "Medium" ? "bg-amber-100/70 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400" :
-                      "bg-rose-100/70 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400"
-                    }`}>
-                      {drill.difficulty}
-                    </span>
-                  </div>
-                  <h3 className="font-serif text-sm font-black text-stone-900 dark:text-stone-50 leading-snug">
-                    {drill.title}
-                  </h3>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400 font-serif leading-relaxed">
-                    {drill.desc}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-stone-100 dark:border-stone-850 pt-3 text-[10px] font-mono text-stone-500 font-bold">
-                  <div className="flex items-center space-x-3.5">
-                    <span className="flex items-center space-x-1.5">
-                      <Clock className="h-3.5 w-3.5 text-stone-400" />
-                      <span>{drill.timeLimit}</span>
-                    </span>
-                    <span className="flex items-center space-x-1.5">
-                      <HelpCircle className="h-3.5 w-3.5 text-stone-400" />
-                      <span>{drill.questions} Qs</span>
-                    </span>
-                  </div>
-                  <button 
-                    onClick={() => handleStartDrill(drill)}
-                    className="px-3.5 py-1.5 rounded-lg bg-stone-950 text-white hover:bg-amber-600 hover:text-white dark:bg-stone-800 dark:hover:bg-amber-500 text-[10px] font-mono font-bold uppercase transition flex items-center gap-1 cursor-pointer shadow-3xs"
-                  >
-                    <span>Launch Drill</span>
-                    <Play className="h-2.5 w-2.5 fill-current" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="w-full animate-fade-in">
+        <OfficialWritingTestsBank />
       </div>
     );
   }

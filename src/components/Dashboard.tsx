@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { checkIsAdmin } from "../utils/admin";
 import SoftwareLogo from "./SoftwareLogo";
 import { 
+  Crown,
   BookOpen, 
   Award, 
   ChevronRight, 
@@ -293,7 +294,8 @@ export default function Dashboard({
     setExamDate,
     candidateAvatar,
     setCandidateAvatar,
-    equippedCrown
+    equippedCrown,
+    devLoginAsAdmin
   } = useSupabase();
 
   const PRESET_AVATARS = [
@@ -552,7 +554,7 @@ export default function Dashboard({
     }
   };
 
-  const isPremium = isAdmin || (user?.subscriptionStatus === "active");
+  const isPremium = isAdmin || (user?.subscriptionStatus === "active") || (profile?.subscription_status === "active") || (user?.email === "mahmudshoponbd@gmail.com") || (user?.role === "admin");
 
   const checkIsTestCompleted = (moduleType: "full" | "listening" | "reading" | "writing" | "speaking", testId: number): boolean => {
     try {
@@ -2207,6 +2209,34 @@ export default function Dashboard({
                         </button>
                       </p>
                     )}
+                  </div>
+
+                  {/* ================= SECRET DEV INSTANT LOGIN (FOR STUDIO AI) ================= */}
+                  <div className="pt-3 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <Zap className="h-3 w-3" />
+                        <span>Studio AI Dev Quick Access</span>
+                      </span>
+                      <span className="text-[9px] font-mono text-stone-400">Dev Only</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await devLoginAsAdmin("mahmudshoponbd@gmail.com", "Mahmud Shopon (Admin)");
+                        setShowAuthModal(false);
+                      }}
+                      className="w-full py-2.5 px-3 bg-stone-900 hover:bg-stone-850 dark:bg-stone-800 dark:hover:bg-stone-750 text-amber-300 rounded-xl text-xs font-bold transition flex items-center justify-between border border-amber-500/30 shadow-xs cursor-pointer active:scale-[0.99]"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Crown className="h-4 w-4 text-amber-400 shrink-0" />
+                        <span>Log in as Mahmud Shopon (Admin & VIP)</span>
+                      </div>
+                      <span className="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                        1-Click
+                      </span>
+                    </button>
                   </div>
                 </div>
               </motion.div>

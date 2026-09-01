@@ -9,8 +9,9 @@ export function useSubscription() {
 
   const role = user?.role || "student";
   const subscriptionStatus = (user?.subscriptionStatus || "free").toLowerCase();
-  const hasActiveSubscription = subscriptionStatus === "active";
-  const isPremium = role === "admin" || hasActiveSubscription;
+  const isAdminUser = role === "admin" || user?.email === "mahmudshoponbd@gmail.com";
+  const hasActiveSubscription = subscriptionStatus === "active" || subscriptionStatus === "premium" || subscriptionStatus === "pro" || subscriptionStatus === "vip";
+  const isPremium = isAdminUser || hasActiveSubscription;
   const freeMockUsed = Boolean(user?.unlocked_test_id && user.unlocked_test_id > 1);
 
   return {

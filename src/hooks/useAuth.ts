@@ -13,7 +13,10 @@ export function useAuth() {
     signInWithPassword,
     signUpWithEmail,
     sendPasswordReset,
-    updateProfileName
+    updateProfileName,
+    devLoginAsAdmin,
+    devToggleSubscription,
+    devLoginAs
   } = useSupabase();
 
   return {
@@ -29,6 +32,9 @@ export function useAuth() {
     signUpWithEmail, // Email & Password sign up
     sendPasswordReset,
     updateProfileName,
+    devLoginAsAdmin,
+    devToggleSubscription,
+    devLoginAs,
     isAuthenticated: !!user && !user.isAnonymous
   };
 }

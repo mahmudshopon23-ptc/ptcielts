@@ -12,13 +12,12 @@ export function checkIsAdmin(userOrRoleOrProfile?: any): boolean {
   if (!userOrRoleOrProfile) return false;
 
   if (typeof userOrRoleOrProfile === "string") {
-    return userOrRoleOrProfile === "admin";
+    return userOrRoleOrProfile === "admin" || userOrRoleOrProfile === "mahmudshoponbd@gmail.com";
   }
 
   if (typeof userOrRoleOrProfile === "object") {
-    if (userOrRoleOrProfile.role) {
-      return userOrRoleOrProfile.role === "admin";
-    }
+    if (userOrRoleOrProfile.role === "admin") return true;
+    if (userOrRoleOrProfile.email === "mahmudshoponbd@gmail.com") return true;
   }
 
   return false;

@@ -4,15 +4,16 @@ export interface SupabaseUserProfile {
   id: string;
   email: string;
   full_name: string | null;
-  avatar_url: string | null;
+  avatar_url?: string | null;
   role: "admin" | "student";
-  plan: "Free" | "Monthly" | "Premium";
+  plan: string;
   free_mock_used: boolean;
   unlocked_test_id?: number | null;
   subscription_status: string;
-  subscription_start: string | null;
-  subscription_end: string | null;
-  created_at: string;
+  subscription_start?: string | null;
+  subscription_end?: string | null;
+  equipped_crown?: string | null;
+  created_at?: string;
 }
 
 export const authService = {
