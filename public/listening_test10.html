@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base href="./">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Advanced Listening Test 10</title>
@@ -58,8 +57,8 @@
         .question{margin-bottom:40px}
         .question p{margin-bottom:10px}
         .question-prompt{margin-bottom:20px}
-        .question ul{display:flex;flex-direction:column;list-style:none;padding-left:0;margin:8px 0 16px;gap:8px;width:100%}
-        .question ul li{display:flex;flex-direction:row;align-items:flex-start;width:100%;margin-bottom:6px;line-height:1.5}
+        .question ul{list-style:none;padding-left:0}
+        .question ul li{margin-bottom:5px}
         .answer-input{border:1px solid #888;border-radius:4px;background-color:#fff;padding:2px 5px;font-size:16px;text-align:center;margin-right:4px;margin-left:4px}
         .answer-input::placeholder{color:#999;font-weight:bold;text-align:center}
         .answer-input.correct{border-color:#28a745;background-color:#e9f7ef}
@@ -556,26 +555,17 @@ const displayAnswers={
 };
 const audioPlayer=document.getElementById('global-audio-player'),volumeSlider=document.getElementById('volume-slider'),playPauseBtn=document.getElementById('play-pause-btn');
 audioPlayer.volume=1;
-const audioSources = {
-    1: "https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test1-part1.mp3",
-    2: "https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test2-part2.m4a",
-    3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test3-Part3.mp3",
-    4: "https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test4-part4.MP3"
+const audioSources={
+1:'https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test1-part1.mp3',
+2:'https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test2-part2.m4a',
+3:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test3-Part3.mp3',
+4:'https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test4-part4.MP3'
 };
 function isAnswerCorrect(k,ua){if(!ua)return false;const a=correctAnswers[k]||[],n=String(ua).trim().toLowerCase();return a.some(x=>String(x).trim().toLowerCase()===n)}
 function updateAnsweredIndicators(){for(let q=1;q<=40;q++){const b=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(!b)continue;if(b.classList.contains('correct')||b.classList.contains('incorrect'))continue;let ok=false;const ti=document.getElementById(`q${q}`),ri=document.querySelector(`input[name="q${q}"]:checked`),dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);if(ti&&ti.tagName!=='SELECT'&&ti.value.trim()!=='')ok=true;else if(ri)ok=true;else if(dz&&dz.querySelector('.drag-item'))ok=true;if(ok)b.classList.add('answered');else b.classList.remove('answered')}for(let p=1;p<=4;p++)updateAttemptedCount(p)}
 function switchToPart(pn,ap=true){if(currentPart!==pn){currentQuestion=(pn-1)*10+1}currentPart=pn;audioPlayer.src=audioSources[pn];audioPlayer.load();document.querySelectorAll('.question-part').forEach(p=>p.classList.add('hidden'));const s=document.getElementById(`part-${pn}`);if(s)s.classList.remove('hidden');updateNavigation();if(ap){const pr=audioPlayer.play();if(pr!==undefined)pr.catch(()=>showPlayButton())}updatePlayPauseIcon()}
-function showPlayButton() {
-    let o = document.getElementById("play-overlay");
-    if (o) o.remove();
-    const ap = document.getElementById("global-audio-player") || (typeof audioPlayer !== "undefined" ? audioPlayer : null);
-    if (ap && ap.paused) {
-        ap.play().catch(function(){});
-    }
-}
-function showPlayOverlay() {
-    showPlayButton();
-}
+function showPlayButton(){let o=document.getElementById('play-overlay');if(!o){o=document.createElement('div');o.id='play-overlay';o.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#4a90e2;color:white;padding:12px 24px;border-radius:8px;cursor:pointer;z-index:1000;font-size:16px;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.2);display:flex;align-items:center;gap:10px';o.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg> Click to Start Audio';o.addEventListener('click',()=>{audioPlayer.play().then(()=>{o.remove();updatePlayPauseIcon()}).catch(e=>console.log(e))});document.body.appendChild(o)}o.style.display='flex'}
+function updatePlayPauseIcon(){if(!playPauseBtn)return;playPauseBtn.innerHTML=audioPlayer.paused?'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>':'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'}
 function updateNavigation(){document.querySelectorAll('.footer__questionWrapper___1tZ46').forEach((w,i)=>{w.classList.remove('selected');updateAttemptedCount(i+1)});const cw=document.querySelectorAll('.footer__questionWrapper___1tZ46')[currentPart-1];if(cw)cw.classList.add('selected');document.getElementById('prevBtn').disabled=currentQuestion===1;document.getElementById('nextBtn').disabled=currentQuestion===40}
 function goToQuestion(qn){currentQuestion=qn;let pn=1;if(qn>10&&qn<=20)pn=2;else if(qn>20&&qn<=30)pn=3;else if(qn>30)pn=4;if(currentPart!==pn)switchToPart(pn,false);document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));const qb=document.querySelector(`.subQuestion[onclick="goToQuestion(${qn})"]`);if(qb)qb.classList.add('active');const el=document.getElementById(`q${qn}`)||document.querySelector(`[data-question="q${qn}"]`)||document.querySelector(`input[name="q${qn}"]`);if(el){const c=el.closest('.question');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1000)}}updateNavigation()}
 function nextPart(){if(currentQuestion<40)goToQuestion(currentQuestion+1)}

@@ -1,10 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base href="./">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Listening Test 01</title>
+<title>Listening Test 02</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16px;color:#222}
@@ -23,8 +22,8 @@ body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16p
 .question{margin-bottom:34px}
 .question p{margin-bottom:10px}
 .question-prompt{margin-bottom:16px}
-.question ul{display:flex;flex-direction:column;list-style:none;padding-left:0;margin:8px 0 16px;gap:8px;width:100%}
-.question ul li{display:flex;flex-direction:row;align-items:flex-start;width:100%;margin-bottom:6px;line-height:1.5}
+.question ul{list-style:none;padding-left:0}
+.question ul li{margin-bottom:6px}
 .answer-input{border:1px solid #888;border-radius:4px;background:#fff;padding:3px 6px;font-size:16px;text-align:center;margin:0 4px}
 .answer-input::placeholder{color:#999;font-weight:bold}
 .answer-input.correct{border-color:#28a745;background:#e9f7ef}
@@ -97,8 +96,8 @@ label.incorrect{color:#721c24}
 #result-details td:first-child{font-weight:bold;text-align:center}
 .result-correct{color:#28a745;font-weight:bold}
 .result-incorrect{color:#dc3545;font-weight:bold}
-.two-col-checks{display:flex;flex-direction:column;gap:8px;margin:10px 0 16px;width:100%}
-.two-col-checks label{display:flex;flex-direction:row;align-items:flex-start;gap:8px;width:100%;min-width:0;cursor:pointer;line-height:1.5}
+.two-col-checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0 12px}
+.two-col-checks label{display:flex;align-items:center;gap:6px;min-width:240px}
 .context-menu{position:absolute;background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:1000;display:none;min-width:130px}
 .context-menu-item{padding:11px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid #f0f0f0}
 .context-menu-item:hover{background:#f8f9fa}
@@ -110,11 +109,13 @@ label.incorrect{color:#721c24}
 .select-answer{width:90px;padding:6px 8px;font-size:15px;border:1px solid #888;border-radius:4px;background:#fff}
 .select-answer.correct{border-color:#28a745;background:#e9f7ef}
 .select-answer.incorrect{border-color:#dc3545;background:#f8d7da}
+.map-container{margin:16px 0;text-align:center}
+.map-container img{max-width:100%;height:auto;border:1px solid #ccc;border-radius:4px}
 </style>
 </head>
 <body>
 <div class="header">
-  <div class="test-title">Listening Test 01</div>
+  <div class="test-title">Listening Test 02</div>
   <div class="header-icons">
     <button id="play-pause-btn" class="icon" title="Play/Pause">
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -128,7 +129,6 @@ label.incorrect{color:#721c24}
 
 <div class="main-container">
 
-<!-- PART 1 -->
 <div id="part-1" class="question-part">
   <div class="part-header">
     <p><strong>Part 1</strong></p>
@@ -142,42 +142,46 @@ label.incorrect{color:#721c24}
         <p>Write <strong>ONE WORD AND/OR A NUMBER</strong> for each answer.</p>
       </div>
       <div class="notes-block">
-        <h3>Buckworth Conservation Group</h3>
-        <h4>Regular activities</h4>
-        <p><strong>Beach</strong></p>
+        <h3>FAMILY EXCURSIONS</h3>
+        <h4>Cruise on a lake</h4>
         <ul>
-          <li>making sure the beach does not have <input type="text" class="answer-input" id="q1" placeholder="1" style="width:130px"> on it</li>
-          <li>no <input type="text" class="answer-input" id="q2" placeholder="2" style="width:130px"></li>
+          <li>Travel on an old steamship <em>(example)</em></li>
+          <li>Can take photos of the <input type="text" class="answer-input" id="q1" placeholder="1" style="width:130px"> that surround the lake</li>
         </ul>
-        <p><strong>Nature reserve</strong></p>
+        <h4>Farm visit</h4>
         <ul>
-          <li>maintaining paths</li>
-          <li>nesting boxes for birds installed</li>
-          <li>next task is taking action to attract <input type="text" class="answer-input" id="q3" placeholder="3" style="width:130px"> to the place</li>
-          <li>identifying types of <input type="text" class="answer-input" id="q4" placeholder="4" style="width:130px"></li>
-          <li>building a new <input type="text" class="answer-input" id="q5" placeholder="5" style="width:130px"></li>
+          <li>Children can help feed the sheep</li>
+          <li>Visit can include a 40-minute ride on a <input type="text" class="answer-input" id="q2" placeholder="2" style="width:130px"></li>
+          <li>Visitors can walk in the farm’s <input type="text" class="answer-input" id="q3" placeholder="3" style="width:130px"> by the lake</li>
+          <li><input type="text" class="answer-input" id="q4" placeholder="4" style="width:130px"> is available at extra cost</li>
         </ul>
-        <h4>Forthcoming events</h4>
-        <p><strong>Saturday</strong></p>
+        <h4>Cycling trips</h4>
         <ul>
-          <li>meet at Dunsmore Beach car park</li>
-          <li>walk across the sands and reach the <input type="text" class="answer-input" id="q6" placeholder="6" style="width:130px"></li>
-          <li>take a picnic</li>
-          <li>wear appropriate <input type="text" class="answer-input" id="q7" placeholder="7" style="width:130px"></li>
+          <li>Cyclists explore the Back Road</li>
+          <li>A <input type="text" class="answer-input" id="q5" placeholder="5" style="width:130px"> is provided</li>
+          <li>Only suitable for cyclists who have some <input type="text" class="answer-input" id="q6" placeholder="6" style="width:130px">
+            <ul>
+              <li>Bikes can be hired from <input type="text" class="answer-input" id="q7" placeholder="7" style="width:140px"> (near the Cruise Ship Terminal)</li>
+            </ul>
+          </li>
+          <li>Cyclists need:
+            <ul>
+              <li>a repair kit</li>
+              <li>food and drink</li>
+              <li>a <input type="text" class="answer-input" id="q8" placeholder="8" style="width:130px"> (can be hired)</li>
+            </ul>
+          </li>
+          <li>There are no <input type="text" class="answer-input" id="q9" placeholder="9" style="width:130px"> or accommodation in the area</li>
         </ul>
-        <p><strong>Woodwork session</strong></p>
+        <h4>Cost</h4>
         <ul>
-          <li>suitable for <input type="text" class="answer-input" id="q8" placeholder="8" style="width:130px"> to participate in</li>
-          <li>making <input type="text" class="answer-input" id="q9" placeholder="9" style="width:130px"> out of wood</li>
-          <li>17th, from 10 a.m. to 3 p.m.</li>
-          <li>cost of session (no camping): £ <input type="text" class="answer-input" id="q10" placeholder="10" style="width:100px"></li>
+          <li>Total cost for whole family of cruise and farm visit: $<input type="text" class="answer-input" id="q10" placeholder="10" style="width:100px"></li>
         </ul>
       </div>
     </div>
   </div>
 </div>
 
-<!-- PART 2 -->
 <div id="part-2" class="question-part hidden">
   <div class="part-header">
     <p><strong>Part 2</strong></p>
@@ -186,91 +190,74 @@ label.incorrect{color:#721c24}
   <div class="questions-container">
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 11–16</strong></p>
-        <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
-        <p><em>Information on company volunteering projects</em></p>
-      </div>
-      <p><strong>11</strong> How much time for volunteering does the company allow per employee?</p>
-      <ul>
-        <li><label><input type="radio" name="q11" value="A"> <strong>A</strong> two hours per week</label></li>
-        <li><label><input type="radio" name="q11" value="B"> <strong>B</strong> one day per month</label></li>
-        <li><label><input type="radio" name="q11" value="C"> <strong>C</strong> 8 hours per year</label></li>
-      </ul>
-    </div>
-    <div class="question">
-      <p><strong>12</strong> In feedback almost all employees said that volunteering improved their</p>
-      <ul>
-        <li><label><input type="radio" name="q12" value="A"> <strong>A</strong> chances of promotion.</label></li>
-        <li><label><input type="radio" name="q12" value="B"> <strong>B</strong> job satisfaction.</label></li>
-        <li><label><input type="radio" name="q12" value="C"> <strong>C</strong> relationships with colleagues.</label></li>
-      </ul>
-    </div>
-    <div class="question">
-      <p><strong>13</strong> Last year some staff helped unemployed people with their</p>
-      <ul>
-        <li><label><input type="radio" name="q13" value="A"> <strong>A</strong> literacy skills.</label></li>
-        <li><label><input type="radio" name="q13" value="B"> <strong>B</strong> job applications.</label></li>
-        <li><label><input type="radio" name="q13" value="C"> <strong>C</strong> communication skills.</label></li>
-      </ul>
-    </div>
-    <div class="question">
-      <p><strong>14</strong> This year the company will start a new volunteering project with a local</p>
-      <ul>
-        <li><label><input type="radio" name="q14" value="A"> <strong>A</strong> school.</label></li>
-        <li><label><input type="radio" name="q14" value="B"> <strong>B</strong> park.</label></li>
-        <li><label><input type="radio" name="q14" value="C"> <strong>C</strong> charity.</label></li>
-      </ul>
-    </div>
-    <div class="question">
-      <p><strong>15</strong> Where will the Digital Inclusion Day be held?</p>
-      <ul>
-        <li><label><input type="radio" name="q15" value="A"> <strong>A</strong> at the company’s training facility</label></li>
-        <li><label><input type="radio" name="q15" value="B"> <strong>B</strong> at a college</label></li>
-        <li><label><input type="radio" name="q15" value="C"> <strong>C</strong> in a community centre</label></li>
-      </ul>
-    </div>
-    <div class="question">
-      <p><strong>16</strong> What should staff do if they want to take part in the Digital Inclusion Day?</p>
-      <ul>
-        <li><label><input type="radio" name="q16" value="A"> <strong>A</strong> fill in a form</label></li>
-        <li><label><input type="radio" name="q16" value="B"> <strong>B</strong> attend a training workshop</label></li>
-        <li><label><input type="radio" name="q16" value="C"> <strong>C</strong> get permission from their manager</label></li>
-      </ul>
-    </div>
-
-    <div class="question">
-      <div class="question-prompt">
-        <p><strong>Questions 17 and 18</strong></p>
+        <p><strong>Questions 11 and 12</strong></p>
         <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>What <strong>TWO</strong> things are mentioned about the participants on the last Digital Inclusion Day?</p>
+        <p>What are the <strong>TWO</strong> main reasons why this site has been chosen for the housing development?</p>
       </div>
       <div class="two-col-checks">
-        <label><input type="checkbox" name="q17_18" value="A"> <strong>A</strong> They were all over 70.</label>
-        <label><input type="checkbox" name="q17_18" value="B"> <strong>B</strong> They never used their computer.</label>
-        <label><input type="checkbox" name="q17_18" value="C"> <strong>C</strong> Their phones were mostly old-fashioned.</label>
-        <label><input type="checkbox" name="q17_18" value="D"> <strong>D</strong> They only used their phones for making calls.</label>
-        <label><input type="checkbox" name="q17_18" value="E"> <strong>E</strong> They initially showed little interest.</label>
+        <label><input type="checkbox" name="q11_12" value="A"> <strong>A</strong> It has suitable geographical features.</label>
+        <label><input type="checkbox" name="q11_12" value="B"> <strong>B</strong> There is easy access to local facilities.</label>
+        <label><input type="checkbox" name="q11_12" value="C"> <strong>C</strong> It has good connections with the airport.</label>
+        <label><input type="checkbox" name="q11_12" value="D"> <strong>D</strong> The land is of little agricultural value.</label>
+        <label><input type="checkbox" name="q11_12" value="E"> <strong>E</strong> It will be convenient for workers.</label>
       </div>
     </div>
-
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 19 and 20</strong></p>
+        <p><strong>Questions 13 and 14</strong></p>
         <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>What <strong>TWO</strong> activities on the last Digital Inclusion Day did participants describe as useful?</p>
+        <p>Which <strong>TWO</strong> aspects of the planned housing development have people given positive feedback about?</p>
       </div>
       <div class="two-col-checks">
-        <label><input type="checkbox" name="q19_20" value="A"> <strong>A</strong> learning to use tablets</label>
-        <label><input type="checkbox" name="q19_20" value="B"> <strong>B</strong> communicating with family</label>
-        <label><input type="checkbox" name="q19_20" value="C"> <strong>C</strong> shopping online</label>
-        <label><input type="checkbox" name="q19_20" value="D"> <strong>D</strong> playing online games</label>
-        <label><input type="checkbox" name="q19_20" value="E"> <strong>E</strong> sending emails</label>
+        <label><input type="checkbox" name="q13_14" value="A"> <strong>A</strong> the facilities for cyclists</label>
+        <label><input type="checkbox" name="q13_14" value="B"> <strong>B</strong> the impact on the environment</label>
+        <label><input type="checkbox" name="q13_14" value="C"> <strong>C</strong> the encouragement of good relations between residents</label>
+        <label><input type="checkbox" name="q13_14" value="D"> <strong>D</strong> the low cost of all the accommodation</label>
+        <label><input type="checkbox" name="q13_14" value="E"> <strong>E</strong> the rural location</label>
       </div>
+    </div>
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 15–20</strong></p>
+        <p>Label the map below.</p>
+        <p>Write the correct letter, <strong>A–I</strong>, next to Questions 15–20.</p>
+      </div>
+      <div class="map-container">
+        <img src="https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-listening-test-2-part-2-1024x729.jpg" alt="Housing development map" style="max-width:100%;height:auto;border:1px solid #ccc;border-radius:4px">
+      </div>
+      <table class="matching-table" style="margin-top:12px">
+        <thead><tr><th>Feature</th><th>Location</th></tr></thead>
+        <tbody>
+          <tr><td><strong>15</strong> School</td><td>
+            <select class="select-answer answer-input" id="q15"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>16</strong> Sports centre</td><td>
+            <select class="select-answer answer-input" id="q16"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>17</strong> Clinic</td><td>
+            <select class="select-answer answer-input" id="q17"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>18</strong> Community centre</td><td>
+            <select class="select-answer answer-input" id="q18"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>19</strong> Supermarket</td><td>
+            <select class="select-answer answer-input" id="q19"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+          <tr><td><strong>20</strong> Playground</td><td>
+            <select class="select-answer answer-input" id="q20"><option value="">Select</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+          </td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </div>
 
-<!-- PART 3 -->
 <div id="part-3" class="question-part hidden">
   <div class="part-header">
     <p><strong>Part 3</strong></p>
@@ -279,73 +266,54 @@ label.incorrect{color:#721c24}
   <div class="questions-container">
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 21 and 22</strong></p>
-        <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>Which <strong>TWO</strong> points do the speakers make about the terms ‘ethical’ and ‘sustainable’ fashion?</p>
+        <p><strong>Questions 21–26</strong></p>
+        <p>Complete the notes below.</p>
+        <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
       </div>
-      <div class="two-col-checks">
-        <label><input type="checkbox" name="q21_22" value="A"> <strong>A</strong> Their definitions keep changing.</label>
-        <label><input type="checkbox" name="q21_22" value="B"> <strong>B</strong> People think they mean the same thing.</label>
-        <label><input type="checkbox" name="q21_22" value="C"> <strong>C</strong> The term ‘eco-friendly’ is preferable.</label>
-        <label><input type="checkbox" name="q21_22" value="D"> <strong>D</strong> They are often used imprecisely.</label>
-        <label><input type="checkbox" name="q21_22" value="E"> <strong>E</strong> Companies should avoid using them on clothing labels.</label>
-      </div>
-    </div>
-
-    <div class="question">
-      <div class="question-prompt">
-        <p><strong>Questions 23 and 24</strong></p>
-        <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>Which <strong>TWO</strong> claims about wool production do the speakers disagree with?</p>
-      </div>
-      <div class="two-col-checks">
-        <label><input type="checkbox" name="q23_24" value="A"> <strong>A</strong> Sheep are generally well-treated.</label>
-        <label><input type="checkbox" name="q23_24" value="B"> <strong>B</strong> Wool is easy to recycle.</label>
-        <label><input type="checkbox" name="q23_24" value="C"> <strong>C</strong> Wool is a long-lasting fabric.</label>
-        <label><input type="checkbox" name="q23_24" value="D"> <strong>D</strong> Wool production involves few chemicals.</label>
-        <label><input type="checkbox" name="q23_24" value="E"> <strong>E</strong> Sheep do less environmental damage than other livestock.</label>
+      <div class="notes-block">
+        <p><strong>What Hazel should analyse about items in newspapers:</strong></p>
+        <ul>
+          <li>what <input type="text" class="answer-input" id="q21" placeholder="21" style="width:130px"> the item is on</li>
+          <li>the <input type="text" class="answer-input" id="q22" placeholder="22" style="width:130px"> of the item, including the headline</li>
+          <li>any <input type="text" class="answer-input" id="q23" placeholder="23" style="width:130px"> accompanying the item</li>
+          <li>the <input type="text" class="answer-input" id="q24" placeholder="24" style="width:130px"> of the item, e.g. what’s made prominent</li>
+          <li>the writer’s main <input type="text" class="answer-input" id="q25" placeholder="25" style="width:130px"></li>
+          <li>the <input type="text" class="answer-input" id="q26" placeholder="26" style="width:130px"> the writer may make about the reader</li>
+        </ul>
       </div>
     </div>
-
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 25–30</strong></p>
-        <p>What comment do the speakers make about each of the following semi-synthetic fabrics?</p>
-        <p>Choose <strong>SIX</strong> answers from the box and write the correct letter, <strong>A–H</strong>, next to Questions 25–30.</p>
+        <p><strong>Questions 27–30</strong></p>
+        <p>What does Hazel decide to do about each of the following types of articles?</p>
+        <p>Write the correct letter, <strong>A, B or C</strong>, next to Questions 27–30.</p>
       </div>
-      <div class="match-layout">
-        <div class="match-options-box">
-          <p>Comments</p>
-          <div class="matching-options-list" id="part3-options">
-            <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> The production process is fuel efficient.</div>
-            <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> It is the least sustainable of alternative fabrics.</div>
-            <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> Production costs are high.</div>
-            <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> It provides additional health benefits.</div>
-            <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> It is not durable in the long-term.</div>
-            <div class="drag-item" draggable="true" data-value="F"><strong>F</strong> It needs to be produced in a certain way to be sustainable.</div>
-            <div class="drag-item" draggable="true" data-value="G"><strong>G</strong> Chemicals required for production can be reused.</div>
-            <div class="drag-item" draggable="true" data-value="H"><strong>H</strong> This is from a wholly sustainable source.</div>
-          </div>
-        </div>
-        <div class="match-questions-box">
-          <table class="matching-table">
-            <thead><tr><th>Semi-synthetic fabric</th><th>Comment</th></tr></thead>
-            <tbody>
-              <tr><td><strong>25</strong> Lyocell</td><td><div class="drop-zone" data-question="q25"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>26</strong> Cupro</td><td><div class="drop-zone" data-question="q26"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>27</strong> Bamboo</td><td><div class="drop-zone" data-question="q27"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>28</strong> EcoVero</td><td><div class="drop-zone" data-question="q28"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>29</strong> Cork</td><td><div class="drop-zone" data-question="q29"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>30</strong> Hemp</td><td><div class="drop-zone" data-question="q30"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="notes-block" style="margin-bottom:16px">
+        <p><strong>A</strong> She will definitely look for a suitable article.</p>
+        <p><strong>B</strong> She may look for a suitable article.</p>
+        <p><strong>C</strong> She definitely won’t look for an article.</p>
       </div>
+      <table class="matching-table">
+        <thead><tr><th>Types of articles</th><th>Decision</th></tr></thead>
+        <tbody>
+          <tr><td><strong>27</strong> national news item</td><td>
+            <select class="select-answer answer-input" id="q27"><option value="">Select</option><option>A</option><option>B</option><option>C</option></select>
+          </td></tr>
+          <tr><td><strong>28</strong> editorial</td><td>
+            <select class="select-answer answer-input" id="q28"><option value="">Select</option><option>A</option><option>B</option><option>C</option></select>
+          </td></tr>
+          <tr><td><strong>29</strong> human interest</td><td>
+            <select class="select-answer answer-input" id="q29"><option value="">Select</option><option>A</option><option>B</option><option>C</option></select>
+          </td></tr>
+          <tr><td><strong>30</strong> arts</td><td>
+            <select class="select-answer answer-input" id="q30"><option value="">Select</option><option>A</option><option>B</option><option>C</option></select>
+          </td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </div>
 
-<!-- PART 4 -->
 <div id="part-4" class="question-part hidden">
   <div class="part-header">
     <p><strong>Part 4</strong></p>
@@ -359,31 +327,35 @@ label.incorrect{color:#721c24}
         <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
       </div>
       <div class="notes-block">
-        <h3>THE EXTINCTION OF THE DODO BIRD</h3>
-        <p>The dodo was a large flightless bird which used to inhabit the island of Mauritius.</p>
-        <h4>History</h4>
+        <h3>Research in the area around the Chembe Bird Sanctuary</h3>
+        <h4>The importance of birds of prey to the local communities</h4>
         <ul>
-          <li>1507 – Portuguese ships transporting <input type="text" class="answer-input" id="q31" placeholder="31" style="width:140px"> stopped at the island to collect food and water.</li>
-          <li>1638 – The Dutch established a <input type="text" class="answer-input" id="q32" placeholder="32" style="width:140px"> on the island.</li>
-          <li>They killed the dodo birds for their meat.</li>
-          <li>The last one was killed in 1681.</li>
+          <li>They destroy <input type="text" class="answer-input" id="q31" placeholder="31" style="width:130px"> and other rodents.</li>
+          <li>They help to prevent farmers from being bitten by <input type="text" class="answer-input" id="q32" placeholder="32" style="width:130px"></li>
+          <li>They have been an important part of the local culture for many years.</li>
+          <li>They now support the economy by encouraging <input type="text" class="answer-input" id="q33" placeholder="33" style="width:130px"> in the area.</li>
         </ul>
-        <h4>Description</h4>
+        <h4>Falling numbers of birds of prey</h4>
         <ul>
-          <li>The only record we have is written descriptions and pictures (possibly unreliable).</li>
-          <li>A Dutch painting suggests the dodo was very <input type="text" class="answer-input" id="q33" placeholder="33" style="width:140px">.</li>
-          <li>The only remaining soft tissue is a dried <input type="text" class="answer-input" id="q34" placeholder="34" style="width:140px">.</li>
-          <li>Recent studies of a dodo skeleton suggest the birds were capable of rapid <input type="text" class="answer-input" id="q35" placeholder="35" style="width:140px">.</li>
-          <li>It’s thought they were able to use their small wings to maintain <input type="text" class="answer-input" id="q36" placeholder="36" style="width:140px">.</li>
-          <li>Their <input type="text" class="answer-input" id="q37" placeholder="37" style="width:140px"> was of average size.</li>
-          <li>Their sense of <input type="text" class="answer-input" id="q38" placeholder="38" style="width:140px"> enabled them to find food.</li>
+          <li>The birds may be accidentally killed
+            <ul>
+              <li>by <input type="text" class="answer-input" id="q34" placeholder="34" style="width:130px"> when they are hunting or sleeping</li>
+              <li>by electrocution from contact with power lines, especially at times when there is a lot of <input type="text" class="answer-input" id="q35" placeholder="35" style="width:130px"></li>
+            </ul>
+          </li>
+          <li>Local farmers may illegally shoot them or <input type="text" class="answer-input" id="q36" placeholder="36" style="width:130px"> them.</li>
         </ul>
-        <h4>Reasons for extinction</h4>
+        <h4>Ways of protecting chickens from birds of prey</h4>
         <ul>
-          <li>Hunting was probably not the main cause.</li>
-          <li>Sailors brought dogs and monkeys.</li>
-          <li><input type="text" class="answer-input" id="q39" placeholder="39" style="width:140px"> also escaped onto the island and ate the birds’ eggs.</li>
-          <li>The arrival of farming meant the <input type="text" class="answer-input" id="q40" placeholder="40" style="width:140px"> was destroyed.</li>
+          <li>clearing away vegetation from the area (unhelpful)</li>
+          <li>providing a <input type="text" class="answer-input" id="q37" placeholder="37" style="width:130px"> for chickens (expensive)</li>
+          <li>frightening birds of prey by
+            <ul>
+              <li>keeping a <input type="text" class="answer-input" id="q38" placeholder="38" style="width:130px"></li>
+              <li>making a <input type="text" class="answer-input" id="q39" placeholder="39" style="width:130px"> – e.g. with metal objects</li>
+            </ul>
+          </li>
+          <li>A <input type="text" class="answer-input" id="q40" placeholder="40" style="width:130px"> of methods is usually most effective.</li>
         </ul>
       </div>
     </div>
@@ -482,58 +454,38 @@ label.incorrect{color:#721c24}
 </div>
 
 <script>
-let currentPart = 1, currentQuestion = 1, selectedRange = null, draggedElement = null;
-
-const MIX = {
-  id: 'Advanced-Mixed-Listening-Test-01',
-  parts: {
-    1: { key:'Cam17-T1-P1', label:'Cam 17 · T1 · P1', title:'Buckworth Conservation Group' },
-    2: { key:'Cam13-T2-P2', label:'Cam 13 · T2 · P2', title:'Company volunteering' },
-    3: { key:'Cam21-T3-P3', label:'Cam 21 · T3 · P3', title:'Ethical & sustainable fashion' },
-    4: { key:'Cam16-T4-P4', label:'Cam 16 · T4 · P4', title:'Dodo bird extinction' }
-  }
-};
+let currentPart = 1, currentQuestion = 1, selectedRange = null;
 
 const audioSources = {
-    1: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test1-Section1.mp3",
-    2: "https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test2-part2.mp3",
-    3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test3-Part3.m4a",
-    4: "https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test4-part4.MP3"
+  1: 'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test1-Section1.mp3',
+  2: 'https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test2-part2.mp3',
+  3: 'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test3-Part3.m4a',
+  4: 'https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test4-part4.MP3'
 };
 
 const correctAnswers = {
-  q1:['litter'], q2:['dogs'], q3:['insects'], q4:['butterflies'], q5:['wall'],
-  q6:['island'], q7:['boots'], q8:['beginners'], q9:['spoons'], q10:['35','thirty-five','thirty five'],
-  q11:['C'], q12:['B'], q13:['C'], q14:['B'], q15:['B'], q16:['A'],
-  q17_18:['C','E'],
-  q19_20:['B','D'],
-  q21_22:['B','D'],
-  q23_24:['D','E'],
-  q25:['G'], q26:['B'], q27:['F'], q28:['A'], q29:['H'], q30:['D'],
-  q31:['spice','spices'],
-  q32:['colony','settlement'],
-  q33:['fat'],
-  q34:['head'],
-  q35:['movement'],
-  q36:['balance','balancing'],
-  q37:['brain'],
-  q38:['smell'],
-  q39:['rats'],
-  q40:['forest']
+  q1:['mountains'], q2:['horse'], q3:['garden','gardens'], q4:['lunch'],
+  q5:['map'], q6:['experience'], q7:['Ratchesons','ratchesons'], q8:['helmet'],
+  q9:['shops'], q10:['267'],
+  q11_12:['B','E'],
+  q13_14:['B','C'],
+  q15:['G'], q16:['C'], q17:['D'], q18:['B'], q19:['H'], q20:['A'],
+  q21:['page'], q22:['size'], q23:['graphic','graphics'], q24:['structure'],
+  q25:['purpose'], q26:['assumption','assumptions'],
+  q27:['A'], q28:['C'], q29:['C'], q30:['B'],
+  q31:['rats'], q32:['snakes'], q33:['tourism'], q34:['traffic'], q35:['rain'],
+  q36:['poison'], q37:['building'], q38:['dog'], q39:['noise'], q40:['combination']
 };
 
 const displayAnswers = {
-  q1:'litter', q2:'dogs', q3:'insects', q4:'butterflies', q5:'wall',
-  q6:'island', q7:'boots', q8:'beginners', q9:'spoons', q10:'35 / thirty-five',
-  q11:'C', q12:'B', q13:'C', q14:'B', q15:'B', q16:'A',
-  q17:'C / E', q18:'C / E (other)',
-  q19:'B / D', q20:'B / D (other)',
-  q21:'B / D', q22:'B / D (other)',
-  q23:'D / E', q24:'D / E (other)',
-  q25:'G', q26:'B', q27:'F', q28:'A', q29:'H', q30:'D',
-  q31:'spice(s)', q32:'colony / settlement', q33:'fat', q34:'head',
-  q35:'movement', q36:'balance / balancing', q37:'brain', q38:'smell',
-  q39:'rats', q40:'forest'
+  q1:'mountains', q2:'horse', q3:'garden(s)', q4:'lunch', q5:'map',
+  q6:'experience', q7:'Ratchesons', q8:'helmet', q9:'shops', q10:'267',
+  q11:'B / E', q12:'B / E (other)', q13:'B / C', q14:'B / C (other)',
+  q15:'G', q16:'C', q17:'D', q18:'B', q19:'H', q20:'A',
+  q21:'page', q22:'size', q23:'graphic(s)', q24:'structure', q25:'purpose', q26:'assumption(s)',
+  q27:'A', q28:'C', q29:'C', q30:'B',
+  q31:'rats', q32:'snakes', q33:'tourism', q34:'traffic', q35:'rain',
+  q36:'poison', q37:'building', q38:'dog', q39:'noise', q40:'combination'
 };
 
 const audioPlayer = document.getElementById('global-audio-player');
@@ -543,7 +495,7 @@ audioPlayer.volume = 1;
 
 function norm(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); }
 function isTextOk(key, user){
-  return (correctAnswers[key]||[]).some(a => norm(a)===norm(user) || norm(a).replace(/-/g,'')===norm(user).replace(/-/g,''));
+  return (correctAnswers[key]||[]).some(a => norm(a)===norm(user));
 }
 function getMulti(name){ return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(x=>x.value.toUpperCase()).sort(); }
 function limitCB(name,max){
@@ -555,8 +507,7 @@ function limitCB(name,max){
     });
   });
 }
-['q17_18','q19_20','q21_22','q23_24'].forEach(n=>limitCB(n,2));
-
+['q11_12','q13_14'].forEach(n=>limitCB(n,2));
 function multiAnswered(name){ return getMulti(name).length>0; }
 
 function updateAnsweredIndicators(){
@@ -566,14 +517,11 @@ function updateAnsweredIndicators(){
     let ok=false;
     const t=document.getElementById('q'+q);
     const r=document.querySelector(`input[name="q${q}"]:checked`);
-    const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);
-    if(t&&t.value.trim()) ok=true;
+    if(t && t.tagName==='SELECT') ok = t.value!=='';
+    else if(t&&t.value.trim()) ok=true;
     else if(r) ok=true;
-    else if(dz&&dz.querySelector('.drag-item')) ok=true;
-    else if([17,18].includes(q)) ok=multiAnswered('q17_18');
-    else if([19,20].includes(q)) ok=multiAnswered('q19_20');
-    else if([21,22].includes(q)) ok=multiAnswered('q21_22');
-    else if([23,24].includes(q)) ok=multiAnswered('q23_24');
+    else if([11,12].includes(q)) ok=multiAnswered('q11_12');
+    else if([13,14].includes(q)) ok=multiAnswered('q13_14');
     btn.classList.toggle('answered',ok);
   }
   for(let p=1;p<=4;p++) updateAttemptedCount(p);
@@ -583,16 +531,12 @@ function updateAttemptedCount(p){
   let c=0;
   for(let q=(p-1)*10+1;q<=p*10;q++){
     const t=document.getElementById('q'+q);
-    const r=document.querySelector(`input[name="q${q}"]:checked`);
-    const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);
     let ok=false;
-    if(t&&t.value.trim()) ok=true;
-    else if(r) ok=true;
-    else if(dz&&dz.querySelector('.drag-item')) ok=true;
-    else if([17,18].includes(q)) ok=multiAnswered('q17_18');
-    else if([19,20].includes(q)) ok=multiAnswered('q19_20');
-    else if([21,22].includes(q)) ok=multiAnswered('q21_22');
-    else if([23,24].includes(q)) ok=multiAnswered('q23_24');
+    if(t && t.tagName==='SELECT') ok = t.value!=='';
+    else if(t&&t.value.trim()) ok=true;
+    else if(document.querySelector(`input[name="q${q}"]:checked`)) ok=true;
+    else if([11,12].includes(q)) ok=multiAnswered('q11_12');
+    else if([13,14].includes(q)) ok=multiAnswered('q13_14');
     if(ok) c++;
   }
   const w=document.querySelectorAll('.footer__questionWrapper___1tZ46')[p-1];
@@ -606,17 +550,17 @@ function updatePlayIcon(){
     : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
 }
 
-function showPlayOverlay() {
-    let o = document.getElementById("play-overlay");
-    if (o) o.remove();
-    const ap = document.getElementById("global-audio-player") || (typeof audioPlayer !== "undefined" ? audioPlayer : null);
-    if (ap && ap.paused) {
-        ap.play().catch(function(){});
-    }
+function showPlayOverlay(){
+  let o=document.getElementById('play-overlay');
+  if(!o){
+    o=document.createElement('div'); o.id='play-overlay';
+    o.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#4a90e2;color:#fff;padding:12px 22px;border-radius:8px;cursor:pointer;z-index:1000;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+    o.textContent='▶ Click to Start Audio';
+    o.onclick=()=>audioPlayer.play().then(()=>{o.remove();updatePlayIcon();});
+    document.body.appendChild(o);
+  }
 }
-function showPlayButton() {
-    showPlayOverlay();
-}
+
 function switchToPart(p, andPlay=true){
   if(currentPart!==p) currentQuestion=(p-1)*10+1;
   currentPart=p;
@@ -645,12 +589,10 @@ function goToQuestion(q){
   document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));
   const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
   if(btn) btn.classList.add('active');
-  let el=document.getElementById('q'+q)||document.querySelector(`input[name="q${q}"]`)||document.querySelector(`.drop-zone[data-question="q${q}"]`);
+  let el=document.getElementById('q'+q)||document.querySelector(`input[name="q${q}"]`);
   if(!el){
-    if([17,18].includes(q)) el=document.querySelector('input[name="q17_18"]');
-    if([19,20].includes(q)) el=document.querySelector('input[name="q19_20"]');
-    if([21,22].includes(q)) el=document.querySelector('input[name="q21_22"]');
-    if([23,24].includes(q)) el=document.querySelector('input[name="q23_24"]');
+    if([11,12].includes(q)) el=document.querySelector('input[name="q11_12"]');
+    if([13,14].includes(q)) el=document.querySelector('input[name="q13_14"]');
   }
   if(el){ const box=el.closest('.question'); if(box){ box.scrollIntoView({behavior:'smooth',block:'center'}); box.classList.add('flash'); setTimeout(()=>box.classList.remove('flash'),1000);} }
   updateNav();
@@ -688,8 +630,8 @@ function checkAnswers(){
   let score=0; const results=[];
   document.querySelectorAll('.correct,.incorrect').forEach(el=>el.classList.remove('correct','incorrect'));
 
-  // text Qs
-  [1,2,3,4,5,6,7,8,9,10,31,32,33,34,35,36,37,38,39,40].forEach(q=>{
+  // text fills
+  [1,2,3,4,5,6,7,8,9,10,21,22,23,24,25,26,31,32,33,34,35,36,37,38,39,40].forEach(q=>{
     const key='q'+q; const el=document.getElementById(key);
     const user=el?el.value.trim():'';
     const ok=isTextOk(key,user);
@@ -700,25 +642,10 @@ function checkAnswers(){
     results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});
   });
 
-  // radio singles 11-16
-  [11,12,13,14,15,16].forEach(q=>{
-    const key='q'+q;
-    const r=document.querySelector(`input[name="${key}"]:checked`);
-    const user=r?r.value:'';
-    const ok=!!r && (correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());
-    if(r){ const li=r.closest('li'); if(li) li.classList.add(ok?'correct':'incorrect'); }
-    if(ok) score++;
-    const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
-    if(btn){ btn.classList.remove('answered'); btn.classList.add(ok?'correct':'incorrect'); }
-    results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});
-  });
-
-  // multi pairs
+  // multi
   [
-    ['q17_18',correctAnswers.q17_18,17,18],
-    ['q19_20',correctAnswers.q19_20,19,20],
-    ['q21_22',correctAnswers.q21_22,21,22],
-    ['q23_24',correctAnswers.q23_24,23,24]
+    ['q11_12',correctAnswers.q11_12,11,12],
+    ['q13_14',correctAnswers.q13_14,13,14]
   ].forEach(([name,corr,a,b])=>{
     const r=scoreMulti(name,corr,a,b);
     score+=r.sc;
@@ -726,14 +653,12 @@ function checkAnswers(){
     results.push({q:b,user:r.user,correct:r.correct+' (either order)',ok:r.sc===2});
   });
 
-  // drag drop 25-30
-  [25,26,27,28,29,30].forEach(q=>{
-    const key='q'+q;
-    const dz=document.querySelector(`.drop-zone[data-question="${key}"]`);
-    const item=dz&&dz.querySelector('.drag-item');
-    const user=item?item.getAttribute('data-value'):'';
+  // selects 15-20, 27-30
+  [15,16,17,18,19,20,27,28,29,30].forEach(q=>{
+    const key='q'+q; const el=document.getElementById(key);
+    const user=el?el.value:'';
     const ok=!!user && (correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());
-    if(dz) dz.classList.add(ok?'correct':'incorrect');
+    if(el) el.classList.add(ok?'correct':'incorrect');
     if(ok) score++;
     const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
     if(btn){ btn.classList.remove('answered'); btn.classList.add(ok?'correct':'incorrect'); }
@@ -755,8 +680,7 @@ function checkAnswers(){
   const deliver=document.getElementById('deliver-button');
   deliver.innerHTML=`<span>Score: ${score} / 40</span>`;
   deliver.disabled=true;
-  document.querySelectorAll('.answer-input,input[type=radio],input[type=checkbox]').forEach(i=>i.disabled=true);
-  document.querySelectorAll('.drag-item').forEach(i=>{i.setAttribute('draggable','false'); i.style.cursor='default';});
+  document.querySelectorAll('.answer-input,input[type=radio],input[type=checkbox],select').forEach(i=>i.disabled=true);
 
   const band=scoreToBand(score);
   document.getElementById('score-summary').textContent=`You scored ${score} out of 40 · Approx. Band ${band}`;
@@ -778,59 +702,6 @@ function checkAnswers(){
   document.getElementById('result-modal').style.display='flex';
 }
 
-// Drag drop
-function setupDrag(item){
-  item.addEventListener('dragstart',function(e){ draggedElement=this; this.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; });
-  item.addEventListener('dragend',function(){ this.classList.remove('dragging'); });
-}
-document.querySelectorAll('.drag-item').forEach(setupDrag);
-document.querySelectorAll('.drop-zone').forEach(zone=>{
-  zone.addEventListener('dragover',function(e){ e.preventDefault(); this.classList.add('drag-over'); });
-  zone.addEventListener('dragleave',function(){ this.classList.remove('drag-over'); });
-  zone.addEventListener('drop',function(e){
-    e.preventDefault(); this.classList.remove('drag-over');
-    if(!draggedElement) return;
-    const existing=this.querySelector('.drag-item');
-    if(existing && existing!==draggedElement){
-      const list=document.getElementById('part3-options');
-      if(list) list.appendChild(existing);
-    }
-    const ph=this.querySelector('span'); if(ph) ph.remove();
-    this.appendChild(draggedElement);
-    draggedElement.classList.remove('dragging','selected');
-    draggedElement=null;
-    updateAnsweredIndicators();
-  });
-});
-document.body.addEventListener('click',function(e){
-  const item=e.target.closest('.drag-item');
-  if(item && item.getAttribute('draggable')==='true'){
-    document.querySelectorAll('.drag-item.selected').forEach(i=>i.classList.remove('selected'));
-    item.classList.add('selected'); draggedElement=item; return;
-  }
-  const dz=e.target.closest('.drop-zone');
-  if(dz && draggedElement){
-    const existing=dz.querySelector('.drag-item');
-    if(existing && existing!==draggedElement){
-      const list=document.getElementById('part3-options');
-      if(list) list.appendChild(existing);
-    }
-    const ph=dz.querySelector('span'); if(ph) ph.remove();
-    dz.appendChild(draggedElement);
-    draggedElement.classList.remove('selected'); draggedElement=null;
-    updateAnsweredIndicators();
-  }
-});
-const optList=document.getElementById('part3-options');
-if(optList){
-  optList.addEventListener('dragover',e=>{e.preventDefault();});
-  optList.addEventListener('drop',function(e){
-    e.preventDefault();
-    if(draggedElement){ this.appendChild(draggedElement); draggedElement.classList.remove('dragging','selected'); draggedElement=null; updateAnsweredIndicators(); }
-  });
-}
-
-// Highlight
 function highlightText(){
   if(!selectedRange||selectedRange.collapsed){ closeCM(); return; }
   try{ const s=document.createElement('span'); s.className='highlight'; selectedRange.surroundContents(s);}catch(e){}
@@ -851,7 +722,6 @@ function clearAllHighlights(){
 }
 function closeCM(){ document.getElementById('contextMenu').style.display='none'; }
 
-// Events
 playPauseBtn.addEventListener('click',()=>{
   if(audioPlayer.paused) audioPlayer.play().then(updatePlayIcon).catch(showPlayOverlay);
   else { audioPlayer.pause(); updatePlayIcon(); }

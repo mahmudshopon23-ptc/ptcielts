@@ -228,6 +228,10 @@ function generateDynamicFallbackResponse(task1Text: string, task2Text: string, s
       { regex: /\bmust\s+to\b/gi, match: "must to", correction: "must", reason: "Modal verbs like 'must' are followed by bare infinitives.", severity: "High" },
       { regex: /\bcan\s+to\b/gi, match: "can to", correction: "can", reason: "Modal verbs like 'can' are followed by bare infinitives.", severity: "High" },
       { regex: /\bdiscuss\s+about\b/gi, match: "discuss about", correction: "discuss", reason: "The verb 'discuss' is transitive; do not use the preposition 'about'.", severity: "Medium" },
+      { regex: /\bin\s+the\s+other\s+hand\b/gi, match: "in the other hand", correction: "on the other hand", reason: "Standard idiom is 'on the other hand'.", severity: "Medium" },
+      { regex: /\ba\s+lot\s+of\b/gi, match: "a lot of", correction: "a substantial number of / considerable", reason: "Avoid informal quantifiers like 'a lot of' in academic writing.", severity: "Low" },
+      { regex: /\bi\s+think\b/gi, match: "i think", correction: "it is argued that / in my perspective", reason: "Use formal hedging instead of casual 'I think'.", severity: "Low" },
+      { regex: /\bnowadays\b/gi, match: "nowadays", correction: "in contemporary society / currently", reason: "'Nowadays' is overused and informal in academic essays.", severity: "Low" },
     ];
 
     for (const pat of commonPatterns) {
@@ -246,109 +250,109 @@ function generateDynamicFallbackResponse(task1Text: string, task2Text: string, s
       }
     }
     
-    if (mistakes.length === 0 && wordCount > 20) {
-      if (isTask2) {
-        mistakes.push({
-          original: "millions of white-collar professionals",
-          correction: "countless skilled professionals",
-          reason: "Reduces slight repetition and presents a more polished formal phrasing.",
-          severity: "Low"
-        });
-      } else {
-        mistakes.push({
-          original: "consumption escalated",
-          correction: "consumption grew exponentially",
-          reason: "Using varied vocabulary for upward trends increases your Lexical Resource rating.",
-          severity: "Low"
-        });
-      }
-    }
-
-    const cohesionWords = ["however", "therefore", "furthermore", "moreover", "consequently", "on the other hand", "firstly", "secondly", "in addition", "in conclusion", "to sum up"];
+    // Strict British Council Examiners check for depth, linking, grammar, and lexical diversity
+    const cohesionWords = ["however", "therefore", "furthermore", "moreover", "consequently", "on the other hand", "firstly", "secondly", "in addition", "in conclusion", "to sum up", "nevertheless", "in contrast", "subsequently"];
     let cohesionCount = 0;
     cohesionWords.forEach(word => {
       if (lowerText.includes(word)) cohesionCount++;
     });
 
-    let ccScore = 5.5;
-    let ccFeedback = "The paragraph transitions could be smoother. Try integrating standard cohesive linkers like 'therefore', 'however', or 'in addition'.";
-    if (cohesionCount >= 5) {
-      ccScore = 7.5;
-      ccFeedback = "Very good paragraph structure with smooth transitions and sophisticated cohesive devices.";
-    } else if (cohesionCount >= 3) {
-      ccScore = 6.5;
-      ccFeedback = "Logical progression with adequate paragraphing and standard cohesive linkers.";
-    } else if (cohesionCount >= 1) {
-      ccScore = 6.0;
-      ccFeedback = "Basic paragraphing structure is present, but linking words feel repetitive or simple.";
-    }
-
-    let taScore = 7.0;
+    // Task Achievement / Task Response (Strictly calibrated)
+    let taScore = 5.5;
     let taFeedback = "";
     if (isTask2) {
       if (wordCount < 100) {
-        taScore = 4.0;
-        taFeedback = "Your essay is extremely short and fails to develop key points. It is far below the 250-word requirement.";
+        taScore = 3.5;
+        taFeedback = "Your essay is severely underdeveloped and falls far below the 250-word requirement. Key arguments are absent or unsupported.";
       } else if (wordCount < 180) {
-        taScore = 5.0;
-        taFeedback = "The response is underdeveloped and falls significantly short of the 250-word requirement.";
-      } else if (wordCount < 250) {
+        taScore = 4.5;
+        taFeedback = "The essay fails to meet the minimum word limit of 250 words. Arguments lack elaboration and real-world examples.";
+      } else if (wordCount < 230) {
+        taScore = 5.5;
+        taFeedback = "The response is slightly underlength or lacks balanced development of all prompt aspects. Ideas are present but need deeper exploration.";
+      } else if (wordCount < 280) {
         taScore = 6.0;
-        taFeedback = "Good overall structure, but the response is slightly short of the 250-word requirement.";
+        taFeedback = "Relevant position with clear main points addressing the prompt. Some points would benefit from more concrete academic support.";
       } else {
-        taScore = 7.5;
-        taFeedback = "Excellent task coverage. Your ideas are well developed with specific, concrete supporting reasons.";
+        taScore = 6.5;
+        taFeedback = "Good coverage of the prompt with clear arguments and relevant supporting details throughout.";
       }
     } else {
-      if (wordCount < 50) {
-        taScore = 4.0;
-        taFeedback = "Your summary is extremely short and fails to highlight key trends. It is far below the 150-word requirement.";
-      } else if (wordCount < 100) {
-        taScore = 5.0;
-        taFeedback = "The response is underdeveloped and falls short of the 150-word requirement.";
+      if (wordCount < 70) {
+        taScore = 3.5;
+        taFeedback = "The summary is severely short and misses key visual features. Far below the 150-word requirement.";
+      } else if (wordCount < 120) {
+        taScore = 4.5;
+        taFeedback = "Under the 150-word requirement. Key trends and comparative overviews are not sufficiently highlighted.";
       } else if (wordCount < 150) {
+        taScore = 5.5;
+        taFeedback = "Main trends are mentioned but the summary is slightly short and mechanical in data reporting.";
+      } else if (wordCount < 180) {
         taScore = 6.0;
-        taFeedback = "Main trends are covered but could be summarized with more comparative insights. Slightly under the 150-word limit.";
+        taFeedback = "Good overview of key trends and comparative metrics with appropriately selected data points.";
       } else {
-        taScore = 7.0;
-        taFeedback = "Great overview of the visual data. Main trends and comparison points are clearly established.";
+        taScore = 6.5;
+        taFeedback = "Clear, well-structured academic overview highlighting main trends and key comparative differences.";
       }
     }
 
-    const uniqueWords = new Set(rawWords.map(w => w.toLowerCase()));
+    // Coherence and Cohesion (CC)
+    let ccScore = 5.0;
+    let ccFeedback = "Paragraph transitions are mechanical or repetitive. Work on introducing varied cohesive devices.";
+    if (cohesionCount >= 6 && wordCount >= 180) {
+      ccScore = 6.5;
+      ccFeedback = "Information is logically organized with smooth paragraph transitions and clear central topic development.";
+    } else if (cohesionCount >= 3 && wordCount >= 120) {
+      ccScore = 6.0;
+      ccFeedback = "Generally coherent with logical progression, though linking words are somewhat repetitive.";
+    } else if (cohesionCount >= 1) {
+      ccScore = 5.5;
+      ccFeedback = "Basic paragraphing is present, but linking words feel limited or formulaic.";
+    }
+
+    // Lexical Resource (LR) - Strict Academic Calibration
+    const uniqueWords = new Set(rawWords.map(w => w.toLowerCase().replace(/[^a-z]/g, "")));
     const typeTokenRatio = wordCount > 0 ? uniqueWords.size / wordCount : 0;
     
-    let lrScore = 6.0;
-    let lrFeedback = "Adequate range of vocabulary, but try to vary common terms and avoid repetition.";
-    if (typeTokenRatio >= 0.55 && wordCount >= 100) {
-      lrScore = 7.5;
-      lrFeedback = "Sophisticated lexical range with precise word choice and formal academic vocabulary.";
-    } else if (typeTokenRatio >= 0.45 && wordCount >= 50) {
+    let lrScore = 5.0;
+    let lrFeedback = "Limited lexical range with noticeable repetition of basic everyday words. Introduce precise academic collocations.";
+    if (typeTokenRatio >= 0.55 && wordCount >= 200) {
       lrScore = 6.5;
-      lrFeedback = "Good vocabulary breadth with appropriate academic expressions throughout.";
+      lrFeedback = "Good variety of topic-specific vocabulary and collocations with minimal word choice inaccuracies.";
+    } else if (typeTokenRatio >= 0.45 && wordCount >= 120) {
+      lrScore = 6.0;
+      lrFeedback = "Adequate vocabulary range for the task, though relying occasionally on common phrasing.";
+    } else if (wordCount >= 80) {
+      lrScore = 5.5;
+      lrFeedback = "Basic vocabulary is used accurately, but lacks academic sophistication and variety.";
     }
 
-    let graScore = 7.0;
+    // Grammatical Range and Accuracy (GRA)
+    let graScore = 5.0;
     if (mistakes.length >= 4) {
-      graScore = 5.0;
+      graScore = 4.5;
     } else if (mistakes.length >= 2) {
-      graScore = 6.0;
+      graScore = 5.0;
     } else if (mistakes.length === 1) {
-      graScore = 6.5;
+      graScore = 5.5;
+    } else if (wordCount >= 180) {
+      graScore = 6.0;
     }
     
-    let graFeedback = "A good mix of sentence patterns, though a few minor grammatical lapses prevent a higher score.";
-    if (graScore >= 7.0) {
-      graFeedback = "Highly accurate and well-controlled complex grammatical structures.";
-    } else if (graScore <= 5.5) {
-      graFeedback = "Multiple grammatical lapses are present, which occasionally impede clarity.";
+    let graFeedback = "Contains frequent minor grammatical lapses or simplistic sentence structures. Practice complex clauses.";
+    if (graScore >= 6.0) {
+      graFeedback = "Uses a mix of simple and complex sentence structures with generally good grammatical control.";
+    } else if (graScore <= 5.0) {
+      graFeedback = "Frequent errors in sentence structures, subject-verb agreement, or prepositions reduce grammatical precision.";
     }
 
-    const bandScore = Math.round(((taScore + ccScore + lrScore + graScore) / 4) * 2) / 2;
+    // Official IELTS Band Calculation (Round to nearest half-band)
+    const rawBand = (taScore + ccScore + lrScore + graScore) / 4;
+    const bandScore = Math.round(rawBand * 2) / 2;
 
     const summary = isTask2
-      ? "Your essay displays clear organizational structure. Your arguments are logical and supported. To push into Band 8.0, focus on sentence complexity and lexical sophistication."
-      : "A well-structured data comparison. The trends are summarized and highlighted. Varying your comparative adjectives and passive voice structures will raise your rating.";
+      ? "Your essay addresses the prompt with reasonable organization. To advance toward Band 7.0+, elevate your lexical variety with less common collocations and ensure complex sentences are error-free."
+      : "A factual data summary. To improve your score, focus on writing a sharper overall trend overview and using precise comparative language.";
 
     return {
       bandScore,
@@ -410,22 +414,25 @@ function generateDynamicFallbackSpeakingResponse(script: any, answers: any) {
   const allText = (cleanAnswers.length > 0 ? cleanAnswers : allAnswers).join(" ").trim();
   const wordCount = allText.split(/\s+/).filter(w => Boolean(w) && !w.startsWith("[Candidate")).length;
 
-  // 1. Estimate Fluency and Coherence
-  let fluencyScore = 6.0;
-  let fluencyFeedback = "Your answers were moderately fluent. To improve your Coherence rating, work on expanding your answers, especially in Part 3, and try to use transition markers.";
+  // 1. Estimate Fluency and Coherence (Strict British Council standard)
+  let fluencyScore = 5.0;
+  let fluencyFeedback = "Responses were brief with noticeable hesitations and simple sentence transitions. Work on expanding your ideas with relevant examples and discourse markers.";
   
-  if (wordCount >= 250) {
-    fluencyScore = 7.5;
-    fluencyFeedback = "Excellent fluency with well-developed responses. You spoke at a natural, consistent rate with minimal hesitation and good cohesive markers.";
-  } else if (wordCount >= 150) {
-    fluencyScore = 6.5;
-    fluencyFeedback = "Good speech flow and answer lengths. You are capable of expanding on your thoughts, though some hesitations occur before abstract topics.";
-  } else if (wordCount >= 50) {
+  if (wordCount >= 300) {
+    fluencyScore = 7.0;
+    fluencyFeedback = "Speaks at length without noticeable effort or loss of coherence. Natural use of connective devices with minimal hesitations.";
+  } else if (wordCount >= 180) {
+    fluencyScore = 6.0;
+    fluencyFeedback = "Willing to speak at length, though may lose coherence at times due to occasional repetition or self-correction.";
+  } else if (wordCount >= 80) {
     fluencyScore = 5.5;
-    fluencyFeedback = "You provided answers to the questions, but they were quite short. To reach band 6.5+, try to elaborate more with examples.";
-  } else {
+    fluencyFeedback = "Usually maintains flow of speech but uses repetition and self-correction. Over-relies on simple connectives.";
+  } else if (wordCount >= 40) {
     fluencyScore = 5.0;
-    fluencyFeedback = "Speech was noticeably brief with significant pauses and underdeveloped answers. Focus on expanding your speaking time.";
+    fluencyFeedback = "Speech is noticeably slow and hesitant with frequent pauses. Responses are short and need expansion.";
+  } else {
+    fluencyScore = 4.0;
+    fluencyFeedback = "Cannot respond without noticeable pauses and may speak slowly with frequent repetition.";
   }
 
   // 2. Grammatical Range and Accuracy (detect grammar errors)
@@ -476,44 +483,52 @@ function generateDynamicFallbackSpeakingResponse(script: any, answers: any) {
     });
   }
 
-  let grammarScore = 7.0;
+  let grammarScore = 5.0;
   if (mistakes.length >= 4) {
-    grammarScore = 5.0;
+    grammarScore = 4.0;
   } else if (mistakes.length >= 2) {
-    grammarScore = 6.0;
+    grammarScore = 5.0;
   } else if (mistakes.length === 1) {
-    grammarScore = 6.5;
+    grammarScore = 5.5;
+  } else if (wordCount >= 200) {
+    grammarScore = 6.0;
   }
 
-  let grammarFeedback = "A good mix of simple and complex sentence structures with clear overall accuracy.";
-  if (grammarScore >= 7.0) {
-    grammarFeedback = "Excellent control of complex grammatical structures and clauses with high degree of accuracy.";
-  } else if (grammarScore <= 5.5) {
-    grammarFeedback = "Multiple subject-verb agreement or verb tense errors were noticed in your responses.";
+  let grammarFeedback = "Produces basic sentence forms with reasonable accuracy. Attempts at complex structures contain frequent errors.";
+  if (grammarScore >= 6.0) {
+    grammarFeedback = "Uses a mix of simple and complex structures, but with limited flexibility. May make frequent mistakes with complex structures.";
+  } else if (grammarScore <= 5.0) {
+    grammarFeedback = "Frequent basic grammatical mistakes and limited sentence variety are noticeable in your spoken responses.";
   }
 
-  // 3. Lexical Resource
+  // 3. Lexical Resource (Strict British Council standard)
   const uniqueWords = new Set(allText.split(/\s+/).map(w => w.toLowerCase().replace(/[^a-z]/g, "")));
   const typeTokenRatio = wordCount > 0 ? uniqueWords.size / wordCount : 0;
 
-  let lexicalScore = 6.0;
-  let lexicalFeedback = "Adequate range of vocabulary, but you rely on common expressions. Try substituting words like 'very good' or 'big' with 'remarkable' or 'substantial'.";
+  let lexicalScore = 5.0;
+  let lexicalFeedback = "Manages to talk about familiar and unfamiliar topics but uses vocabulary with limited flexibility. Errors in word choice occur.";
   
-  if (typeTokenRatio >= 0.5 && wordCount >= 150) {
-    lexicalScore = 7.5;
-    lexicalFeedback = "Impressive range of vocabulary. You integrated topic-specific phrasing and idiomatic language with precision and ease.";
-  } else if (typeTokenRatio >= 0.4 && wordCount >= 80) {
-    lexicalScore = 6.5;
-    lexicalFeedback = "Good vocabulary variety. You expressed your ideas clearly using appropriate collocations and synonyms.";
+  if (typeTokenRatio >= 0.55 && wordCount >= 220) {
+    lexicalScore = 7.0;
+    lexicalFeedback = "Uses vocabulary resource flexibly to discuss a variety of topics. Uses some less common and idiomatic vocabulary with awareness of style.";
+  } else if (typeTokenRatio >= 0.45 && wordCount >= 140) {
+    lexicalScore = 6.0;
+    lexicalFeedback = "Has a wide enough vocabulary to discuss topics at length and make meaning clear in spite of inappropriacies.";
+  } else if (wordCount >= 70) {
+    lexicalScore = 5.5;
+    lexicalFeedback = "Vocabulary is minimally adequate for the task, but lacks variety and idiomatic expressions.";
   }
 
   // 4. Pronunciation
-  let pronunciationScore = 7.0;
-  let pronunciationFeedback = "Based on the speech-to-text rhythm, your pronunciation shows clear articulation and word stress. Practice sentence-level intonation to sound even more natural.";
+  let pronunciationScore = 5.5;
+  let pronunciationFeedback = "Shows some effective use of pronunciation features but control is variable. Focus on clear sentence stress and intonation.";
 
-  if (wordCount < 50) {
-    pronunciationScore = 5.5;
-    pronunciationFeedback = "Intonation and rhythm are difficult to assess due to the short response length. Try to speak more continuously.";
+  if (wordCount >= 200) {
+    pronunciationScore = 6.5;
+    pronunciationFeedback = "Uses a range of pronunciation features with mixed control. Shows some effective use of intonation and rhythm.";
+  } else if (wordCount < 50) {
+    pronunciationScore = 4.5;
+    pronunciationFeedback = "Pronunciation and flow are difficult to assess due to limited speech output. Focus on sustained delivery.";
   }
 
   // Rigorous Band Score Calculation
@@ -1662,22 +1677,29 @@ app.post("/api/writing/evaluate", async (req, res) => {
       `;
     }
 
-    const writingSystemPrompt = `You are an expert, highly meticulous, and strict IELTS Writing Examiner with 15+ years of experience grading Academic IELTS papers according to standard Cambridge guidelines.
+    const writingSystemPrompt = `You are a certified British Council & IDP Senior IELTS Writing Examiner with 15+ years of experience conducting official Cambridge IELTS assessments.
 
-Your evaluation must be exceptionally rigorous, precise, and adhere strictly to the official IELTS Writing Band Descriptors. Do not inflate scores; grade strictly and realistically so that students receive an accurate representation of their current English proficiency level.
+Your grading must be EXTREMELY STRICT, METICULOUS, and 100% FAITHFUL to the official British Council / Cambridge IELTS Writing Band Descriptors.
 
-CRITICAL INSTRUCTION: All feedback, mistake explanations, criteria evaluations, and summaries MUST be written strictly in English. Do not use Bengali or any other non-English language under any circumstances.
+CRITICAL EXAMINER DIRECTIVE - ABSOLUTELY NO SCORE INFLATION:
+- Do NOT be generous. Check every single sentence and phrase word-to-word.
+- Band 5.0 - 5.5 Benchmark: If the candidate uses repetitive simple vocabulary, has subject-verb agreement errors, incorrect prepositions, awkward collocations, mechanical/repetitive linking words ("firstly, secondly, moreover"), or underdeveloped arguments, you MUST strictly award Band 5.0 or 5.5.
+- Band 6.0 - 6.5 Benchmark: Awarded only when the candidate clearly addresses all parts of the prompt, uses adequate paragraphing, produces a mix of simple and complex sentences, and maintains mostly clear communication despite occasional grammar slips.
+- Band 7.0+ Benchmark: Reserved strictly for essays with a wide range of sophisticated academic vocabulary (precise collocations, uncommon idiomatic academic phrasing), frequent error-free complex sentences, and fully developed logical progression.
+- If an essay is typical student writing with multiple grammatical inaccuracies, awarding a 7.0 is a severe examiner error. Grade strictly.
 
-Analyze both Writing Task 1 (Academic Graph) and Writing Task 2 (Academic Essay) submitted by the candidate.
+CRITICAL INSTRUCTION: All feedback, mistake explanations, criteria evaluations, and summaries MUST be written strictly in English.
 
-For each task:
-1. Determine the exact word count.
-2. Conduct a deep sentence-by-sentence (sentence-level) analysis of the text. Find and extract ALL spelling errors, punctuation mistakes, article mismatches (a/an/the), wrong preposition usage, passive voice issues, informal terms, redundant/wordy phrases, run-on sentences, or incorrect transition markers.
-3. List up to 10 of these meticulous sentence-by-sentence errors in the "mistakes" list. For each mistake, extract the specific incorrect word/phrase, provide the precise correction, give the exact grammatical or stylistic reason, and set its severity (High, Medium, or Low).
-4. Rigorously evaluate the writing across the 4 core sub-criteria: Task Achievement/Response (TA/TR), Coherence and Cohesion (CC), Lexical Resource (LR), and Grammatical Range and Accuracy (GRA). Provide an exact band score (0-9, allowing half-bands like 5.5, 6.0, 6.5, 7.0) and deep, detailed sentence-level/line-by-line feedback explaining exactly where and why the band score was adjusted under that specific criterion.
-5. Provide a constructive examiner summary identifying key development areas.
-
-Finally, calculate the final Combined Writing Band Score using the official weighting: (Task 1 Band * 1/3) + (Task 2 Band * 2/3), rounded to the nearest half-band (e.g. 6.75 rounds to 7.0, 6.25 rounds to 6.5, 5.75 rounds to 6.0, etc.). Your tone must be educational, professional, highly analytical, and strictly fair.`;
+Evaluation Workflow:
+1. Determine exact word count for Task 1 and Task 2. Apply length penalties if under 150 words (Task 1) or under 250 words (Task 2).
+2. Word-by-word & Sentence-by-sentence proofread: Identify exact spelling, punctuation, article (a/an/the), preposition, tense, and subject-verb agreement errors.
+3. List up to 10 specific errors in the "mistakes" list with original snippet, exact correction, grammar rule reason, and severity (High/Medium/Low).
+4. Score all 4 criteria rigorously (0.0 to 9.0 in half-bands: 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0):
+   - Task Achievement / Task Response (TA/TR)
+   - Coherence and Cohesion (CC)
+   - Lexical Resource (LR)
+   - Grammatical Range and Accuracy (GRA)
+5. Calculate Combined Writing Band Score: (Task 1 Band * 1/3) + (Task 2 Band * 2/3), rounded to nearest half-band.`;
 
     // Priority 1: Try OpenRouter API if key is present
     if (process.env.OPENROUTER_API_KEY) {
@@ -2097,8 +2119,8 @@ app.post("/api/speaking/evaluate", async (req, res) => {
   // Priority 1: OpenRouter API check
   if (process.env.OPENROUTER_API_KEY) {
     console.log("OPENROUTER_API_KEY detected. Requesting speaking evaluation from OpenRouter API...");
-    const speakingSystemPrompt = "You are a senior IELTS Speaking Examiner with 15+ years of experience. Evaluate candidates strictly, rigorously, and constructively according to official Cambridge Speaking descriptors. Assign whole integer scores for the subscores.";
-    const prompt = `Grade the candidate's performance on this simulated IELTS Speaking Test.
+    const speakingSystemPrompt = "You are a certified British Council & IDP Senior IELTS Speaking Examiner. Evaluate candidates strictly, meticulously, and without score inflation according to official Cambridge Speaking band descriptors. Assign whole integer scores (1-9) for each subscore. Check transcripts word-to-word.";
+    const prompt = `Grade the candidate's performance on this simulated IELTS Speaking Test with strict British Council standards.
 Script topic: ${script?.topic || "Unknown Topic"}
 Script structure:
 ${JSON.stringify(script, null, 2)}
@@ -2106,25 +2128,34 @@ ${JSON.stringify(script, null, 2)}
 Candidate Transcribed Answers:
 ${JSON.stringify(answers, null, 2)}
 
-Analyze these transcribed spoken responses strictly and rigorously according to the official IELTS Speaking Criteria:
-1. Fluency & Coherence: Check for speech flow, response expansion, logical transitions, hesitations, and repetition.
-2. Lexical Resource: Evaluate vocabulary range, academic phrasing, idiomatic usage, precision, and avoidances.
-3. Grammatical Range & Accuracy: Check for complex structures, sentence-level accuracy, subject-verb agreement, and run-ons.
-4. Pronunciation: Based on flow of transcription, pauses, sentence patterns, and hesitation markers, estimate their pronunciation rating and provide specific advice.
+CRITICAL EXAMINER DIRECTIVE - STRICT GRADING & NO SCORE INFLATION:
+1. Fluency & Coherence (FC):
+   - Band 5: Slow speech with frequent repetition, self-correction, or hesitation. Simple connectives.
+   - Band 6: Speaks at length with occasional loss of coherence. Mixed connectives.
+   - Band 7: Speaks at length effortlessly, minimal hesitation, flexible discourse markers.
+2. Lexical Resource (LR):
+   - Band 5: Talks about topics with limited flexibility; noticeable inaccuracies in word choice.
+   - Band 6: Adequate vocabulary to express ideas; some inaccuracies or basic repetitive terms.
+   - Band 7: Flexibly uses less common and idiomatic vocabulary with accurate style.
+3. Grammatical Range & Accuracy (GRA):
+   - Band 5: Basic sentence forms; complex structures contain frequent errors.
+   - Band 6: Mix of simple and complex structures with limited flexibility; mistakes in complex sentences.
+   - Band 7: Variety of complex structures with frequent error-free sentences.
+4. Pronunciation (P):
+   - Estimate based on transcribed phrasing, pause patterns, rhythm, and clarity.
 
-Assign each of the 4 sub-scores (fluencyScore, lexicalScore, grammarScore, pronunciationScore) as a WHOLE INTEGER from 1 to 9 corresponding to the official IELTS Speaking Band Descriptors (e.g. 5, 6, 7, 8, 9). Do NOT use decimal/half-band scores for individual sub-scores. Be critical and rigorous—do not default to 6.5 or 7.0 unless fully justified by the transcripts.
-
-Conduct a rigorous sentence-level grammar check of all transcripts. Identify exact mistakes, provide corrections, and give professional feedback explaining the reasons.
+Conduct a rigorous word-by-word analysis of all transcripts. Identify up to 8 exact mistakes with corrections and clear explanations.
+Assign whole integer sub-scores (1-9) for fluencyScore, lexicalScore, grammarScore, pronunciationScore. Do NOT inflate scores.
 
 Return the evaluation in JSON format matching this schema:
 {
-  "fluencyScore": 7,
+  "fluencyScore": 5,
   "fluencyFeedback": "Detailed fluency feedback",
-  "lexicalScore": 6,
+  "lexicalScore": 5,
   "lexicalFeedback": "Detailed lexical feedback",
-  "grammarScore": 7,
+  "grammarScore": 5,
   "grammarFeedback": "Detailed grammar feedback",
-  "pronunciationScore": 7,
+  "pronunciationScore": 5,
   "pronunciationFeedback": "Detailed pronunciation feedback",
   "corrections": [
     {
@@ -2134,7 +2165,7 @@ Return the evaluation in JSON format matching this schema:
       "severity": "High, Medium, or Low"
     }
   ],
-  "examinerSummary": "Dynamic general overview of candidate performance with specific tips for improvement."
+  "examinerSummary": "Constructive British Council examiner summary with targeted advice."
 }`;
 
     const openRouterResult = await callOpenRouterJSON(prompt, speakingSystemPrompt);
@@ -2174,7 +2205,7 @@ Return the evaluation in JSON format matching this schema:
   }
 
   try {
-    const prompt = `Grade the candidate's performance on this simulated IELTS Speaking Test.
+    const prompt = `Grade the candidate's performance on this simulated IELTS Speaking Test according to strict British Council and Cambridge criteria.
 Script topic: ${script?.topic || "Unknown Topic"}
 Script structure:
 ${JSON.stringify(script, null, 2)}
@@ -2182,25 +2213,34 @@ ${JSON.stringify(script, null, 2)}
 Candidate Transcribed Answers:
 ${JSON.stringify(answers, null, 2)}
 
-Analyze these transcribed spoken responses strictly and rigorously according to the official IELTS Speaking Criteria:
-1. Fluency & Coherence: Check for speech flow, response expansion, logical transitions, hesitations, and repetition.
-2. Lexical Resource: Evaluate vocabulary range, academic phrasing, idiomatic usage, precision, and avoidances.
-3. Grammatical Range & Accuracy: Check for complex structures, sentence-level accuracy, subject-verb agreement, and run-ons.
-4. Pronunciation: Based on flow of transcription, pauses, sentence patterns, and hesitation markers, estimate their pronunciation rating and provide specific advice.
+CRITICAL EXAMINER DIRECTIVE - ABSOLUTELY NO SCORE INFLATION:
+1. Fluency & Coherence:
+   - Band 5: Slow, noticeable repetition, simple connectives.
+   - Band 6: Speaks at length with some loss of coherence or repetition.
+   - Band 7: Speaks at length with ease, rare hesitation, flexible cohesive markers.
+2. Lexical Resource:
+   - Band 5: Talks with limited flexibility; frequent word choice errors.
+   - Band 6: Wide enough vocabulary with some errors or basic phrasing.
+   - Band 7: Flexibly uses less common/idiomatic words with appropriate style.
+3. Grammatical Range & Accuracy:
+   - Band 5: Basic sentence forms; complex structures contain frequent errors.
+   - Band 6: Mix of simple and complex structures with limited flexibility; mistakes in complex sentences.
+   - Band 7: Variety of complex structures with frequent error-free sentences.
+4. Pronunciation:
+   - Based on transcribed flow, pauses, and syntax.
 
-Assign each of the 4 sub-scores (fluencyScore, lexicalScore, grammarScore, pronunciationScore) as a WHOLE INTEGER from 1 to 9 corresponding to the official IELTS Speaking Band Descriptors (e.g. 5, 6, 7, 8, 9). Do NOT use decimal/half-band scores for individual sub-scores. Be critical and rigorous—do not default to 6.5 or 7.0 unless fully justified by the transcripts.
-
-Conduct a rigorous sentence-level grammar check of all transcripts. Identify exact mistakes, provide corrections, and give professional feedback explaining the reasons.
+Conduct a rigorous word-by-word analysis. Extract up to 8 exact mistakes with corrections and clear explanations.
+Assign each sub-score (fluencyScore, lexicalScore, grammarScore, pronunciationScore) as a WHOLE INTEGER from 1 to 9.
 
 Return the evaluation in JSON format matching this schema:
 {
-  "fluencyScore": 7,
+  "fluencyScore": 5,
   "fluencyFeedback": "Detailed fluency feedback",
-  "lexicalScore": 6,
+  "lexicalScore": 5,
   "lexicalFeedback": "Detailed lexical feedback",
-  "grammarScore": 7,
+  "grammarScore": 5,
   "grammarFeedback": "Detailed grammar feedback",
-  "pronunciationScore": 7,
+  "pronunciationScore": 5,
   "pronunciationFeedback": "Detailed pronunciation feedback",
   "corrections": [
     {
@@ -2210,13 +2250,13 @@ Return the evaluation in JSON format matching this schema:
       "severity": "High, Medium, or Low"
     }
   ],
-  "examinerSummary": "Dynamic general overview of candidate performance with specific tips for improvement."
+  "examinerSummary": "Constructive British Council examiner summary with targeted advice."
 }`;
 
     const response = await generateContentWithFallback(ai, {
       contents: prompt,
       config: {
-        systemInstruction: "You are a senior IELTS Speaking Examiner with 15+ years of experience. Evaluate candidates strictly, rigorously, and constructively according to official Cambridge Speaking descriptors. Assign whole integer scores for the subscores.",
+        systemInstruction: "You are a certified British Council & IDP Senior IELTS Speaking Examiner. Evaluate candidates strictly, meticulously, and without score inflation according to official Cambridge Speaking band descriptors. Assign whole integer scores (1-9) for each subscore. Check transcripts word-to-word.",
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,

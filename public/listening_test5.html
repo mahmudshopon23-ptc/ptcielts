@@ -1,10 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base href="./">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Listening Test 04</title>
+<title>Listening Test 05</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16px;color:#222}
@@ -23,8 +22,8 @@ body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16p
 .question{margin-bottom:34px}
 .question p{margin-bottom:10px}
 .question-prompt{margin-bottom:16px}
-.question ul{display:flex;flex-direction:column;list-style:none;padding-left:0;margin:8px 0 16px;gap:8px;width:100%}
-.question ul li{display:flex;flex-direction:row;align-items:flex-start;width:100%;margin-bottom:6px;line-height:1.5}
+.question ul{list-style:none;padding-left:0}
+.question ul li{margin-bottom:6px}
 .answer-input{border:1px solid #888;border-radius:4px;background:#fff;padding:3px 6px;font-size:16px;text-align:center;margin:0 4px}
 .answer-input::placeholder{color:#999;font-weight:bold}
 .answer-input.correct{border-color:#28a745;background:#e9f7ef}
@@ -34,6 +33,7 @@ body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16p
 .notes-block h4{font-size:16px;margin:16px 0 8px}
 .notes-block ul{list-style:disc;padding-left:22px}
 .notes-block ul li{margin-bottom:8px}
+.notes-block ul ul{list-style:circle;margin-top:6px}
 .drag-item{background:#fff;border:1px solid #ddd;padding:8px 12px;border-radius:4px;cursor:move;font-size:14px;user-select:none;margin-bottom:8px}
 .drag-item:hover{background:#e9ecef}
 .drag-item.dragging{opacity:.5}
@@ -96,8 +96,8 @@ label.incorrect{color:#721c24}
 #result-details td:first-child{font-weight:bold;text-align:center}
 .result-correct{color:#28a745;font-weight:bold}
 .result-incorrect{color:#dc3545;font-weight:bold}
-.two-col-checks{display:flex;flex-direction:column;gap:8px;margin:10px 0 16px;width:100%}
-.two-col-checks label{display:flex;flex-direction:row;align-items:flex-start;gap:8px;width:100%;min-width:0;cursor:pointer;line-height:1.5}
+.two-col-checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0 12px}
+.two-col-checks label{display:flex;align-items:center;gap:6px;min-width:240px}
 .context-menu{position:absolute;background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:1000;display:none;min-width:130px}
 .context-menu-item{padding:11px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid #f0f0f0}
 .context-menu-item:hover{background:#f8f9fa}
@@ -109,13 +109,13 @@ label.incorrect{color:#721c24}
 .select-answer{width:90px;padding:6px 8px;font-size:15px;border:1px solid #888;border-radius:4px;background:#fff}
 .select-answer.correct{border-color:#28a745;background:#e9f7ef}
 .select-answer.incorrect{border-color:#dc3545;background:#f8d7da}
-.map-container{margin:16px 0;text-align:center}
-.map-container img{max-width:100%;height:auto;border:1px solid #ccc;border-radius:4px}
+.flow-box{border:1px solid #ccc;border-radius:6px;padding:14px;margin:10px 0;background:#fafafa}
+.flow-arrow{text-align:center;font-size:22px;color:#666;margin:4px 0}
 </style>
 </head>
 <body>
 <div class="header">
-  <div class="test-title">Listening Test 04</div>
+  <div class="test-title">Listening Test 05</div>
   <div class="header-icons">
     <button id="play-pause-btn" class="icon" title="Play/Pause">
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -138,32 +138,46 @@ label.incorrect{color:#721c24}
     <div class="question">
       <div class="question-prompt">
         <p><strong>Questions 1–10</strong></p>
-        <p>Complete the notes below.</p>
+        <p>Complete the form below.</p>
         <p>Write <strong>ONE WORD AND/OR A NUMBER</strong> for each answer.</p>
       </div>
       <div class="notes-block">
-        <h3>Children’s Engineering Workshops</h3>
-        <h4>Tiny Engineers (ages 4–5)</h4>
-        <p><strong>Activities</strong></p>
+        <h3>CRIME REPORT FORM</h3>
+        <p><strong>Type of crime:</strong> theft</p>
+        <h4>Personal information</h4>
         <ul>
-          <li>Create a cover for an <input type="text" class="answer-input" id="q1" placeholder="1" style="width:120px"> so they can drop it from a height without breaking it.</li>
-          <li>Take part in a competition to build the tallest <input type="text" class="answer-input" id="q2" placeholder="2" style="width:120px">.</li>
-          <li>Make a <input type="text" class="answer-input" id="q3" placeholder="3" style="width:120px"> powered by a balloon.</li>
+          <li>Name: Louise Taylor <em>(example)</em></li>
+          <li>Nationality: <input type="text" class="answer-input" id="q1" placeholder="1" style="width:130px"></li>
+          <li>Date of birth: 14 December 1977</li>
+          <li>Occupation: interior designer</li>
+          <li>Reason for visit: business (to buy antique <input type="text" class="answer-input" id="q2" placeholder="2" style="width:130px">)</li>
+          <li>Length of stay: two months</li>
+          <li>Current address: <input type="text" class="answer-input" id="q3" placeholder="3" style="width:130px"> Apartments (No 15)</li>
         </ul>
-        <h4>Junior Engineers (ages 6–8)</h4>
-        <p><strong>Activities</strong></p>
+        <h4>Details of theft</h4>
         <ul>
-          <li>Build model cars, trucks and <input type="text" class="answer-input" id="q4" placeholder="4" style="width:120px"> and learn how to program them so they can move.</li>
-          <li>Take part in a competition to build the longest <input type="text" class="answer-input" id="q5" placeholder="5" style="width:120px"> using card and wood.</li>
-          <li>Create a short <input type="text" class="answer-input" id="q6" placeholder="6" style="width:120px"> with special software.</li>
-          <li>Build, <input type="text" class="answer-input" id="q7" placeholder="7" style="width:120px"> and program a humanoid robot.</li>
+          <li>Items stolen:
+            <ul>
+              <li>a wallet containing approximately £ <input type="text" class="answer-input" id="q4" placeholder="4" style="width:100px"></li>
+              <li>a <input type="text" class="answer-input" id="q5" placeholder="5" style="width:120px"></li>
+            </ul>
+          </li>
+          <li>Date of theft: <input type="text" class="answer-input" id="q6" placeholder="6" style="width:140px"></li>
         </ul>
-        <p>Cost for a five-week block: £50</p>
-        <p>Held on <input type="text" class="answer-input" id="q8" placeholder="8" style="width:140px"> from 10 am to 11 am</p>
-        <h4>Location</h4>
+        <h4>Possible time and place of theft</h4>
         <ul>
-          <li>Building 10A, <input type="text" class="answer-input" id="q9" placeholder="9" style="width:140px"> Industrial Estate, Grasford</li>
-          <li>Plenty of <input type="text" class="answer-input" id="q10" placeholder="10" style="width:120px"> is available.</li>
+          <li>Location: outside the <input type="text" class="answer-input" id="q7" placeholder="7" style="width:130px"> at about 4 pm</li>
+          <li>Details of suspect:
+            <ul>
+              <li>some boys asked for the <input type="text" class="answer-input" id="q8" placeholder="8" style="width:120px"> then ran off</li>
+              <li>one had a T-shirt with a picture of a tiger</li>
+              <li>he was about 12, slim build with <input type="text" class="answer-input" id="q9" placeholder="9" style="width:120px"> hair</li>
+            </ul>
+          </li>
+        </ul>
+        <h4>Crime reference number allocated</h4>
+        <ul>
+          <li><input type="text" class="answer-input" id="q10" placeholder="10" style="width:160px"></li>
         </ul>
       </div>
     </div>
@@ -178,70 +192,75 @@ label.incorrect{color:#721c24}
   <div class="questions-container">
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 11 and 12</strong></p>
-        <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>Which <strong>TWO</strong> pieces of advice are given about the Marsden Coastal Walk?</p>
+        <p><strong>Questions 11–16</strong></p>
+        <p>What is the role of the volunteers in each of the following activities?</p>
+        <p>Choose <strong>SIX</strong> answers from the box and write the correct letter, <strong>A–I</strong>, next to Questions 11–16.</p>
       </div>
-      <div class="two-col-checks">
-        <label><input type="checkbox" name="q11_12" value="A"> <strong>A</strong> Stop for lunch in an ancient town.</label>
-        <label><input type="checkbox" name="q11_12" value="B"> <strong>B</strong> Don’t miss the ruins of a certain building.</label>
-        <label><input type="checkbox" name="q11_12" value="C"> <strong>C</strong> Catch a boat to the start of this walk.</label>
-        <label><input type="checkbox" name="q11_12" value="D"> <strong>D</strong> Be careful of the steep and rocky paths.</label>
-        <label><input type="checkbox" name="q11_12" value="E"> <strong>E</strong> Don’t worry about getting lost.</label>
+      <div class="match-layout">
+        <div class="match-options-box">
+          <p>Roles</p>
+          <div class="matching-options-list" id="part2-options">
+            <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> providing entertainment</div>
+            <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> providing publicity about a council service</div>
+            <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> contacting local businesses</div>
+            <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> giving advice to visitors</div>
+            <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> collecting feedback on events</div>
+            <div class="drag-item" draggable="true" data-value="F"><strong>F</strong> selling tickets</div>
+            <div class="drag-item" draggable="true" data-value="G"><strong>G</strong> introducing guest speakers at an event</div>
+            <div class="drag-item" draggable="true" data-value="H"><strong>H</strong> encouraging cooperation between local organisations</div>
+            <div class="drag-item" draggable="true" data-value="I"><strong>I</strong> helping people find their seats</div>
+          </div>
+        </div>
+        <div class="match-questions-box">
+          <table class="matching-table">
+            <thead><tr><th>Activity</th><th>Role</th></tr></thead>
+            <tbody>
+              <tr><td><strong>11</strong> walking around the town centre</td><td><div class="drop-zone" data-question="q11"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>12</strong> helping at concerts</td><td><div class="drop-zone" data-question="q12"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>13</strong> getting involved with community groups</td><td><div class="drop-zone" data-question="q13"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>14</strong> helping with a magazine</td><td><div class="drop-zone" data-question="q14"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>15</strong> participating at lunches for retired people</td><td><div class="drop-zone" data-question="q15"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>16</strong> helping with the website</td><td><div class="drop-zone" data-question="q16"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 13 and 14</strong></p>
-        <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>Which <strong>TWO</strong> things are said about the Melby Heritage Walk?</p>
+        <p><strong>Questions 17–20</strong></p>
+        <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
       </div>
-      <div class="two-col-checks">
-        <label><input type="checkbox" name="q13_14" value="A"> <strong>A</strong> This walk is mostly downhill.</label>
-        <label><input type="checkbox" name="q13_14" value="B"> <strong>B</strong> The paths can get busy during the day.</label>
-        <label><input type="checkbox" name="q13_14" value="C"> <strong>C</strong> This is a circular walk.</label>
-        <label><input type="checkbox" name="q13_14" value="D"> <strong>D</strong> A tower stands on the site of an older structure.</label>
-        <label><input type="checkbox" name="q13_14" value="E"> <strong>E</strong> There are far-reaching views the whole way.</label>
-      </div>
+      <p><strong>17</strong> Which event requires the largest number of volunteers?</p>
+      <ul>
+        <li><label><input type="radio" name="q17" value="A"> <strong>A</strong> the music festival</label></li>
+        <li><label><input type="radio" name="q17" value="B"> <strong>B</strong> the science festival</label></li>
+        <li><label><input type="radio" name="q17" value="C"> <strong>C</strong> the book festival</label></li>
+      </ul>
     </div>
     <div class="question">
-      <div class="question-prompt">
-        <p><strong>Questions 15–20</strong></p>
-        <p>Label the map below.</p>
-        <p>Write the correct letter, <strong>A–I</strong>, next to Questions 15–20.</p>
-      </div>
-      <div class="map-container">
-        <img src="assets/test5_map.png" alt="Melby Coal Mine map">
-      </div>
-      <table class="matching-table" style="margin-top:12px">
-        <thead><tr><th>Feature</th><th>Location</th></tr></thead>
-        <tbody>
-          <tr><td><strong>15</strong> Exhibition</td><td>
-            <select class="select-answer answer-input" id="q15"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
-          </td></tr>
-          <tr><td><strong>16</strong> Baths</td><td>
-            <select class="select-answer answer-input" id="q16"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
-          </td></tr>
-          <tr><td><strong>17</strong> Tools</td><td>
-            <select class="select-answer answer-input" id="q17"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
-          </td></tr>
-          <tr><td><strong>18</strong> Vehicles</td><td>
-            <select class="select-answer answer-input" id="q18"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
-          </td></tr>
-          <tr><td><strong>19</strong> Ponies</td><td>
-            <select class="select-answer answer-input" id="q19"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
-          </td></tr>
-          <tr><td><strong>20</strong> Education centre</td><td>
-            <select class="select-answer answer-input" id="q20"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
-          </td></tr>
-        </tbody>
-      </table>
+      <p><strong>18</strong> What is the most important requirement for volunteers at the festivals?</p>
+      <ul>
+        <li><label><input type="radio" name="q18" value="A"> <strong>A</strong> interpersonal skills</label></li>
+        <li><label><input type="radio" name="q18" value="B"> <strong>B</strong> personal interest in the event</label></li>
+        <li><label><input type="radio" name="q18" value="C"> <strong>C</strong> flexibility</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>19</strong> New volunteers will start working in the week beginning</p>
+      <ul>
+        <li><label><input type="radio" name="q19" value="A"> <strong>A</strong> 2 September</label></li>
+        <li><label><input type="radio" name="q19" value="B"> <strong>B</strong> 9 September</label></li>
+        <li><label><input type="radio" name="q19" value="C"> <strong>C</strong> 23 September</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>20</strong> What is the next annual event for volunteers?</p>
+      <ul>
+        <li><label><input type="radio" name="q20" value="A"> <strong>A</strong> a boat trip</label></li>
+        <li><label><input type="radio" name="q20" value="B"> <strong>B</strong> a barbecue</label></li>
+        <li><label><input type="radio" name="q20" value="C"> <strong>C</strong> a party</label></li>
+      </ul>
     </div>
   </div>
 </div>
@@ -254,65 +273,85 @@ label.incorrect{color:#721c24}
   <div class="questions-container">
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 21 and 22</strong></p>
-        <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>Which <strong>TWO</strong> opinions about the Luddites do the students express?</p>
-      </div>
-      <div class="two-col-checks">
-        <label><input type="checkbox" name="q21_22" value="A"> <strong>A</strong> Their actions were ineffective.</label>
-        <label><input type="checkbox" name="q21_22" value="B"> <strong>B</strong> They are still influential today.</label>
-        <label><input type="checkbox" name="q21_22" value="C"> <strong>C</strong> They have received unfair criticism.</label>
-        <label><input type="checkbox" name="q21_22" value="D"> <strong>D</strong> They were proved right.</label>
-        <label><input type="checkbox" name="q21_22" value="E"> <strong>E</strong> Their attitude is understandable.</label>
-      </div>
-    </div>
-    <div class="question">
-      <div class="question-prompt">
-        <p><strong>Questions 23 and 24</strong></p>
-        <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>Which <strong>TWO</strong> predictions about the future of work are the students doubtful about?</p>
-      </div>
-      <div class="two-col-checks">
-        <label><input type="checkbox" name="q23_24" value="A"> <strong>A</strong> Work will be more rewarding.</label>
-        <label><input type="checkbox" name="q23_24" value="B"> <strong>B</strong> Unemployment will fall.</label>
-        <label><input type="checkbox" name="q23_24" value="C"> <strong>C</strong> People will want to delay retiring.</label>
-        <label><input type="checkbox" name="q23_24" value="D"> <strong>D</strong> Working hours will be shorter.</label>
-        <label><input type="checkbox" name="q23_24" value="E"> <strong>E</strong> People will change jobs more frequently.</label>
-      </div>
-    </div>
-    <div class="question">
-      <div class="question-prompt">
-        <p><strong>Questions 25–30</strong></p>
-        <p>What comment do the students make about each of the following jobs?</p>
-        <p>Choose <strong>SIX</strong> answers from the box and write the correct letter, <strong>A–G</strong>, next to Questions 25–30.</p>
+        <p><strong>Questions 21–26</strong></p>
+        <p>Complete the flow-chart below.</p>
+        <p>Choose <strong>SIX</strong> answers from the box and write the correct letter, <strong>A–H</strong>, next to Questions 21–26.</p>
       </div>
       <div class="match-layout">
         <div class="match-options-box">
-          <p>Comments</p>
+          <p>Options</p>
           <div class="matching-options-list" id="part3-options">
-            <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> These jobs are likely to be at risk.</div>
-            <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> Their role has become more interesting in recent years.</div>
-            <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> The number of people working in this sector has fallen dramatically.</div>
-            <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> This job will require more qualifications.</div>
-            <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> Higher disposable income has led to a huge increase in jobs.</div>
-            <div class="drag-item" draggable="true" data-value="F"><strong>F</strong> There is likely to be a significant rise in demand for this service.</div>
-            <div class="drag-item" draggable="true" data-value="G"><strong>G</strong> Both employment and productivity have risen.</div>
+            <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> patterns</div>
+            <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> names</div>
+            <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> sources</div>
+            <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> questions</div>
+            <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> employees</div>
+            <div class="drag-item" draggable="true" data-value="F"><strong>F</strong> solutions</div>
+            <div class="drag-item" draggable="true" data-value="G"><strong>G</strong> headings</div>
+            <div class="drag-item" draggable="true" data-value="H"><strong>H</strong> officials</div>
           </div>
         </div>
         <div class="match-questions-box">
-          <table class="matching-table">
-            <thead><tr><th>Jobs</th><th>Comment</th></tr></thead>
-            <tbody>
-              <tr><td><strong>25</strong> Accountants</td><td><div class="drop-zone" data-question="q25"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>26</strong> Hairdressers</td><td><div class="drop-zone" data-question="q26"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>27</strong> Administrative staff</td><td><div class="drop-zone" data-question="q27"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>28</strong> Agricultural workers</td><td><div class="drop-zone" data-question="q28"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>29</strong> Care workers</td><td><div class="drop-zone" data-question="q29"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>30</strong> Bank clerks</td><td><div class="drop-zone" data-question="q30"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-            </tbody>
-          </table>
+          <h4 style="margin-bottom:10px">STAGES IN DOING A TOURISM CASE STUDY</h4>
+          <div class="flow-box">
+            <p><strong>RESEARCH</strong></p>
+            <p>Locate and read relevant articles, noting key information and also <span style="display:inline-block;min-width:80px"><div class="drop-zone" data-question="q21" style="display:inline-flex;min-width:100px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">21</span></div></span></p>
+            <p>Identify a problem or need</p>
+            <p>Select interviewees – these may be site <span style="display:inline-block"><div class="drop-zone" data-question="q22" style="display:inline-flex;min-width:100px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">22</span></div></span>, visitors or city <span style="display:inline-block"><div class="drop-zone" data-question="q23" style="display:inline-flex;min-width:100px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">23</span></div></span></p>
+            <p>Prepare and carry out interviews. If possible, collect statistics.</p>
+            <p>Check whether <span style="display:inline-block"><div class="drop-zone" data-question="q24" style="display:inline-flex;min-width:100px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">24</span></div></span> of interviewees can be used.</p>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-box">
+            <p><strong>ANALYSIS</strong></p>
+            <p>Select relevant information and try to identify <span style="display:inline-block"><div class="drop-zone" data-question="q25" style="display:inline-flex;min-width:100px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">25</span></div></span></p>
+            <p>Decide on the best form of visuals</p>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-box">
+            <p><strong>WRITING THE CASE STUDY</strong></p>
+            <p>Give some background before writing the main sections</p>
+            <p>Do NOT end with <span style="display:inline-block"><div class="drop-zone" data-question="q26" style="display:inline-flex;min-width:100px;min-height:36px"><span style="color:#999;font-style:italic;font-size:13px">26</span></div></span></p>
+          </div>
         </div>
       </div>
+    </div>
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 27–30</strong></p>
+        <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
+        <p><em>The Horton Castle site</em></p>
+      </div>
+      <p><strong>27</strong> Natalie and Dave agree one reason why so few people visit Horton Castle is that</p>
+      <ul>
+        <li><label><input type="radio" name="q27" value="A"> <strong>A</strong> the publicity is poor.</label></li>
+        <li><label><input type="radio" name="q27" value="B"> <strong>B</strong> it is difficult to get to.</label></li>
+        <li><label><input type="radio" name="q27" value="C"> <strong>C</strong> there is little there of interest.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>28</strong> Natalie and Dave agree that the greatest problem with a visitor centre could be</p>
+      <ul>
+        <li><label><input type="radio" name="q28" value="A"> <strong>A</strong> covering the investment costs.</label></li>
+        <li><label><input type="radio" name="q28" value="B"> <strong>B</strong> finding a big enough space for it.</label></li>
+        <li><label><input type="radio" name="q28" value="C"> <strong>C</strong> dealing with planning restrictions.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>29</strong> What does Dave say about conditions in the town of Horton?</p>
+      <ul>
+        <li><label><input type="radio" name="q29" value="A"> <strong>A</strong> There is a lot of unemployment.</label></li>
+        <li><label><input type="radio" name="q29" value="B"> <strong>B</strong> There are few people of working age.</label></li>
+        <li><label><input type="radio" name="q29" value="C"> <strong>C</strong> There are opportunities for skilled workers.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>30</strong> According to Natalie, one way to prevent damage to the castle site would be to</p>
+      <ul>
+        <li><label><input type="radio" name="q30" value="A"> <strong>A</strong> insist visitors have a guide.</label></li>
+        <li><label><input type="radio" name="q30" value="B"> <strong>B</strong> make visitors keep to the paths.</label></li>
+        <li><label><input type="radio" name="q30" value="C"> <strong>C</strong> limit visitor numbers.</label></li>
+      </ul>
     </div>
   </div>
 </div>
@@ -330,31 +369,40 @@ label.incorrect{color:#721c24}
         <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
       </div>
       <div class="notes-block">
-        <h3>The history of coffee</h3>
-        <h4>Coffee in the Arab world</h4>
+        <h3>Tree planting</h3>
+        <h4>Reforestation projects should:</h4>
         <ul>
-          <li>There was small-scale trade in wild coffee from Ethiopia.</li>
-          <li>1522: Coffee was approved in the Ottoman court as a type of medicine.</li>
-          <li>1623: In Constantinople, the ruler ordered the <input type="text" class="answer-input" id="q31" placeholder="31" style="width:130px"> of every coffee house.</li>
+          <li>include a range of tree species</li>
+          <li>not include invasive species because of possible <input type="text" class="answer-input" id="q31" placeholder="31" style="width:130px"> with native species.</li>
+          <li>aim to capture carbon, protect the environment and provide sustainable sources of <input type="text" class="answer-input" id="q32" placeholder="32" style="width:130px"> for local people</li>
+          <li>use tree seeds with a high genetic diversity to increase resistance to <input type="text" class="answer-input" id="q33" placeholder="33" style="width:130px"> and climate change</li>
+          <li>plant trees on previously forested land which is in a bad condition, not select land which is being used for <input type="text" class="answer-input" id="q34" placeholder="34" style="width:130px"></li>
         </ul>
-        <h4>Coffee arrives in Europe (17th century)</h4>
+        <h4>Large-scale reforestation projects</h4>
         <ul>
-          <li>Coffee shops were compared to <input type="text" class="answer-input" id="q32" placeholder="32" style="width:130px">.</li>
-          <li>They played an important part in social and <input type="text" class="answer-input" id="q33" placeholder="33" style="width:130px"> changes.</li>
+          <li>Base planning decisions on information from accurate <input type="text" class="answer-input" id="q35" placeholder="35" style="width:130px">.</li>
+          <li>Drones are useful for identifying areas in Brazil which are endangered by keeping <input type="text" class="answer-input" id="q36" placeholder="36" style="width:130px"> and illegal logging.</li>
         </ul>
-        <h4>Coffee and European colonisation</h4>
+        <h4>Lampang Province, Northern Thailand</h4>
         <ul>
-          <li>European powers established coffee plantations in their colonies.</li>
-          <li>Types of coffee were often named according to the <input type="text" class="answer-input" id="q34" placeholder="34" style="width:130px"> they came from.</li>
-          <li>In Brazil and the Caribbean, most cultivation depended on <input type="text" class="answer-input" id="q35" placeholder="35" style="width:130px">.</li>
-          <li>In Java, coffee was used as a form of <input type="text" class="answer-input" id="q36" placeholder="36" style="width:130px">.</li>
-          <li>Coffee became almost as important as <input type="text" class="answer-input" id="q37" placeholder="37" style="width:130px">.</li>
-          <li>The move towards the consumption of <input type="text" class="answer-input" id="q38" placeholder="38" style="width:130px"> in Britain did not also take place in the USA.</li>
+          <li>A forest was restored in an area damaged by mining.</li>
+          <li>A variety of native fig trees were planted, which are important for
+            <ul>
+              <li>supporting many wildlife species</li>
+              <li>increasing the <input type="text" class="answer-input" id="q37" placeholder="37" style="width:130px"> of recovery by attracting animals and birds, e.g., <input type="text" class="answer-input" id="q38" placeholder="38" style="width:130px"> were soon attracted to the area.</li>
+            </ul>
+          </li>
         </ul>
-        <h4>Coffee in the 19th century</h4>
+        <h4>Involving local communities</h4>
         <ul>
-          <li>Prices dropped because of improvements in <input type="text" class="answer-input" id="q39" placeholder="39" style="width:130px">.</li>
-          <li>Industrial workers found coffee helped them to work at <input type="text" class="answer-input" id="q40" placeholder="40" style="width:130px">.</li>
+          <li>Destruction of mangrove forests in Madagascar made it difficult for people to make a living from <input type="text" class="answer-input" id="q39" placeholder="39" style="width:130px">.</li>
+          <li>The mangrove reforestation project:
+            <ul>
+              <li>provided employment for local people</li>
+              <li>restored a healthy ecosystem</li>
+              <li>protects against the higher risk of <input type="text" class="answer-input" id="q40" placeholder="40" style="width:130px">.</li>
+            </ul>
+          </li>
         </ul>
       </div>
     </div>
@@ -454,102 +502,69 @@ label.incorrect{color:#721c24}
 
 <script>
 let currentPart=1,currentQuestion=1,selectedRange=null,draggedElement=null;
-const audioSources = {
-    1: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test1-Section1.mp3",
-    2: "https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test2-part2.MP3",
-    3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test3-Section3.mp3",
-    4: "https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test4-part4.m4a"
+const audioSources={
+ 1:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test1-Section1.mp3',
+ 2:'https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test2-part2.MP3',
+ 3:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test3-Section3.mp3',
+ 4:'https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test4-part4.m4a'
 };
 const correctAnswers={
- q1:['egg'],q2:['tower'],q3:['car'],q4:['animals'],q5:['bridge'],
- q6:['movie','film'],q7:['decorate'],q8:['wednesdays','wednesday'],
- q9:['fradstone'],q10:['parking'],
- q11_12:['B','E'],q13_14:['C','D'],
- q15:['F'],q16:['B'],q17:['D'],q18:['A'],q19:['H'],q20:['E'],
- q21_22:['A','E'],q23_24:['B','D'],
- q25:['G'],q26:['E'],q27:['B'],q28:['C'],q29:['F'],q30:['A'],
- q31:['destruction'],q32:['universities','university'],q33:['political'],
- q34:['port','ports'],q35:['slaves','slavery'],q36:['taxation'],
- q37:['sugar'],q38:['tea'],q39:['transportation'],q40:['night']
+ q1:['canadian'],q2:['furniture'],q3:['park'],q4:['250','250 sterling'],
+ q5:['phone'],q6:['10th september','10 september','10th september','september 10','september 10th','10(th) september'],
+ q7:['museum'],q8:['time'],q9:['blond','blonde'],q10:['87954 82361','8795482361'],
+ q11:['D'],q12:['I'],q13:['H'],q14:['E'],q15:['A'],q16:['B'],
+ q17:['B'],q18:['A'],q19:['B'],q20:['A'],
+ q21:['C'],q22:['E'],q23:['H'],q24:['B'],q25:['A'],q26:['F'],
+ q27:['A'],q28:['C'],q29:['B'],q30:['B'],
+ q31:['competition'],q32:['food'],q33:['disease'],q34:['agriculture'],
+ q35:['maps'],q36:['cattle'],q37:['speed'],q38:['monkeys'],
+ q39:['fishing'],q40:['flooding']
 };
 const displayAnswers={
- q1:'egg',q2:'tower',q3:'car',q4:'animals',q5:'bridge',
- q6:'movie / film',q7:'decorate',q8:'Wednesdays',q9:'Fradstone',q10:'parking',
- q11:'B / E',q12:'B / E (other)',q13:'C / D',q14:'C / D (other)',
- q15:'F',q16:'B',q17:'D',q18:'A',q19:'H',q20:'E',
- q21:'A / E',q22:'A / E (other)',q23:'B / D',q24:'B / D (other)',
- q25:'G',q26:'E',q27:'B',q28:'C',q29:'F',q30:'A',
- q31:'destruction',q32:'universities / university',q33:'political',
- q34:'port(s)',q35:'slaves / slavery',q36:'taxation',
- q37:'sugar',q38:'tea',q39:'transportation',q40:'night'
+ q1:'Canadian',q2:'furniture',q3:'Park',q4:'250',q5:'phone',
+ q6:'10(th) September',q7:'museum',q8:'time',q9:'blond(e)',q10:'87954 82361',
+ q11:'D',q12:'I',q13:'H',q14:'E',q15:'A',q16:'B',
+ q17:'B',q18:'A',q19:'B',q20:'A',
+ q21:'C',q22:'E',q23:'H',q24:'B',q25:'A',q26:'F',
+ q27:'A',q28:'C',q29:'B',q30:'B',
+ q31:'competition',q32:'food',q33:'disease',q34:'agriculture',
+ q35:'maps',q36:'cattle',q37:'speed',q38:'monkeys',q39:'fishing',q40:'flooding'
 };
 const audioPlayer=document.getElementById('global-audio-player');
 const volumeSlider=document.getElementById('volume-slider');
 const playPauseBtn=document.getElementById('play-pause-btn');
 audioPlayer.volume=1;
-function norm(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');}
-function isTextOk(key,user){return (correctAnswers[key]||[]).some(a=>norm(a)===norm(user));}
-function getMulti(name){return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(x=>x.value.toUpperCase()).sort();}
-function limitCB(name,max){document.querySelectorAll(`input[name="${name}"]`).forEach(box=>{box.addEventListener('change',()=>{const c=[...document.querySelectorAll(`input[name="${name}"]:checked`)];if(c.length>max)box.checked=false;updateAnsweredIndicators();});});}
-['q11_12','q13_14','q21_22','q23_24'].forEach(n=>limitCB(n,2));
-function multiAnswered(name){return getMulti(name).length>0;}
+function norm(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[()]/g,'');}
+function isTextOk(key,user){return (correctAnswers[key]||[]).some(a=>norm(a)===norm(user)||norm(a).replace(/\s/g,'')===norm(user).replace(/\s/g,''));}
 function updateAnsweredIndicators(){
  for(let q=1;q<=40;q++){
   const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
   if(!btn||btn.classList.contains('correct')||btn.classList.contains('incorrect')) continue;
-  let ok=false;const t=document.getElementById('q'+q);const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);
-  if(t&&t.tagName==='SELECT')ok=t.value!=='';
-  else if(t&&t.value.trim())ok=true;
-  else if(dz&&dz.querySelector('.drag-item'))ok=true;
-  else if([11,12].includes(q))ok=multiAnswered('q11_12');
-  else if([13,14].includes(q))ok=multiAnswered('q13_14');
-  else if([21,22].includes(q))ok=multiAnswered('q21_22');
-  else if([23,24].includes(q))ok=multiAnswered('q23_24');
+  let ok=false;const t=document.getElementById('q'+q);const r=document.querySelector(`input[name="q${q}"]:checked`);const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);
+  if(t&&t.value&&t.value.trim())ok=true;else if(r)ok=true;else if(dz&&dz.querySelector('.drag-item'))ok=true;
   btn.classList.toggle('answered',ok);
  }
  for(let p=1;p<=4;p++)updateAttemptedCount(p);
 }
 function updateAttemptedCount(p){
- let c=0;
- for(let q=(p-1)*10+1;q<=p*10;q++){
-  const t=document.getElementById('q'+q);const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);
-  let ok=false;
-  if(t&&t.tagName==='SELECT')ok=t.value!=='';
-  else if(t&&t.value.trim())ok=true;
-  else if(dz&&dz.querySelector('.drag-item'))ok=true;
-  else if([11,12].includes(q))ok=multiAnswered('q11_12');
-  else if([13,14].includes(q))ok=multiAnswered('q13_14');
-  else if([21,22].includes(q))ok=multiAnswered('q21_22');
-  else if([23,24].includes(q))ok=multiAnswered('q23_24');
-  if(ok)c++;
- }
- const w=document.querySelectorAll('.footer__questionWrapper___1tZ46')[p-1];
- const el=w&&w.querySelector('.attemptedCount');if(el)el.textContent=c+' of 10';
+ let c=0;for(let q=(p-1)*10+1;q<=p*10;q++){const t=document.getElementById('q'+q);const r=document.querySelector(`input[name="q${q}"]:checked`);const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);let ok=false;if(t&&t.value&&t.value.trim())ok=true;else if(r)ok=true;else if(dz&&dz.querySelector('.drag-item'))ok=true;if(ok)c++;}
+ const w=document.querySelectorAll('.footer__questionWrapper___1tZ46')[p-1];const el=w&&w.querySelector('.attemptedCount');if(el)el.textContent=c+' of 10';
 }
 function updatePlayIcon(){playPauseBtn.innerHTML=audioPlayer.paused?'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>':'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';}
-function showPlayOverlay() {
-    let o = document.getElementById("play-overlay");
-    if (o) o.remove();
-    const ap = document.getElementById("global-audio-player") || (typeof audioPlayer !== "undefined" ? audioPlayer : null);
-    if (ap && ap.paused) {
-        ap.play().catch(function(){});
-    }
-}
-function showPlayButton() {
-    showPlayOverlay();
-}
+function showPlayOverlay(){let o=document.getElementById('play-overlay');if(!o){o=document.createElement('div');o.id='play-overlay';o.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#4a90e2;color:#fff;padding:12px 22px;border-radius:8px;cursor:pointer;z-index:1000;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.2)';o.textContent='▶ Click to Start Audio';o.onclick=()=>audioPlayer.play().then(()=>{o.remove();updatePlayIcon();});document.body.appendChild(o);}}
 function switchToPart(p,andPlay=true){if(currentPart!==p)currentQuestion=(p-1)*10+1;currentPart=p;audioPlayer.src=audioSources[p];audioPlayer.load();document.querySelectorAll('.question-part').forEach(el=>el.classList.add('hidden'));document.getElementById('part-'+p).classList.remove('hidden');updateNav();if(andPlay){const pr=audioPlayer.play();if(pr)pr.catch(showPlayOverlay);}updatePlayIcon();}
 function updateNav(){document.querySelectorAll('.footer__questionWrapper___1tZ46').forEach((w,i)=>{w.classList.remove('selected');updateAttemptedCount(i+1);});const cur=document.querySelectorAll('.footer__questionWrapper___1tZ46')[currentPart-1];if(cur)cur.classList.add('selected');document.getElementById('prevBtn').disabled=currentQuestion===1;document.getElementById('nextBtn').disabled=currentQuestion===40;}
-function goToQuestion(q){currentQuestion=q;let p=1;if(q>10&&q<=20)p=2;else if(q>20&&q<=30)p=3;else if(q>30)p=4;if(currentPart!==p)switchToPart(p,false);document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn)btn.classList.add('active');let el=document.getElementById('q'+q)||document.querySelector(`.drop-zone[data-question="q${q}"]`);if(!el){if([11,12].includes(q))el=document.querySelector('input[name="q11_12"]');if([13,14].includes(q))el=document.querySelector('input[name="q13_14"]');if([21,22].includes(q))el=document.querySelector('input[name="q21_22"]');if([23,24].includes(q))el=document.querySelector('input[name="q23_24"]');}if(el){const box=el.closest('.question');if(box){box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),1000);}}updateNav();}
+function goToQuestion(q){currentQuestion=q;let p=1;if(q>10&&q<=20)p=2;else if(q>20&&q<=30)p=3;else if(q>30)p=4;if(currentPart!==p)switchToPart(p,false);document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn)btn.classList.add('active');let el=document.getElementById('q'+q)||document.querySelector(`input[name="q${q}"]`)||document.querySelector(`.drop-zone[data-question="q${q}"]`);if(el){const box=el.closest('.question');if(box){box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),1000);}}updateNav();}
 function nextQ(){if(currentQuestion<40)goToQuestion(currentQuestion+1);}function previousQ(){if(currentQuestion>1)goToQuestion(currentQuestion-1);}
-function scoreMulti(name,correct,qa,qb){const sel=getMulti(name);const corr=new Set(correct.map(x=>x.toUpperCase()));let sc=0;sel.forEach(s=>{if(corr.has(s))sc++;});const ba=document.querySelector(`.subQuestion[onclick="goToQuestion(${qa})"]`);const bb=document.querySelector(`.subQuestion[onclick="goToQuestion(${qb})"]`);if(sc===2){if(ba){ba.classList.remove('answered');ba.classList.add('correct');}if(bb){bb.classList.remove('answered');bb.classList.add('correct');}}else if(sc===1){if(ba){ba.classList.remove('answered');ba.classList.add('correct');}if(bb){bb.classList.remove('answered');bb.classList.add('incorrect');}}else{if(ba){ba.classList.remove('answered');ba.classList.add('incorrect');}if(bb){bb.classList.remove('answered');bb.classList.add('incorrect');}}document.querySelectorAll(`input[name="${name}"]`).forEach(inp=>{const lab=inp.closest('label');if(!lab)return;lab.classList.remove('correct','incorrect');if(corr.has(inp.value.toUpperCase())&&inp.checked)lab.classList.add('correct');else if(inp.checked&&!corr.has(inp.value.toUpperCase()))lab.classList.add('incorrect');else if(corr.has(inp.value.toUpperCase()))lab.classList.add('correct');});return{sc,user:sel.length?sel.join(', '):'No Answer',correct:correct.join(' / ')};}
 function scoreToBand(s){if(s>=39)return'9.0';if(s>=37)return'8.5';if(s>=35)return'8.0';if(s>=32)return'7.5';if(s>=30)return'7.0';if(s>=26)return'6.5';if(s>=23)return'6.0';if(s>=18)return'5.5';if(s>=16)return'5.0';if(s>=13)return'4.5';if(s>=10)return'4.0';return'3.5 or below';}
 function checkAnswers(){
  let score=0;const results=[];document.querySelectorAll('.correct,.incorrect').forEach(el=>el.classList.remove('correct','incorrect'));
+ // text
  [1,2,3,4,5,6,7,8,9,10,31,32,33,34,35,36,37,38,39,40].forEach(q=>{const key='q'+q;const el=document.getElementById(key);const user=el?el.value.trim():'';const ok=isTextOk(key,user);if(el)el.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
- [['q11_12',correctAnswers.q11_12,11,12],['q13_14',correctAnswers.q13_14,13,14],['q21_22',correctAnswers.q21_22,21,22],['q23_24',correctAnswers.q23_24,23,24]].forEach(([name,corr,a,b])=>{const r=scoreMulti(name,corr,a,b);score+=r.sc;results.push({q:a,user:r.user,correct:r.correct+' (either order)',ok:r.sc>=1});results.push({q:b,user:r.user,correct:r.correct+' (either order)',ok:r.sc===2});});
- [15,16,17,18,19,20].forEach(q=>{const key='q'+q;const el=document.getElementById(key);const user=el?el.value:'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(el)el.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
- [25,26,27,28,29,30].forEach(q=>{const key='q'+q;const dz=document.querySelector(`.drop-zone[data-question="${key}"]`);const item=dz&&dz.querySelector('.drag-item');const user=item?item.getAttribute('data-value'):'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(dz)dz.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ // radio 17-20, 27-30
+ [17,18,19,20,27,28,29,30].forEach(q=>{const key='q'+q;const r=document.querySelector(`input[name="${key}"]:checked`);const user=r?r.value:'';const ok=!!r&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(r){const li=r.closest('li');if(li)li.classList.add(ok?'correct':'incorrect');}if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ // drag 11-16, 21-26
+ [11,12,13,14,15,16,21,22,23,24,25,26].forEach(q=>{const key='q'+q;const dz=document.querySelector(`.drop-zone[data-question="${key}"]`);const item=dz&&dz.querySelector('.drag-item');const user=item?item.getAttribute('data-value'):'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(dz)dz.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
  results.sort((a,b)=>a.q-b.q);
  const partScores=[0,0,0,0];for(let p=1;p<=4;p++){let c=0;for(let q=(p-1)*10+1;q<=p*10;q++){const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn&&btn.classList.contains('correct'))c++;}partScores[p-1]=c;}
  const deliver=document.getElementById('deliver-button');deliver.innerHTML=`<span>Score: ${score} / 40</span>`;deliver.disabled=true;document.querySelectorAll('.answer-input,input[type=radio],input[type=checkbox],select').forEach(i=>i.disabled=true);document.querySelectorAll('.drag-item').forEach(i=>{i.setAttribute('draggable','false');i.style.cursor='default';});
@@ -559,9 +574,14 @@ function checkAnswers(){
 }
 function setupDrag(item){item.addEventListener('dragstart',function(e){draggedElement=this;this.classList.add('dragging');e.dataTransfer.effectAllowed='move';});item.addEventListener('dragend',function(){this.classList.remove('dragging');});}
 document.querySelectorAll('.drag-item').forEach(setupDrag);
-document.querySelectorAll('.drop-zone').forEach(zone=>{zone.addEventListener('dragover',function(e){e.preventDefault();this.classList.add('drag-over');});zone.addEventListener('dragleave',function(){this.classList.remove('drag-over');});zone.addEventListener('drop',function(e){e.preventDefault();this.classList.remove('drag-over');if(!draggedElement)return;const existing=this.querySelector('.drag-item');if(existing&&existing!==draggedElement){const list=document.getElementById('part3-options');if(list)list.appendChild(existing);}const ph=this.querySelector('span');if(ph)ph.remove();this.appendChild(draggedElement);draggedElement.classList.remove('dragging','selected');draggedElement=null;updateAnsweredIndicators();});});
-document.body.addEventListener('click',function(e){const item=e.target.closest('.drag-item');if(item&&item.getAttribute('draggable')==='true'){document.querySelectorAll('.drag-item.selected').forEach(i=>i.classList.remove('selected'));item.classList.add('selected');draggedElement=item;return;}const dz=e.target.closest('.drop-zone');if(dz&&draggedElement){const existing=dz.querySelector('.drag-item');if(existing&&existing!==draggedElement){const list=document.getElementById('part3-options');if(list)list.appendChild(existing);}const ph=dz.querySelector('span');if(ph)ph.remove();dz.appendChild(draggedElement);draggedElement.classList.remove('selected');draggedElement=null;updateAnsweredIndicators();}});
-const optList=document.getElementById('part3-options');if(optList){optList.addEventListener('dragover',e=>{e.preventDefault();});optList.addEventListener('drop',function(e){e.preventDefault();if(draggedElement){this.appendChild(draggedElement);draggedElement.classList.remove('dragging','selected');draggedElement=null;updateAnsweredIndicators();}});}
+function homeListFor(item){const layout=item.closest('.match-layout');return layout?layout.querySelector('.matching-options-list'):null;}
+document.querySelectorAll('.drop-zone').forEach(zone=>{
+ zone.addEventListener('dragover',function(e){e.preventDefault();this.classList.add('drag-over');});
+ zone.addEventListener('dragleave',function(){this.classList.remove('drag-over');});
+ zone.addEventListener('drop',function(e){e.preventDefault();this.classList.remove('drag-over');if(!draggedElement)return;const existing=this.querySelector('.drag-item');if(existing&&existing!==draggedElement){const list=homeListFor(existing)||homeListFor(draggedElement);if(list)list.appendChild(existing);}const ph=this.querySelector('span');if(ph)ph.remove();this.appendChild(draggedElement);draggedElement.classList.remove('dragging','selected');draggedElement=null;updateAnsweredIndicators();});
+});
+document.body.addEventListener('click',function(e){const item=e.target.closest('.drag-item');if(item&&item.getAttribute('draggable')==='true'){document.querySelectorAll('.drag-item.selected').forEach(i=>i.classList.remove('selected'));item.classList.add('selected');draggedElement=item;return;}const dz=e.target.closest('.drop-zone');if(dz&&draggedElement){const existing=dz.querySelector('.drag-item');if(existing&&existing!==draggedElement){const list=homeListFor(existing)||homeListFor(draggedElement);if(list)list.appendChild(existing);}const ph=dz.querySelector('span');if(ph)ph.remove();dz.appendChild(draggedElement);draggedElement.classList.remove('selected');draggedElement=null;updateAnsweredIndicators();}});
+document.querySelectorAll('.matching-options-list').forEach(list=>{list.addEventListener('dragover',e=>{e.preventDefault();});list.addEventListener('drop',function(e){e.preventDefault();if(draggedElement){this.appendChild(draggedElement);draggedElement.classList.remove('dragging','selected');draggedElement=null;updateAnsweredIndicators();}});});
 function highlightText(){if(!selectedRange||selectedRange.collapsed){closeCM();return;}try{const s=document.createElement('span');s.className='highlight';selectedRange.surroundContents(s);}catch(e){}closeCM();}
 function addComment(){const t=prompt('Enter comment:');if(!t||!selectedRange||selectedRange.collapsed){closeCM();return;}try{const s=document.createElement('span');s.className='comment-highlight';const tip=document.createElement('span');tip.className='comment-tooltip';tip.textContent=t;s.appendChild(tip);selectedRange.surroundContents(s);}catch(e){}closeCM();}
 function clearAllHighlights(){document.querySelectorAll('.highlight,.comment-highlight').forEach(el=>{const p=el.parentNode;while(el.firstChild){if(el.firstChild.classList&&el.firstChild.classList.contains('comment-tooltip'))el.removeChild(el.firstChild);else p.insertBefore(el.firstChild,el);}p.removeChild(el);});closeCM();}

@@ -322,7 +322,7 @@ function DashboardHome({
               >
                 <Users className="w-6 h-6" />
               </motion.div>
-              <div className="text-4xl font-extrabold text-slate-900 dark:text-white mb-1 font-mono">50,000+</div>
+              <div className="text-4xl font-extrabold text-slate-900 dark:text-white mb-1 font-mono">20+</div>
               <div className="text-slate-500 dark:text-slate-400 font-medium text-sm">Active Students</div>
             </motion.div>
 
@@ -337,7 +337,7 @@ function DashboardHome({
               >
                 <HelpCircle className="w-6 h-6" />
               </motion.div>
-              <div className="text-4xl font-extrabold text-slate-900 dark:text-white mb-1 font-mono">15,000+</div>
+              <div className="text-4xl font-extrabold text-slate-900 dark:text-white mb-1 font-mono">400+</div>
               <div className="text-slate-500 dark:text-slate-400 font-medium text-sm">Practice Questions</div>
             </motion.div>
 
@@ -352,8 +352,8 @@ function DashboardHome({
               >
                 <Layers className="w-6 h-6" />
               </motion.div>
-              <div className="text-4xl font-extrabold text-slate-900 dark:text-white mb-1 font-mono">200+</div>
-              <div className="text-slate-500 dark:text-slate-400 font-medium text-sm">Mock Tests</div>
+              <div className="text-4xl font-extrabold text-slate-900 dark:text-white mb-1 font-mono">10</div>
+              <div className="text-slate-500 dark:text-slate-400 font-medium text-sm">Full Mock Tests</div>
             </motion.div>
 
             <motion.div 

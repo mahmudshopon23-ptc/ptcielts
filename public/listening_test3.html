@@ -1,10 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base href="./">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Listening Test 02</title>
+<title>Listening Test 03</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16px;color:#222}
@@ -23,8 +22,8 @@ body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16p
 .question{margin-bottom:34px}
 .question p{margin-bottom:10px}
 .question-prompt{margin-bottom:16px}
-.question ul{display:flex;flex-direction:column;list-style:none;padding-left:0;margin:8px 0 16px;gap:8px;width:100%}
-.question ul li{display:flex;flex-direction:row;align-items:flex-start;width:100%;margin-bottom:6px;line-height:1.5}
+.question ul{list-style:none;padding-left:0}
+.question ul li{margin-bottom:6px}
 .answer-input{border:1px solid #888;border-radius:4px;background:#fff;padding:3px 6px;font-size:16px;text-align:center;margin:0 4px}
 .answer-input::placeholder{color:#999;font-weight:bold}
 .answer-input.correct{border-color:#28a745;background:#e9f7ef}
@@ -97,8 +96,8 @@ label.incorrect{color:#721c24}
 #result-details td:first-child{font-weight:bold;text-align:center}
 .result-correct{color:#28a745;font-weight:bold}
 .result-incorrect{color:#dc3545;font-weight:bold}
-.two-col-checks{display:flex;flex-direction:column;gap:8px;margin:10px 0 16px;width:100%}
-.two-col-checks label{display:flex;flex-direction:row;align-items:flex-start;gap:8px;width:100%;min-width:0;cursor:pointer;line-height:1.5}
+.two-col-checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0 12px}
+.two-col-checks label{display:flex;align-items:center;gap:6px;min-width:240px}
 .context-menu{position:absolute;background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:1000;display:none;min-width:130px}
 .context-menu-item{padding:11px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid #f0f0f0}
 .context-menu-item:hover{background:#f8f9fa}
@@ -116,7 +115,7 @@ label.incorrect{color:#721c24}
 </head>
 <body>
 <div class="header">
-  <div class="test-title">Listening Test 02</div>
+  <div class="test-title">Listening Test 03</div>
   <div class="header-icons">
     <button id="play-pause-btn" class="icon" title="Play/Pause">
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -143,40 +142,31 @@ label.incorrect{color:#721c24}
         <p>Write <strong>ONE WORD AND/OR A NUMBER</strong> for each answer.</p>
       </div>
       <div class="notes-block">
-        <h3>FAMILY EXCURSIONS</h3>
-        <h4>Cruise on a lake</h4>
+        <h3>Hinchingbrooke Country Park</h3>
+        <h4>The park</h4>
         <ul>
-          <li>Travel on an old steamship <em>(example)</em></li>
-          <li>Can take photos of the <input type="text" class="answer-input" id="q1" placeholder="1" style="width:130px"> that surround the lake</li>
+          <li>Area: <input type="text" class="answer-input" id="q1" placeholder="1" style="width:120px"> hectares</li>
+          <li>Habitats: wetland, grassland and woodland</li>
+          <li>Wetland: lakes, ponds and a <input type="text" class="answer-input" id="q2" placeholder="2" style="width:120px"></li>
+          <li>Wildlife includes birds, insects and animals</li>
         </ul>
-        <h4>Farm visit</h4>
+        <h4>Subjects studied in educational visits include</h4>
         <ul>
-          <li>Children can help feed the sheep</li>
-          <li>Visit can include a 40-minute ride on a <input type="text" class="answer-input" id="q2" placeholder="2" style="width:130px"></li>
-          <li>Visitors can walk in the farm’s <input type="text" class="answer-input" id="q3" placeholder="3" style="width:130px"> by the lake</li>
-          <li><input type="text" class="answer-input" id="q4" placeholder="4" style="width:130px"> is available at extra cost</li>
+          <li>Science: Children look at <input type="text" class="answer-input" id="q3" placeholder="3" style="width:120px"> about plants, etc.</li>
+          <li>Geography: includes learning to use a <input type="text" class="answer-input" id="q4" placeholder="4" style="width:120px"> and compass</li>
+          <li>History: changes in land use</li>
+          <li>Leisure and tourism: mostly concentrates on the park’s <input type="text" class="answer-input" id="q5" placeholder="5" style="width:120px"></li>
+          <li>Music: Children make <input type="text" class="answer-input" id="q6" placeholder="6" style="width:120px"> with natural materials, and experiment with rhythm and speed.</li>
         </ul>
-        <h4>Cycling trips</h4>
+        <h4>Benefits of outdoor educational visits</h4>
         <ul>
-          <li>Cyclists explore the Back Road</li>
-          <li>A <input type="text" class="answer-input" id="q5" placeholder="5" style="width:130px"> is provided</li>
-          <li>Only suitable for cyclists who have some <input type="text" class="answer-input" id="q6" placeholder="6" style="width:130px">
-            <ul>
-              <li>Bikes can be hired from <input type="text" class="answer-input" id="q7" placeholder="7" style="width:140px"> (near the Cruise Ship Terminal)</li>
-            </ul>
-          </li>
-          <li>Cyclists need:
-            <ul>
-              <li>a repair kit</li>
-              <li>food and drink</li>
-              <li>a <input type="text" class="answer-input" id="q8" placeholder="8" style="width:130px"> (can be hired)</li>
-            </ul>
-          </li>
-          <li>There are no <input type="text" class="answer-input" id="q9" placeholder="9" style="width:130px"> or accommodation in the area</li>
+          <li>They give children a feeling of <input type="text" class="answer-input" id="q7" placeholder="7" style="width:120px"> that they may not have elsewhere.</li>
+          <li>Children learn new <input type="text" class="answer-input" id="q8" placeholder="8" style="width:120px"> and gain self-confidence.</li>
         </ul>
-        <h4>Cost</h4>
+        <h4>Practical issues</h4>
         <ul>
-          <li>Total cost for whole family of cruise and farm visit: $<input type="text" class="answer-input" id="q10" placeholder="10" style="width:100px"></li>
+          <li>Cost per child: £ <input type="text" class="answer-input" id="q9" placeholder="9" style="width:100px"></li>
+          <li>Adults, such as <input type="text" class="answer-input" id="q10" placeholder="10" style="width:120px">, free</li>
         </ul>
       </div>
     </div>
@@ -193,65 +183,71 @@ label.incorrect{color:#721c24}
       <div class="question-prompt">
         <p><strong>Questions 11 and 12</strong></p>
         <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>What are the <strong>TWO</strong> main reasons why this site has been chosen for the housing development?</p>
+        <p>Which <strong>TWO</strong> changes have been made so far during the refurbishment of the theatre?</p>
       </div>
       <div class="two-col-checks">
-        <label><input type="checkbox" name="q11_12" value="A"> <strong>A</strong> It has suitable geographical features.</label>
-        <label><input type="checkbox" name="q11_12" value="B"> <strong>B</strong> There is easy access to local facilities.</label>
-        <label><input type="checkbox" name="q11_12" value="C"> <strong>C</strong> It has good connections with the airport.</label>
-        <label><input type="checkbox" name="q11_12" value="D"> <strong>D</strong> The land is of little agricultural value.</label>
-        <label><input type="checkbox" name="q11_12" value="E"> <strong>E</strong> It will be convenient for workers.</label>
+        <label><input type="checkbox" name="q11_12" value="A"> <strong>A</strong> Some rooms now have a different use.</label>
+        <label><input type="checkbox" name="q11_12" value="B"> <strong>B</strong> A different type of seating has been installed.</label>
+        <label><input type="checkbox" name="q11_12" value="C"> <strong>C</strong> An elevator has been installed.</label>
+        <label><input type="checkbox" name="q11_12" value="D"> <strong>D</strong> The outside of the building has been repaired.</label>
+        <label><input type="checkbox" name="q11_12" value="E"> <strong>E</strong> Extra seats have been added.</label>
       </div>
     </div>
     <div class="question">
       <div class="question-prompt">
         <p><strong>Questions 13 and 14</strong></p>
         <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
-        <p>Which <strong>TWO</strong> aspects of the planned housing development have people given positive feedback about?</p>
+        <p>Which <strong>TWO</strong> facilities does the theatre currently offer to the public?</p>
       </div>
       <div class="two-col-checks">
-        <label><input type="checkbox" name="q13_14" value="A"> <strong>A</strong> the facilities for cyclists</label>
-        <label><input type="checkbox" name="q13_14" value="B"> <strong>B</strong> the impact on the environment</label>
-        <label><input type="checkbox" name="q13_14" value="C"> <strong>C</strong> the encouragement of good relations between residents</label>
-        <label><input type="checkbox" name="q13_14" value="D"> <strong>D</strong> the low cost of all the accommodation</label>
-        <label><input type="checkbox" name="q13_14" value="E"> <strong>E</strong> the rural location</label>
+        <label><input type="checkbox" name="q13_14" value="A"> <strong>A</strong> rooms for hire</label>
+        <label><input type="checkbox" name="q13_14" value="B"> <strong>B</strong> backstage tours</label>
+        <label><input type="checkbox" name="q13_14" value="C"> <strong>C</strong> hire of costumes</label>
+        <label><input type="checkbox" name="q13_14" value="D"> <strong>D</strong> a bookshop</label>
+        <label><input type="checkbox" name="q13_14" value="E"> <strong>E</strong> a café</label>
       </div>
     </div>
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 15–20</strong></p>
-        <p>Label the map below.</p>
-        <p>Write the correct letter, <strong>A–I</strong>, next to Questions 15–20.</p>
+        <p><strong>Questions 15 and 16</strong></p>
+        <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
+        <p>Which <strong>TWO</strong> workshops does the theatre currently offer?</p>
+      </div>
+      <div class="two-col-checks">
+        <label><input type="checkbox" name="q15_16" value="A"> <strong>A</strong> sound</label>
+        <label><input type="checkbox" name="q15_16" value="B"> <strong>B</strong> acting</label>
+        <label><input type="checkbox" name="q15_16" value="C"> <strong>C</strong> making puppets</label>
+        <label><input type="checkbox" name="q15_16" value="D"> <strong>D</strong> make-up</label>
+        <label><input type="checkbox" name="q15_16" value="E"> <strong>E</strong> lighting</label>
+      </div>
+    </div>
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 17–20</strong></p>
+        <p>Label the plan below.</p>
+        <p>Write the correct letter, <strong>A–G</strong>, next to Questions 17–20.</p>
       </div>
       <div class="map-container">
-        <img src="assets/test3_map.jpg" alt="Housing development map" style="max-width:100%;height:auto;border:1px solid #ccc;border-radius:4px">
+        <img src="https://ieltstrainingonline.com/wp-content/uploads/2020/09/Cam-11-Test-2-Q17-20.jpg" alt="Ground floor plan of theatre">
       </div>
       <table class="matching-table" style="margin-top:12px">
         <thead><tr><th>Feature</th><th>Location</th></tr></thead>
         <tbody>
-          <tr><td><strong>15</strong> School</td><td>
-            <select class="select-answer answer-input" id="q15"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
-          </td></tr>
-          <tr><td><strong>16</strong> Sports centre</td><td>
-            <select class="select-answer answer-input" id="q16"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
-          </td></tr>
-          <tr><td><strong>17</strong> Clinic</td><td>
+          <tr><td><strong>17</strong> box office</td><td>
             <select class="select-answer answer-input" id="q17"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select>
           </td></tr>
-          <tr><td><strong>18</strong> Community centre</td><td>
+          <tr><td><strong>18</strong> theatre manager’s office</td><td>
             <select class="select-answer answer-input" id="q18"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select>
           </td></tr>
-          <tr><td><strong>19</strong> Supermarket</td><td>
+          <tr><td><strong>19</strong> lighting box</td><td>
             <select class="select-answer answer-input" id="q19"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select>
           </td></tr>
-          <tr><td><strong>20</strong> Playground</td><td>
+          <tr><td><strong>20</strong> artistic director’s offices</td><td>
             <select class="select-answer answer-input" id="q20"><option value="">Select</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select>
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select>
           </td></tr>
         </tbody>
       </table>
@@ -269,48 +265,50 @@ label.incorrect{color:#721c24}
       <div class="question-prompt">
         <p><strong>Questions 21–26</strong></p>
         <p>Complete the notes below.</p>
-        <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
+        <p>Write <strong>ONE WORD AND/OR A NUMBER</strong> for each answer.</p>
       </div>
       <div class="notes-block">
-        <p><strong>What Hazel should analyse about items in newspapers:</strong></p>
+        <h3>Background on school marching band</h3>
         <ul>
-          <li>what <input type="text" class="answer-input" id="q21" placeholder="21" style="width:130px"> the item is on</li>
-          <li>the <input type="text" class="answer-input" id="q22" placeholder="22" style="width:130px"> of the item, including the headline</li>
-          <li>any <input type="text" class="answer-input" id="q23" placeholder="23" style="width:130px"> accompanying the item</li>
-          <li>the <input type="text" class="answer-input" id="q24" placeholder="24" style="width:130px"> of the item, e.g. what’s made prominent</li>
-          <li>the writer’s main <input type="text" class="answer-input" id="q25" placeholder="25" style="width:130px"></li>
-          <li>the <input type="text" class="answer-input" id="q26" placeholder="26" style="width:130px"> the writer may make about the reader</li>
+          <li>It consists of around <input type="text" class="answer-input" id="q21" placeholder="21" style="width:120px"> students.</li>
+          <li>It is due to play in a <input type="text" class="answer-input" id="q22" placeholder="22" style="width:130px"> band competition.</li>
+          <li>It has been invited to play in the town’s <input type="text" class="answer-input" id="q23" placeholder="23" style="width:130px">.</li>
+          <li>They have listened to a talk by a <input type="text" class="answer-input" id="q24" placeholder="24" style="width:130px">.</li>
+          <li>Joe will discuss a <input type="text" class="answer-input" id="q25" placeholder="25" style="width:130px"> with the band.</li>
+          <li>Joe hopes the band will attend a <input type="text" class="answer-input" id="q26" placeholder="26" style="width:130px"> next month.</li>
         </ul>
       </div>
     </div>
     <div class="question">
       <div class="question-prompt">
         <p><strong>Questions 27–30</strong></p>
-        <p>What does Hazel decide to do about each of the following types of articles?</p>
-        <p>Write the correct letter, <strong>A, B or C</strong>, next to Questions 27–30.</p>
+        <p>What problem does Joe mention in connection with each of the following band members?</p>
+        <p>Choose <strong>FOUR</strong> answers from the box and write the correct letter, <strong>A–F</strong>, next to Questions 27–30.</p>
       </div>
-      <div class="notes-block" style="margin-bottom:16px">
-        <p><strong>A</strong> She will definitely look for a suitable article.</p>
-        <p><strong>B</strong> She may look for a suitable article.</p>
-        <p><strong>C</strong> She definitely won’t look for an article.</p>
+      <div class="match-layout">
+        <div class="match-options-box">
+          <p>Problems</p>
+          <div class="matching-options-list" id="part3-options">
+            <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> makes a lot of mistakes in rehearsals</div>
+            <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> keeps making unhelpful suggestions</div>
+            <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> has difficulty with rhythm</div>
+            <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> misses too many rehearsals</div>
+            <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> has a health problem</div>
+            <div class="drag-item" draggable="true" data-value="F"><strong>F</strong> doesn’t mix with other students</div>
+          </div>
+        </div>
+        <div class="match-questions-box">
+          <table class="matching-table">
+            <thead><tr><th>Band members</th><th>Problem</th></tr></thead>
+            <tbody>
+              <tr><td><strong>27</strong> flautist</td><td><div class="drop-zone" data-question="q27"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>28</strong> trumpeter</td><td><div class="drop-zone" data-question="q28"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>29</strong> trombonist</td><td><div class="drop-zone" data-question="q29"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>30</strong> percussionist</td><td><div class="drop-zone" data-question="q30"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <table class="matching-table">
-        <thead><tr><th>Types of articles</th><th>Decision</th></tr></thead>
-        <tbody>
-          <tr><td><strong>27</strong> national news item</td><td>
-            <select class="select-answer answer-input" id="q27"><option value="">Select</option><option>A</option><option>B</option><option>C</option></select>
-          </td></tr>
-          <tr><td><strong>28</strong> editorial</td><td>
-            <select class="select-answer answer-input" id="q28"><option value="">Select</option><option>A</option><option>B</option><option>C</option></select>
-          </td></tr>
-          <tr><td><strong>29</strong> human interest</td><td>
-            <select class="select-answer answer-input" id="q29"><option value="">Select</option><option>A</option><option>B</option><option>C</option></select>
-          </td></tr>
-          <tr><td><strong>30</strong> arts</td><td>
-            <select class="select-answer answer-input" id="q30"><option value="">Select</option><option>A</option><option>B</option><option>C</option></select>
-          </td></tr>
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
@@ -328,35 +326,43 @@ label.incorrect{color:#721c24}
         <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
       </div>
       <div class="notes-block">
-        <h3>Research in the area around the Chembe Bird Sanctuary</h3>
-        <h4>The importance of birds of prey to the local communities</h4>
+        <h3>Maple syrup</h3>
+        <h4>What is maple syrup?</h4>
         <ul>
-          <li>They destroy <input type="text" class="answer-input" id="q31" placeholder="31" style="width:130px"> and other rodents.</li>
-          <li>They help to prevent farmers from being bitten by <input type="text" class="answer-input" id="q32" placeholder="32" style="width:130px"></li>
-          <li>They have been an important part of the local culture for many years.</li>
-          <li>They now support the economy by encouraging <input type="text" class="answer-input" id="q33" placeholder="33" style="width:130px"> in the area.</li>
+          <li>made from the sap of the maple tree</li>
+          <li>added to food or used in cooking</li>
+          <li>colour described as <input type="text" class="answer-input" id="q31" placeholder="31" style="width:120px"></li>
+          <li>very <input type="text" class="answer-input" id="q32" placeholder="32" style="width:120px"> compared to refined sugar</li>
         </ul>
-        <h4>Falling numbers of birds of prey</h4>
+        <h4>The maple tree</h4>
         <ul>
-          <li>The birds may be accidentally killed
-            <ul>
-              <li>by <input type="text" class="answer-input" id="q34" placeholder="34" style="width:130px"> when they are hunting or sleeping</li>
-              <li>by electrocution from contact with power lines, especially at times when there is a lot of <input type="text" class="answer-input" id="q35" placeholder="35" style="width:130px"></li>
-            </ul>
-          </li>
-          <li>Local farmers may illegally shoot them or <input type="text" class="answer-input" id="q36" placeholder="36" style="width:130px"> them.</li>
+          <li>has many species</li>
+          <li>needs sunny days and cool nights</li>
+          <li>maple leaf has been on the Canadian flag since 1964</li>
+          <li>needs moist soil but does not need fertiliser as well</li>
+          <li>best growing conditions and <input type="text" class="answer-input" id="q33" placeholder="33" style="width:120px"> are in Canada and North America</li>
         </ul>
-        <h4>Ways of protecting chickens from birds of prey</h4>
+        <h4>Early maple sugar producers</h4>
         <ul>
-          <li>clearing away vegetation from the area (unhelpful)</li>
-          <li>providing a <input type="text" class="answer-input" id="q37" placeholder="37" style="width:130px"> for chickens (expensive)</li>
-          <li>frightening birds of prey by
-            <ul>
-              <li>keeping a <input type="text" class="answer-input" id="q38" placeholder="38" style="width:130px"></li>
-              <li>making a <input type="text" class="answer-input" id="q39" placeholder="39" style="width:130px"> – e.g. with metal objects</li>
-            </ul>
-          </li>
-          <li>A <input type="text" class="answer-input" id="q40" placeholder="40" style="width:130px"> of methods is usually most effective.</li>
+          <li>made holes in the tree trunks</li>
+          <li>used hot <input type="text" class="answer-input" id="q34" placeholder="34" style="width:120px"> to heat the sap</li>
+          <li>used tree bark to make containers for collection</li>
+          <li>sweetened food and drink with sugar</li>
+        </ul>
+        <h4>Today’s maple syrup</h4>
+        <p><em>The trees</em></p>
+        <ul>
+          <li>Tree trunks may not have the correct <input type="text" class="answer-input" id="q35" placeholder="35" style="width:120px"> until they have been growing for 40 years.</li>
+          <li>The changing temperature and movement of water within the tree produces the sap.</li>
+        </ul>
+        <p><em>The production</em></p>
+        <ul>
+          <li>A tap drilled into the trunk and a <input type="text" class="answer-input" id="q36" placeholder="36" style="width:120px"> carries the sap into a bucket.</li>
+          <li>Large pans of sap called evaporators are heated by means of a <input type="text" class="answer-input" id="q37" placeholder="37" style="width:120px">.</li>
+          <li>A lot of <input type="text" class="answer-input" id="q38" placeholder="38" style="width:120px"> is produced during the evaporation process.</li>
+          <li>‘Sugar sand’ is removed because it makes the syrup look <input type="text" class="answer-input" id="q39" placeholder="39" style="width:120px"> and affects the taste.</li>
+          <li>The syrup is ready for use.</li>
+          <li>A huge quantity of sap is needed to make a <input type="text" class="answer-input" id="q40" placeholder="40" style="width:120px"> of maple syrup.</li>
         </ul>
       </div>
     </div>
@@ -455,38 +461,41 @@ label.incorrect{color:#721c24}
 </div>
 
 <script>
-let currentPart = 1, currentQuestion = 1, selectedRange = null;
+let currentPart = 1, currentQuestion = 1, selectedRange = null, draggedElement = null;
 
 const audioSources = {
-    1: "https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test1-part1.m4a",
-    2: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test2-Section2.mp3",
-    3: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test3-Section3.mp3",
-    4: "https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test4-part4.mp3"
+  1: 'https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test1-part1.m4a',
+  2: 'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam11-Test2-Section2.mp3',
+  3: 'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test3-Section3.mp3',
+  4: 'https://ieltstrainingonline.com/wp-content/uploads/2022/06/cam17-test4-part4.mp3'
 };
 
 const correctAnswers = {
-  q1:['mountains'], q2:['horse'], q3:['garden','gardens'], q4:['lunch'],
-  q5:['map'], q6:['experience'], q7:['Ratchesons','ratchesons'], q8:['helmet'],
-  q9:['shops'], q10:['267'],
-  q11_12:['B','E'],
-  q13_14:['B','C'],
-  q15:['G'], q16:['C'], q17:['D'], q18:['B'], q19:['H'], q20:['A'],
-  q21:['page'], q22:['size'], q23:['graphic','graphics'], q24:['structure'],
-  q25:['purpose'], q26:['assumption','assumptions'],
-  q27:['A'], q28:['C'], q29:['C'], q30:['B'],
-  q31:['rats'], q32:['snakes'], q33:['tourism'], q34:['traffic'], q35:['rain'],
-  q36:['poison'], q37:['building'], q38:['dog'], q39:['noise'], q40:['combination']
+  q1:['69','sixty-nine','sixty nine'], q2:['stream'], q3:['data'], q4:['map'],
+  q5:['visitors'], q6:['sounds'], q7:['freedom'], q8:['skills'], q9:['4.95'],
+  q10:['leaders'],
+  q11_12:['A','B'],
+  q13_14:['B','D'],
+  q15_16:['C','E'],
+  q17:['G'], q18:['D'], q19:['B'], q20:['F'],
+  q21:['50'], q22:['regional'], q23:['carnival'], q24:['drummer'],
+  q25:['film'], q26:['parade'],
+  q27:['D'], q28:['B'], q29:['E'], q30:['F'],
+  q31:['golden'], q32:['healthy'], q33:['climate'], q34:['rock','rocks'],
+  q35:['diameter'], q36:['tube'], q37:['fire'], q38:['steam'],
+  q39:['cloudy'], q40:['litre','liter']
 };
 
 const displayAnswers = {
-  q1:'mountains', q2:'horse', q3:'garden(s)', q4:'lunch', q5:'map',
-  q6:'experience', q7:'Ratchesons', q8:'helmet', q9:'shops', q10:'267',
-  q11:'B / E', q12:'B / E (other)', q13:'B / C', q14:'B / C (other)',
-  q15:'G', q16:'C', q17:'D', q18:'B', q19:'H', q20:'A',
-  q21:'page', q22:'size', q23:'graphic(s)', q24:'structure', q25:'purpose', q26:'assumption(s)',
-  q27:'A', q28:'C', q29:'C', q30:'B',
-  q31:'rats', q32:'snakes', q33:'tourism', q34:'traffic', q35:'rain',
-  q36:'poison', q37:'building', q38:'dog', q39:'noise', q40:'combination'
+  q1:'69 / sixty-nine', q2:'stream', q3:'data', q4:'map', q5:'visitors',
+  q6:'sounds', q7:'freedom', q8:'skills', q9:'4.95', q10:'leaders',
+  q11:'A / B', q12:'A / B (other)', q13:'B / D', q14:'B / D (other)',
+  q15:'C / E', q16:'C / E (other)',
+  q17:'G', q18:'D', q19:'B', q20:'F',
+  q21:'50', q22:'regional', q23:'carnival', q24:'drummer', q25:'film', q26:'parade',
+  q27:'D', q28:'B', q29:'E', q30:'F',
+  q31:'golden', q32:'healthy', q33:'climate', q34:'rock(s)', q35:'diameter',
+  q36:'tube', q37:'fire', q38:'steam', q39:'cloudy', q40:'litre / liter'
 };
 
 const audioPlayer = document.getElementById('global-audio-player');
@@ -508,7 +517,7 @@ function limitCB(name,max){
     });
   });
 }
-['q11_12','q13_14'].forEach(n=>limitCB(n,2));
+['q11_12','q13_14','q15_16'].forEach(n=>limitCB(n,2));
 function multiAnswered(name){ return getMulti(name).length>0; }
 
 function updateAnsweredIndicators(){
@@ -517,12 +526,13 @@ function updateAnsweredIndicators(){
     if(!btn||btn.classList.contains('correct')||btn.classList.contains('incorrect')) continue;
     let ok=false;
     const t=document.getElementById('q'+q);
-    const r=document.querySelector(`input[name="q${q}"]:checked`);
+    const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);
     if(t && t.tagName==='SELECT') ok = t.value!=='';
     else if(t&&t.value.trim()) ok=true;
-    else if(r) ok=true;
+    else if(dz&&dz.querySelector('.drag-item')) ok=true;
     else if([11,12].includes(q)) ok=multiAnswered('q11_12');
     else if([13,14].includes(q)) ok=multiAnswered('q13_14');
+    else if([15,16].includes(q)) ok=multiAnswered('q15_16');
     btn.classList.toggle('answered',ok);
   }
   for(let p=1;p<=4;p++) updateAttemptedCount(p);
@@ -532,12 +542,14 @@ function updateAttemptedCount(p){
   let c=0;
   for(let q=(p-1)*10+1;q<=p*10;q++){
     const t=document.getElementById('q'+q);
+    const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);
     let ok=false;
     if(t && t.tagName==='SELECT') ok = t.value!=='';
     else if(t&&t.value.trim()) ok=true;
-    else if(document.querySelector(`input[name="q${q}"]:checked`)) ok=true;
+    else if(dz&&dz.querySelector('.drag-item')) ok=true;
     else if([11,12].includes(q)) ok=multiAnswered('q11_12');
     else if([13,14].includes(q)) ok=multiAnswered('q13_14');
+    else if([15,16].includes(q)) ok=multiAnswered('q15_16');
     if(ok) c++;
   }
   const w=document.querySelectorAll('.footer__questionWrapper___1tZ46')[p-1];
@@ -551,17 +563,17 @@ function updatePlayIcon(){
     : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
 }
 
-function showPlayOverlay() {
-    let o = document.getElementById("play-overlay");
-    if (o) o.remove();
-    const ap = document.getElementById("global-audio-player") || (typeof audioPlayer !== "undefined" ? audioPlayer : null);
-    if (ap && ap.paused) {
-        ap.play().catch(function(){});
-    }
+function showPlayOverlay(){
+  let o=document.getElementById('play-overlay');
+  if(!o){
+    o=document.createElement('div'); o.id='play-overlay';
+    o.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#4a90e2;color:#fff;padding:12px 22px;border-radius:8px;cursor:pointer;z-index:1000;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+    o.textContent='▶ Click to Start Audio';
+    o.onclick=()=>audioPlayer.play().then(()=>{o.remove();updatePlayIcon();});
+    document.body.appendChild(o);
+  }
 }
-function showPlayButton() {
-    showPlayOverlay();
-}
+
 function switchToPart(p, andPlay=true){
   if(currentPart!==p) currentQuestion=(p-1)*10+1;
   currentPart=p;
@@ -590,10 +602,11 @@ function goToQuestion(q){
   document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));
   const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
   if(btn) btn.classList.add('active');
-  let el=document.getElementById('q'+q)||document.querySelector(`input[name="q${q}"]`);
+  let el=document.getElementById('q'+q)||document.querySelector(`.drop-zone[data-question="q${q}"]`);
   if(!el){
     if([11,12].includes(q)) el=document.querySelector('input[name="q11_12"]');
     if([13,14].includes(q)) el=document.querySelector('input[name="q13_14"]');
+    if([15,16].includes(q)) el=document.querySelector('input[name="q15_16"]');
   }
   if(el){ const box=el.closest('.question'); if(box){ box.scrollIntoView({behavior:'smooth',block:'center'}); box.classList.add('flash'); setTimeout(()=>box.classList.remove('flash'),1000);} }
   updateNav();
@@ -631,7 +644,6 @@ function checkAnswers(){
   let score=0; const results=[];
   document.querySelectorAll('.correct,.incorrect').forEach(el=>el.classList.remove('correct','incorrect'));
 
-  // text fills
   [1,2,3,4,5,6,7,8,9,10,21,22,23,24,25,26,31,32,33,34,35,36,37,38,39,40].forEach(q=>{
     const key='q'+q; const el=document.getElementById(key);
     const user=el?el.value.trim():'';
@@ -643,10 +655,10 @@ function checkAnswers(){
     results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});
   });
 
-  // multi
   [
     ['q11_12',correctAnswers.q11_12,11,12],
-    ['q13_14',correctAnswers.q13_14,13,14]
+    ['q13_14',correctAnswers.q13_14,13,14],
+    ['q15_16',correctAnswers.q15_16,15,16]
   ].forEach(([name,corr,a,b])=>{
     const r=scoreMulti(name,corr,a,b);
     score+=r.sc;
@@ -654,12 +666,24 @@ function checkAnswers(){
     results.push({q:b,user:r.user,correct:r.correct+' (either order)',ok:r.sc===2});
   });
 
-  // selects 15-20, 27-30
-  [15,16,17,18,19,20,27,28,29,30].forEach(q=>{
+  [17,18,19,20].forEach(q=>{
     const key='q'+q; const el=document.getElementById(key);
     const user=el?el.value:'';
     const ok=!!user && (correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());
     if(el) el.classList.add(ok?'correct':'incorrect');
+    if(ok) score++;
+    const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
+    if(btn){ btn.classList.remove('answered'); btn.classList.add(ok?'correct':'incorrect'); }
+    results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});
+  });
+
+  [27,28,29,30].forEach(q=>{
+    const key='q'+q;
+    const dz=document.querySelector(`.drop-zone[data-question="${key}"]`);
+    const item=dz&&dz.querySelector('.drag-item');
+    const user=item?item.getAttribute('data-value'):'';
+    const ok=!!user && (correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());
+    if(dz) dz.classList.add(ok?'correct':'incorrect');
     if(ok) score++;
     const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
     if(btn){ btn.classList.remove('answered'); btn.classList.add(ok?'correct':'incorrect'); }
@@ -682,6 +706,7 @@ function checkAnswers(){
   deliver.innerHTML=`<span>Score: ${score} / 40</span>`;
   deliver.disabled=true;
   document.querySelectorAll('.answer-input,input[type=radio],input[type=checkbox],select').forEach(i=>i.disabled=true);
+  document.querySelectorAll('.drag-item').forEach(i=>{i.setAttribute('draggable','false'); i.style.cursor='default';});
 
   const band=scoreToBand(score);
   document.getElementById('score-summary').textContent=`You scored ${score} out of 40 · Approx. Band ${band}`;
@@ -701,6 +726,57 @@ function checkAnswers(){
   table+='</table>';
   document.getElementById('result-details').innerHTML=table;
   document.getElementById('result-modal').style.display='flex';
+}
+
+function setupDrag(item){
+  item.addEventListener('dragstart',function(e){ draggedElement=this; this.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; });
+  item.addEventListener('dragend',function(){ this.classList.remove('dragging'); });
+}
+document.querySelectorAll('.drag-item').forEach(setupDrag);
+document.querySelectorAll('.drop-zone').forEach(zone=>{
+  zone.addEventListener('dragover',function(e){ e.preventDefault(); this.classList.add('drag-over'); });
+  zone.addEventListener('dragleave',function(){ this.classList.remove('drag-over'); });
+  zone.addEventListener('drop',function(e){
+    e.preventDefault(); this.classList.remove('drag-over');
+    if(!draggedElement) return;
+    const existing=this.querySelector('.drag-item');
+    if(existing && existing!==draggedElement){
+      const list=document.getElementById('part3-options');
+      if(list) list.appendChild(existing);
+    }
+    const ph=this.querySelector('span'); if(ph) ph.remove();
+    this.appendChild(draggedElement);
+    draggedElement.classList.remove('dragging','selected');
+    draggedElement=null;
+    updateAnsweredIndicators();
+  });
+});
+document.body.addEventListener('click',function(e){
+  const item=e.target.closest('.drag-item');
+  if(item && item.getAttribute('draggable')==='true'){
+    document.querySelectorAll('.drag-item.selected').forEach(i=>i.classList.remove('selected'));
+    item.classList.add('selected'); draggedElement=item; return;
+  }
+  const dz=e.target.closest('.drop-zone');
+  if(dz && draggedElement){
+    const existing=dz.querySelector('.drag-item');
+    if(existing && existing!==draggedElement){
+      const list=document.getElementById('part3-options');
+      if(list) list.appendChild(existing);
+    }
+    const ph=dz.querySelector('span'); if(ph) ph.remove();
+    dz.appendChild(draggedElement);
+    draggedElement.classList.remove('selected'); draggedElement=null;
+    updateAnsweredIndicators();
+  }
+});
+const optList=document.getElementById('part3-options');
+if(optList){
+  optList.addEventListener('dragover',e=>{e.preventDefault();});
+  optList.addEventListener('drop',function(e){
+    e.preventDefault();
+    if(draggedElement){ this.appendChild(draggedElement); draggedElement.classList.remove('dragging','selected'); draggedElement=null; updateAnsweredIndicators(); }
+  });
 }
 
 function highlightText(){

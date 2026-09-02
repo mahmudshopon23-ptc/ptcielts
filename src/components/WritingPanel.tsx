@@ -1900,6 +1900,7 @@ export default function WritingPanel({
         onViewResults={() => {
           setShowDetailedExplanation(true);
         }}
+        onBackToMenu={onGoBack}
         candidateName={candidateName}
         onOptionsClick={onOptionsClick}
         isFullscreen={isFullscreen}

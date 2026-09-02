@@ -40,6 +40,7 @@ import {
   CheckCircle2,
   ArrowUpRight,
   Check,
+  FileText,
   HelpCircle,
   LogOut,
   Clock,
@@ -752,10 +753,11 @@ export default function Dashboard({
       return (
         <button
           onClick={onClick}
-          className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
+          className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shadow-2xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
+          title="This test has already been completed. Click to view detailed explanations and answers."
         >
-          <Check className="h-3.5 w-3.5 text-white stroke-[3]" />
-          <span>DONE (COMPLETED)</span>
+          <FileText className="h-3.5 w-3.5 text-white" />
+          <span>VIEW EXPLANATION</span>
         </button>
       );
     }
@@ -802,13 +804,7 @@ export default function Dashboard({
 
               <div className="border-t border-stone-100 dark:border-stone-850 pt-3 flex items-center justify-between text-[10px] font-mono text-stone-500 font-bold">
                 <span>Duration: 11-14 Mins</span>
-                <button 
-                  onClick={() => onSelectModule("speaking", test.id)}
-                  className="px-3.5 py-1.5 rounded-lg bg-stone-950 text-white hover:bg-rose-600 hover:text-white dark:bg-stone-800 dark:hover:bg-rose-600 text-[10px] font-mono font-bold uppercase transition flex items-center gap-1 cursor-pointer"
-                >
-                  <span>Enter Desk</span>
-                  <ChevronRight className="h-3 w-3" />
-                </button>
+                {renderCardActionButton("speaking", test.id, () => onSelectModule("speaking", test.id))}
               </div>
             </div>
           );

@@ -1,6 +1,7 @@
-import React, { useState } from "react";
-import { Shield, Book, Clock, Volume2, AlertCircle, ArrowLeft, Sun, Moon, Sparkles } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Shield, Book, Clock, Volume2, AlertCircle, ArrowLeft, Sun, Moon, Sparkles, User, Mail } from "lucide-react";
 import { getListeningFormattedDuration, getListeningShortFormatted } from "../data/listeningData";
+import { useSupabase } from "../context/SupabaseContext";
 
 interface InstructionScreenProps {
   candidateName: string;
@@ -33,13 +34,18 @@ export default function InstructionScreen({
   isFullMockMode = false,
   selectedTestId = 1,
 }: InstructionScreenProps) {
+  const { user, profile } = useSupabase();
   const isListening = activeModule === "listening";
   const isWriting = activeModule === "writing";
-  const [passportId, setPassportId] = React.useState("IELTS-CD-202658A");
-  const [candidateEmail, setCandidateEmail] = React.useState("mahmudshoponbd@gmail.com");
-  const [targetBand, setTargetBand] = React.useState("7.5");
 
-  const generatedExamId = generateExamId(candidateEmail, selectedTestId);
+  const loggedInEmail = user?.email || profile?.email || "";
+  const [candidateEmail, setCandidateEmail] = useState(loggedInEmail);
+
+  useEffect(() => {
+    if (loggedInEmail) {
+      setCandidateEmail(loggedInEmail);
+    }
+  }, [loggedInEmail]);
 
   return (
     <div className="bg-[#FAF8F5] min-h-screen py-12 px-4 dark:bg-stone-950 font-sans transition-all" id="instruction-verification-screen">
@@ -99,74 +105,46 @@ export default function InstructionScreen({
 
         {/* Candidate Detail Registration Form */}
         <div className="space-y-4">
-          <span className="text-xs font-bold text-stone-400 uppercase tracking-widest font-mono">Candidate Dossier Registration</span>
-          <div className="bg-stone-50 rounded-xl p-6 border border-stone-200 dark:bg-stone-950 dark:border-stone-850 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-stone-400 uppercase tracking-widest font-mono">
+              Candidate Dossier Registration
+            </span>
+            {user?.email && (
+              <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 rounded-full border border-emerald-200/50 dark:border-emerald-800/50">
+                Verified Account
+              </span>
+            )}
+          </div>
+
+          <div className="bg-stone-50 rounded-xl p-6 border border-stone-200 dark:bg-stone-950 dark:border-stone-850 grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
             <div>
-              <label className="text-stone-500 font-mono text-[10px] uppercase block mb-1 font-bold">Candidate Full Name</label>
+              <label className="text-stone-600 dark:text-stone-300 font-mono text-[11px] uppercase block mb-1.5 font-bold flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
+                <span>Candidate Full Name</span>
+              </label>
               <input
                 type="text"
                 value={candidateName}
                 onChange={(e) => setCandidateName && setCandidateName(e.target.value)}
-                className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg px-3 py-2 font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-blue-600"
+                className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg px-3.5 py-2.5 font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs"
                 placeholder="Enter candidate full name"
                 id="candidate-name-input"
               />
             </div>
 
             <div>
-              <label className="text-stone-500 font-mono text-[10px] uppercase block mb-1 font-bold">Passport / National ID</label>
-              <input
-                type="text"
-                value={passportId}
-                onChange={(e) => setPassportId(e.target.value)}
-                className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg px-3 py-2 font-mono font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-blue-600"
-                placeholder="Passport or ID Number"
-                id="candidate-passport-input"
-              />
-            </div>
-
-            <div>
-              <label className="text-stone-500 font-mono text-[10px] uppercase block mb-1 font-bold">Candidate Email</label>
+              <label className="text-stone-600 dark:text-stone-300 font-mono text-[11px] uppercase block mb-1.5 font-bold flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
+                <span>Candidate Email</span>
+              </label>
               <input
                 type="email"
                 value={candidateEmail}
                 onChange={(e) => setCandidateEmail(e.target.value)}
-                className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg px-3 py-2 font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-blue-600"
-                placeholder="candidate@example.com"
+                className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg px-3.5 py-2.5 font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs"
+                placeholder="Enter candidate email"
                 id="candidate-email-input"
               />
-            </div>
-
-            <div>
-              <label className="text-stone-500 font-mono text-[10px] uppercase block mb-1 font-bold flex justify-between">
-                <span>Official PTC Exam ID</span>
-                <span className="text-blue-600 dark:text-sky-400 font-semibold">(Auto-Generated)</span>
-              </label>
-              <input
-                type="text"
-                readOnly
-                value={generatedExamId}
-                className="w-full bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-lg px-3 py-2 font-mono font-bold text-blue-900 dark:text-sky-300 cursor-not-allowed focus:outline-none"
-                id="candidate-exam-id-input"
-              />
-            </div>
-
-            <div>
-              <label className="text-stone-500 font-mono text-[10px] uppercase block mb-1 font-bold">Target IELTS Band Score</label>
-              <select
-                value={targetBand}
-                onChange={(e) => setTargetBand(e.target.value)}
-                className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg px-3 py-2 font-mono font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-blue-600"
-                id="candidate-target-band-select"
-              >
-                <option value="6.0">Band 6.0 (Competent User)</option>
-                <option value="6.5">Band 6.5 (Competent Plus)</option>
-                <option value="7.0">Band 7.0 (Good User)</option>
-                <option value="7.5">Band 7.5 (Good User Plus)</option>
-                <option value="8.0">Band 8.0 (Very Good User)</option>
-                <option value="8.5">Band 8.5 (Expert Level)</option>
-                <option value="9.0">Band 9.0 (Expert Master)</option>
-              </select>
             </div>
           </div>
         </div>
@@ -209,7 +187,7 @@ export default function InstructionScreen({
                 </strong>
                 <p className="leading-relaxed font-sans">
                   {isListening ? (
-                    "Use the custom high-fidelity tape player simulator to play and pause the audio recording. You should read the questions and fill in the blanks on the right side of the screen as the recording plays."
+                    "The audio recording will play continuously without pause throughout the test. You can adjust the listening volume using the volume controls. Read the questions and fill in your answers on the screen as the recording plays."
                   ) : isWriting ? (
                     "Type your essay directly into the response editor. Real-time word count monitors track your progress against official word limits."
                   ) : (

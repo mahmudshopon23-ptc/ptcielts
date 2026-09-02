@@ -7,7 +7,11 @@ export function checkQuestionAnswer(userAnswer: string | undefined | null, corre
   isCorrect: boolean;
 } {
   const userTrimmed = (userAnswer || "").trim();
-  const isAnswered = userTrimmed.length > 0 && userTrimmed.toLowerCase() !== "no answer" && userTrimmed.toLowerCase() !== "skipped";
+  const isAnswered = userTrimmed.length > 0 && 
+    userTrimmed.toLowerCase() !== "no answer" && 
+    userTrimmed.toLowerCase() !== "skipped" && 
+    userTrimmed.toLowerCase() !== "unanswered" &&
+    userTrimmed.toLowerCase() !== "unanswered (skipped)";
 
   if (!isAnswered) {
     return { isAnswered: false, isCorrect: false };
@@ -18,15 +22,57 @@ export function checkQuestionAnswer(userAnswer: string | undefined | null, corre
     return { isAnswered: true, isCorrect: false };
   }
 
-  const uNorm = userTrimmed.toLowerCase().replace(/[\.\,\;]+$/, "").trim();
+  const normalize = (str: string) => {
+    return str
+      .toLowerCase()
+      .replace(/[\.\,\;\:\!\?]+$/, "")
+      .replace(/^[\.\,\;\:\!\?]+/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  };
 
-  // Split multiple acceptable answers separated by '/', ';', or ' or '
-  const validKeys = cleanCorrect
-    .split(/\s*(?:\/|;|\bor\b)\s*/i)
-    .map(k => k.toLowerCase().replace(/[\.\,\;]+$/, "").trim())
-    .filter(Boolean);
+  const uNorm = normalize(userTrimmed);
 
-  const isCorrect = validKeys.some(key => key === uNorm || uNorm === key);
+  // Extract all acceptable variations from the answer key string
+  const validKeys: string[] = [];
+  
+  // Split on delimiters: '/', ';', ' or ', '|'
+  const rawParts = cleanCorrect.split(/\s*(?:\/|;|\bor\b|\|)\s*/i);
+  for (const part of rawParts) {
+    const normPart = normalize(part);
+    if (normPart) {
+      validKeys.push(normPart);
+      // If contains parentheses like "(a) bike" or "bike (or bicycle)" or "850 (pounds)"
+      if (normPart.includes("(") && normPart.includes(")")) {
+        const withoutParens = normalize(normPart.replace(/\([^)]*\)/g, ""));
+        if (withoutParens) validKeys.push(withoutParens);
+        const insideParensOnly = normalize(normPart.replace(/[()]/g, ""));
+        if (insideParensOnly) validKeys.push(insideParensOnly);
+      }
+      // If starts with article a/an/the
+      const withoutArticle = normPart.replace(/^(a|an|the)\s+/i, "").trim();
+      if (withoutArticle && withoutArticle !== normPart) {
+        validKeys.push(withoutArticle);
+      }
+      // Strip currency signs if £ or $
+      const withoutCurrency = normPart.replace(/^[£\$\€]/, "").trim();
+      if (withoutCurrency && withoutCurrency !== normPart) {
+        validKeys.push(withoutCurrency);
+      }
+    }
+  }
+
+  // Also test uNorm with article and currency stripped
+  const uWithoutArticle = uNorm.replace(/^(a|an|the)\s+/i, "").trim();
+  const uWithoutCurrency = uNorm.replace(/^[£\$\€]/, "").trim();
+
+  const isCorrect = validKeys.some(key => {
+    return key === uNorm || 
+           key === uWithoutArticle || 
+           key === uWithoutCurrency ||
+           (uWithoutArticle && key.replace(/^(a|an|the)\s+/i, "").trim() === uWithoutArticle) ||
+           (uWithoutCurrency && key.replace(/^[£\$\€]/, "").trim() === uWithoutCurrency);
+  });
 
   return { isAnswered, isCorrect };
 }
@@ -1080,22 +1126,33 @@ export default function QuestionPanel({
                     </div>
                     <div className="grid grid-cols-1 gap-2.5">
                       {group.questions.map((q) => {
-                        const isCorrect = (answers[q.id] || "").trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
+                        const evalRes = checkQuestionAnswer(answers[q.id], q.correctAnswer);
+                        const isCorrect = evalRes.isCorrect;
+                        const userAns = (answers[q.id] || "").trim();
                         return (
-                          <div key={q.id} className="p-2.5 rounded-lg border border-stone-150 bg-stone-50/40 dark:bg-stone-900/40 dark:border-stone-850 space-y-1 text-xs animate-fade-in">
-                            <div className="flex items-center justify-between font-mono text-[10px]">
-                              <span className="font-bold text-stone-800 dark:text-stone-200">Paragraph {q.paragraph} (Q.{q.id})</span>
-                              <span className={isCorrect ? "text-green-600 font-bold" : "text-red-655 font-bold"}>
-                                {isCorrect ? "CORRECT" : "INCORRECT"}
+                          <div key={q.id} className="p-3 rounded-xl border border-stone-150 bg-stone-50/40 dark:bg-stone-900/40 dark:border-stone-850 space-y-2 text-xs animate-fade-in">
+                            <div className="flex items-center justify-between font-mono text-[11px] border-b border-stone-200/50 dark:border-stone-800 pb-1.5">
+                              <span className="font-bold text-stone-800 dark:text-stone-200">Paragraph {q.paragraph} (Question {q.id})</span>
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${isCorrect ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400" : "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400"}`}>
+                                {isCorrect ? "✓ CORRECT" : "✗ INCORRECT"}
                               </span>
                             </div>
-                            <p className="font-serif italic text-stone-500 dark:text-stone-400 text-[10px]">
+                            
+                            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                              <div className={`p-2 rounded-lg border ${!userAns ? "bg-rose-50/50 border-rose-200 text-rose-800 dark:bg-rose-950/20 dark:border-rose-900" : isCorrect ? "bg-emerald-50/50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/20 dark:border-emerald-900" : "bg-rose-50/50 border-rose-200 text-rose-800 dark:bg-rose-950/20 dark:border-rose-900"}`}>
+                                <span className="text-[9px] uppercase font-bold text-stone-400 block">Your Heading:</span>
+                                <span className="font-black text-xs">{userAns ? userAns : "Unanswered (Skipped)"}</span>
+                              </div>
+                              <div className="p-2 rounded-lg border bg-emerald-50/50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/20 dark:border-emerald-900">
+                                <span className="text-[9px] uppercase font-bold text-stone-400 block">Correct Heading:</span>
+                                <span className="font-black text-xs">✓ {q.correctAnswer}</span>
+                              </div>
+                            </div>
+
+                            <p className="font-serif italic text-stone-500 dark:text-stone-400 text-[10.5px]">
                               <strong>Evidence:</strong> "{q.evidence}"
                             </p>
                             <p className="text-stone-600 dark:text-stone-300 font-sans text-[11px]">
-                              <strong>Correct Answer:</strong> <span className="font-mono bg-green-100 dark:bg-green-950/45 text-green-700 dark:text-green-400 px-1 py-0.5 rounded font-bold">{q.correctAnswer}</span>
-                            </p>
-                            <p className="text-stone-500 dark:text-stone-400 font-sans text-[10px]">
                               {q.explanation}
                             </p>
                           </div>

@@ -27,7 +27,8 @@ import {
   Pause
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { getListeningTestDuration } from "../data/listeningData";
+import { getListeningTestDuration, listeningQuestions } from "../data/listeningData";
+import { checkQuestionAnswer } from "./QuestionPanel";
 import Navbar from "./Navbar";
 
 interface ListeningPanelProps {
@@ -107,7 +108,7 @@ export default function ListeningPanel({
   // Guarantee listening time is strictly bounded to listening test duration (exact audio + 2m extra, never 60m / 3600s)
   React.useEffect(() => {
     const expectedDuration = getListeningTestDuration(selectedTestId);
-    if (!isSubmitted && setTimeLeft && (timeLeft === 3600 || timeLeft > 2400 || timeLeft <= 0)) {
+    if (!isSubmitted && setTimeLeft && (timeLeft === 3600 || timeLeft > 2400)) {
       setTimeLeft(expectedDuration);
     }
   }, [selectedTestId, isSubmitted, timeLeft, setTimeLeft]);
@@ -348,11 +349,8 @@ export default function ListeningPanel({
   function updateAllPlayIcons(isPlaying) {
     var playBtns = document.querySelectorAll('.part-play-btn, #play-pause-btn');
     playBtns.forEach(function(playBtn) {
-      if (isPlaying) {
-        playBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
-      } else {
-        playBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-      }
+      playBtn.style.display = 'none';
+      playBtn.style.pointerEvents = 'none';
     });
     var overlay = document.getElementById('play-overlay');
     if (overlay && isPlaying) {
@@ -401,12 +399,15 @@ export default function ListeningPanel({
     }
   };
 
-  window.pauseAudio = function() {
-    var ap = getAudioPlayer();
-    if (!ap) return;
-    ap.pause();
-    updateAllPlayIcons(false);
-    notifyParent(false);
+  // Sound pause is strictly disabled during active IELTS examination
+  window.pauseAudio = function(force) {
+    if (force === true) {
+      var ap = getAudioPlayer();
+      if (!ap) return;
+      ap.pause();
+      updateAllPlayIcons(false);
+      notifyParent(false);
+    }
   };
 
   window.toggleAudio = function() {
@@ -414,9 +415,8 @@ export default function ListeningPanel({
     if (!ap) return;
     if (ap.paused) {
       window.playAudio();
-    } else {
-      window.pauseAudio();
     }
+    // No pause option once audio is playing
   };
 
   window.switchToPartSafe = function(p, andPlay) {
@@ -462,17 +462,14 @@ export default function ListeningPanel({
         ph.innerHTML = '';
         ph.appendChild(textWrapper);
 
-        // Create audio control container on the right
+        // Create audio control container on the right (Volume and Sound indicator only, NO pause button)
         var audioDiv = document.createElement('div');
         audioDiv.className = 'header-icons part-audio-controls';
         audioDiv.innerHTML = [
-          '<button class="icon part-play-btn" title="Play/Pause Audio" type="button">',
-          '  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
-          '</button>',
-          '<div class="icon part-vol-btn" title="Mute/Unmute">',
+          '<div class="icon part-vol-btn" title="Mute/Unmute Audio">',
           '  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>',
           '</div>',
-          '<input type="range" class="part-volume-slider" min="0" max="1" step="0.01" value="' + (ap ? ap.volume : 1) + '">'
+          '<input type="range" class="part-volume-slider" min="0" max="1" step="0.01" value="' + (ap ? ap.volume : 1) + '" title="Audio Volume">'
         ].join('');
 
         ph.appendChild(audioDiv);
@@ -582,6 +579,238 @@ export default function ListeningPanel({
   window.showPlayOverlay = showInteractivePlayOverlay;
   window.setupPartHeadersAndAudio = setupPartHeadersAndAudio;
 })();
+
+// IELTS Precise Range Highlighting & Partial Unhighlighting Controller
+(function() {
+  window.selectedRange = null;
+  window.contextElement = null;
+
+  function getActiveRange() {
+    var sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+      return sel.getRangeAt(0);
+    }
+    if (window.selectedRange && !window.selectedRange.collapsed) {
+      return window.selectedRange;
+    }
+    return null;
+  }
+
+  function closeAllMenus() {
+    var cm = document.getElementById('contextMenu');
+    if (cm) cm.style.display = 'none';
+    var mt = document.getElementById('mobile-selection-menu');
+    if (mt) mt.classList.add('hidden');
+    window.contextElement = null;
+  }
+
+  window.closeContextMenu = closeAllMenus;
+  window.closeCM = closeAllMenus;
+
+  window.highlightText = function() {
+    var range = getActiveRange();
+    if (!range || range.collapsed) {
+      closeAllMenus();
+      return;
+    }
+
+    var doc = range.startContainer.ownerDocument || document;
+    var commonAncestor = range.commonAncestorContainer;
+    var root = commonAncestor.nodeType === Node.TEXT_NODE ? commonAncestor.parentNode : commonAncestor;
+    
+    var tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, function(n) {
+      if (!n.textContent || n.textContent.length === 0) return NodeFilter.FILTER_REJECT;
+      try {
+        var r = doc.createRange();
+        r.selectNode(n);
+        return range.intersectsNode(n) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      } catch (e) {
+        return NodeFilter.FILTER_REJECT;
+      }
+    });
+
+    var textNodes = [];
+    while (tw.nextNode()) {
+      textNodes.push(tw.currentNode);
+    }
+    if (textNodes.length === 0 && commonAncestor.nodeType === Node.TEXT_NODE) {
+      textNodes.push(commonAncestor);
+    }
+
+    // Wrap only exact selected text nodes in reverse order
+    textNodes.slice().reverse().forEach(function(n) {
+      if (n.parentElement && n.parentElement.closest('.highlight')) {
+        return; // Already highlighted
+      }
+      var r = doc.createRange();
+      r.selectNode(n);
+      if (n === range.startContainer) {
+        r.setStart(n, range.startOffset);
+      }
+      if (n === range.endContainer) {
+        r.setEnd(n, range.endOffset);
+      }
+      if (!r.collapsed && r.toString().length > 0) {
+        var span = doc.createElement('span');
+        span.className = 'highlight';
+        try {
+          var contents = r.extractContents();
+          span.appendChild(contents);
+          r.insertNode(span);
+        } catch (err) {
+          console.warn('Highlight apply error:', err);
+        }
+      }
+    });
+
+    var sel = window.getSelection();
+    if (sel) sel.removeAllRanges();
+    window.selectedRange = null;
+    closeAllMenus();
+  };
+
+  window.clearHighlight = function() {
+    var range = getActiveRange();
+    var doc = document;
+
+    if (range && !range.collapsed) {
+      // Unhighlight ONLY the exact selected portion of any highlight
+      var allHighlights = Array.from(doc.querySelectorAll('.highlight, .comment-highlight'));
+      
+      allHighlights.forEach(function(hl) {
+        try {
+          var hlRange = doc.createRange();
+          hlRange.selectNodeContents(hl);
+
+          // Check if range and hl intersect
+          if (range.compareBoundaryPoints(Range.END_TO_START, hlRange) >= 0 ||
+              range.compareBoundaryPoints(Range.START_TO_END, hlRange) <= 0) {
+            return; // No intersection with this highlight
+          }
+
+          // Exact overlap range between selection and highlight span
+          var overlap = doc.createRange();
+          if (range.compareBoundaryPoints(Range.START_TO_START, hlRange) <= 0) {
+            overlap.setStart(hlRange.startContainer, hlRange.startOffset);
+          } else {
+            overlap.setStart(range.startContainer, range.startOffset);
+          }
+
+          if (range.compareBoundaryPoints(Range.END_TO_END, hlRange) >= 0) {
+            overlap.setEnd(hlRange.endContainer, hlRange.endOffset);
+          } else {
+            overlap.setEnd(range.endContainer, range.endOffset);
+          }
+
+          if (!overlap.collapsed) {
+            var extracted = overlap.extractContents();
+            var tempDiv = doc.createElement('div');
+            tempDiv.appendChild(extracted);
+            
+            // Strip any tooltip or nested highlight markup
+            tempDiv.querySelectorAll('.comment-tooltip').forEach(function(t) { t.remove(); });
+            tempDiv.querySelectorAll('.highlight, .comment-highlight').forEach(function(s) {
+              var p = s.parentNode;
+              while (s.firstChild) p.insertBefore(s.firstChild, s);
+              s.remove();
+            });
+
+            var frag = doc.createDocumentFragment();
+            while (tempDiv.firstChild) {
+              frag.appendChild(tempDiv.firstChild);
+            }
+
+            overlap.insertNode(frag);
+
+            // Clean up empty highlight elements
+            if (!hl.textContent || hl.textContent.trim() === '') {
+              hl.remove();
+            } else if (hl.parentNode) {
+              hl.parentNode.normalize();
+            }
+          }
+        } catch (e) {
+          console.warn('Unhighlight error:', e);
+        }
+      });
+    } else if (window.contextElement) {
+      // User right-clicked on an existing highlight element directly
+      var el = window.contextElement;
+      var parent = el.parentNode;
+      if (parent) {
+        var frag = doc.createDocumentFragment();
+        while (el.firstChild) {
+          if (el.firstChild.nodeType === 1 && el.firstChild.classList.contains('comment-tooltip')) {
+            el.removeChild(el.firstChild);
+          } else {
+            frag.appendChild(el.firstChild);
+          }
+        }
+        parent.replaceChild(frag, el);
+        parent.normalize();
+      }
+    }
+
+    var sel = window.getSelection();
+    if (sel) sel.removeAllRanges();
+    window.selectedRange = null;
+    closeAllMenus();
+  };
+
+  window.clearAllHighlights = function() {
+    document.querySelectorAll('.highlight, .comment-highlight').forEach(function(el) {
+      var parent = el.parentNode;
+      if (parent) {
+        var frag = document.createDocumentFragment();
+        while (el.firstChild) {
+          if (el.firstChild.nodeType === 1 && el.firstChild.classList.contains('comment-tooltip')) {
+            el.removeChild(el.firstChild);
+          } else {
+            frag.appendChild(el.firstChild);
+          }
+        }
+        parent.replaceChild(frag, el);
+        parent.normalize();
+      }
+    });
+    window.selectedRange = null;
+    closeAllMenus();
+  };
+
+  document.addEventListener('contextmenu', function(e) {
+    var sel = window.getSelection();
+    var hasSelection = sel && sel.rangeCount > 0 && !sel.isCollapsed;
+    var hlTarget = e.target.closest('.highlight, .comment-highlight');
+
+    if (hasSelection) {
+      window.selectedRange = sel.getRangeAt(0).cloneRange();
+      window.contextElement = hlTarget;
+      var cm = document.getElementById('contextMenu');
+      if (cm) {
+        cm.style.display = 'block';
+        cm.style.left = e.pageX + 'px';
+        cm.style.top = e.pageY + 'px';
+        e.preventDefault();
+      }
+    } else if (hlTarget) {
+      window.selectedRange = null;
+      window.contextElement = hlTarget;
+      var cm = document.getElementById('contextMenu');
+      if (cm) {
+        cm.style.display = 'block';
+        cm.style.left = e.pageX + 'px';
+        cm.style.top = e.pageY + 'px';
+        e.preventDefault();
+      }
+    }
+  }, true);
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('#contextMenu, .context-menu, #mobile-selection-menu')) {
+      closeAllMenus();
+    }
+  });
+})();
 </script>
 <style id="ielts-listening-header-redesign">
   /* Hide the old top header bar completely */
@@ -591,6 +820,14 @@ export default function ListeningPanel({
 
   /* Completely hide the bottom Check Answers deliver button */
   #deliver-button, .footer__deliverButton___3FM07, button[id*="deliver"], button[class*="deliverButton"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Hide play/pause buttons - audio playback is continuous and unpauseable during IELTS exam */
+  #play-pause-btn, .part-play-btn, button[title*="Play/Pause"], button[id*="play-pause"] {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
@@ -770,39 +1007,64 @@ export default function ListeningPanel({
     vertical-align: middle !important;
   }
 
-  /* Fill-in-the-blank input fields: perfectly aligned with text baseline, never breaking sentence flow */
+  /* Fill-in-the-blank input fields: perfectly aligned with text baseline, never breaking sentence flow, normal body font weight and color */
   input.answer-input,
   .answer-input[type="text"],
   input[type="text"].answer-input,
   .notes-block input[type="text"],
   .notes-container input[type="text"],
   .people-table input[type="text"],
-  .question input[type="text"] {
+  .question input[type="text"],
+  input[type="text"] {
     display: inline-block !important;
     vertical-align: middle !important;
-    height: 32px !important;
-    line-height: 28px !important;
+    height: 30px !important;
+    line-height: 26px !important;
     font-size: 15px !important;
     font-family: inherit !important;
-    font-weight: 600 !important;
-    color: #1e3a8a !important;
+    font-weight: 400 !important;
+    color: #1f2937 !important;
     background-color: #ffffff !important;
-    border: 1.5px solid #94a3b8 !important;
-    border-radius: 6px !important;
+    border: 1px solid #94a3b8 !important;
+    border-radius: 4px !important;
     padding: 0 8px !important;
     margin: 0 4px !important;
     box-sizing: border-box !important;
-    transition: all 0.15s ease-in-out !important;
-    text-align: center !important;
+    transition: border-color 0.15s ease-in-out !important;
+    text-align: left !important;
   }
 
   input.answer-input:focus,
   .answer-input[type="text"]:focus,
-  input[type="text"].answer-input:focus {
-    border-color: #2563eb !important;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2) !important;
+  input[type="text"].answer-input:focus,
+  .notes-block input[type="text"]:focus,
+  .notes-container input[type="text"]:focus,
+  .people-table input[type="text"]:focus,
+  .question input[type="text"]:focus,
+  input[type="text"]:focus {
+    border-color: #64748b !important;
+    box-shadow: 0 0 0 1px #64748b !important;
     outline: none !important;
-    background-color: #eff6ff !important;
+    background-color: #ffffff !important;
+    color: #1f2937 !important;
+    font-weight: 400 !important;
+  }
+
+  input.answer-input::placeholder,
+  .answer-input[type="text"]::placeholder,
+  input[type="text"]::placeholder {
+    color: #9ca3af !important;
+    font-weight: 400 !important;
+    font-size: 14px !important;
+    text-align: left !important;
+  }
+
+  /* Crisp text highlight styling */
+  .highlight {
+    background-color: #fef08a !important;
+    color: inherit !important;
+    border-radius: 2px !important;
+    padding: 1px 0 !important;
   }
 
   /* Force MCQ option containers to stack strictly vertically in column order ONLY */
@@ -967,9 +1229,13 @@ export default function ListeningPanel({
       const doc = iframe.contentDocument || win?.document;
       if (!win || !doc) return null;
 
-      // Call the checkAnswers function inside the iframe
-      if (typeof (win as any).checkAnswers === "function") {
-        (win as any).checkAnswers();
+      // Call the checkAnswers function inside the iframe safely if present
+      try {
+        if (typeof (win as any).checkAnswers === "function") {
+          (win as any).checkAnswers();
+        }
+      } catch (err) {
+        console.warn("Iframe native checkAnswers warning:", err);
       }
 
       // Hide the default modal inside the iframe
@@ -978,89 +1244,255 @@ export default function ListeningPanel({
         nativeModal.style.setProperty('display', 'none', 'important');
       }
 
-      // Parse score-summary
-      const summaryText = doc.getElementById('score-summary')?.textContent || "";
-      
-      const cards = doc.querySelectorAll('#analysis-panel .analysis-card');
-      let overall = "0/40";
-      let band = "0";
-      let part1 = "0/10";
-      let part2 = "0/10";
-      let part3 = "0/10";
-      let part4 = "0/10";
-
-      cards.forEach(card => {
-        const label = card.querySelector('.label')?.textContent?.trim()?.toLowerCase();
-        const val = card.querySelector('.value')?.textContent?.trim();
-        if (label && val) {
-          if (label === 'overall') overall = val;
-          else if (label === 'band') band = val;
-          else if (label === 'part 1') part1 = val;
-          else if (label === 'part 2') part2 = val;
-          else if (label === 'part 3') part3 = val;
-          else if (label === 'part 4') part4 = val;
-        }
-      });
-
-      // Extract details table
+      // Extract raw table data if generated by iframe
       const rows = doc.querySelectorAll('#result-details table tr');
-      const tableData: QuestionResult[] = [];
+      const iframeTableMap: Record<number, { user: string; correct: string }> = {};
       rows.forEach((row, idx) => {
-        if (idx === 0) return; // skip header
+        if (idx === 0) return;
         const cols = row.querySelectorAll('td');
-        if (cols.length >= 4) {
+        if (cols.length >= 3) {
           const qNum = parseInt(cols[0].textContent || '0', 10);
-          const userAns = cols[1].textContent || '';
-          const correctAns = cols[2].textContent || '';
-          const isAnsFilled = userAns.trim().length > 0 && userAns.trim().toLowerCase() !== "no answer";
-          const isCorrect = isAnsFilled && (cols[3].classList.contains('result-correct') || cols[3].textContent?.includes('✔') || false);
-          tableData.push({ q: qNum, user: isAnsFilled ? userAns : "Unanswered (Skipped)", correct: correctAns, isCorrect });
-
-          // Style table cells for clear visual feedback
-          if (!isAnsFilled) {
-            cols[1].style.backgroundColor = '#fef2f2';
-            cols[1].style.color = '#dc2626';
-            cols[1].style.fontWeight = 'bold';
-            cols[1].textContent = 'Unanswered';
+          const userAns = (cols[1].textContent || '').trim();
+          const correctAns = (cols[2].textContent || '').trim();
+          if (qNum > 0) {
+            iframeTableMap[qNum] = { user: userAns, correct: correctAns };
           }
-          cols[2].style.backgroundColor = '#f0fdf4';
-          cols[2].style.color = '#15803d';
-          cols[2].style.fontWeight = 'bold';
         }
       });
 
-      // Highlight inputs directly inside the test iframe: Unanswered in Red, Correct answers in Green
-      const inputs = doc.querySelectorAll('.answer-input, input[type="text"], select');
-      inputs.forEach((inp: any, idx: number) => {
-        const qNum = idx + 1;
-        const qItem = tableData.find(t => t.q === qNum);
-        const val = (inp.value || '').trim();
-        
-        if (!val || val === '' || val.toLowerCase() === 'unanswered') {
-          inp.style.backgroundColor = '#fef2f2';
-          inp.style.borderColor = '#ef4444';
-          inp.style.color = '#b91c1c';
-          inp.placeholder = 'Unanswered';
-        } else if (qItem?.isCorrect) {
-          inp.style.backgroundColor = '#f0fdf4';
-          inp.style.borderColor = '#22c55e';
-          inp.style.color = '#15803d';
-        } else {
-          inp.style.backgroundColor = '#fef2f2';
-          inp.style.borderColor = '#f87171';
-          inp.style.color = '#991b1b';
+      // Get authoritative questions from listeningData.ts for this test
+      const rawNum = Number(selectedTestId) || 1;
+      const testIdNum = (rawNum >= 10 && rawNum % 10 === 0 && rawNum <= 100) ? rawNum / 10 : rawNum;
+      const authoritativeList = listeningQuestions.filter(q => (q.testId ?? 1) === testIdNum);
+
+      const tableData: QuestionResult[] = [];
+      let p1Correct = 0, p1Total = 0;
+      let p2Correct = 0, p2Total = 0;
+      let p3Correct = 0, p3Total = 0;
+      let p4Correct = 0, p4Total = 0;
+
+      // Helper function to resolve the exact question number (1-40) for any iframe element
+      const resolveElementQuestionNumber = (el: HTMLElement): number | null => {
+        // 1. Direct ID check (e.g., id="q31", id="q_31", id="question-31")
+        const id = el.id || "";
+        const idMatch = id.match(/^q_?(\d+)$/i) || id.match(/question[-_]?(\d+)/i);
+        if (idMatch) {
+          const n = parseInt(idMatch[1], 10);
+          if (n >= 1 && n <= 40) return n;
         }
 
-        // Display correct answer in green next to the question input
-        if (qItem && qItem.correct && !inp.parentNode?.querySelector('.listening-correct-badge')) {
+        // 2. Name attribute (e.g., name="q31", name="q_31", name="question-31")
+        const name = el.getAttribute("name") || "";
+        const nameMatch = name.match(/^q_?(\d+)/i) || name.match(/question[-_]?(\d+)/i);
+        if (nameMatch) {
+          const n = parseInt(nameMatch[1], 10);
+          if (n >= 1 && n <= 40) return n;
+        }
+
+        // 3. Data attributes (e.g., data-question="q31", data-question="31", data-q="31")
+        const dataQ = el.getAttribute("data-question") || el.getAttribute("data-q") || (el as any).dataset?.question || (el as any).dataset?.q || "";
+        const dataMatch = dataQ.match(/(\d+)/);
+        if (dataMatch) {
+          const n = parseInt(dataMatch[1], 10);
+          if (n >= 1 && n <= 40) return n;
+        }
+
+        // 4. Placeholder if it is purely digits 1-40 (e.g. placeholder="31")
+        const placeholder = el.getAttribute("placeholder") || "";
+        if (/^\d{1,2}$/.test(placeholder.trim())) {
+          const p = parseInt(placeholder.trim(), 10);
+          if (p >= 1 && p <= 40) return p;
+        }
+
+        // 5. Parent row / container context
+        const parent = el.closest('tr, li, .question-item, .question-block, [data-question], [data-q]');
+        if (parent) {
+          const parentDataQ = parent.getAttribute("data-question") || parent.getAttribute("data-q") || "";
+          const pMatch = parentDataQ.match(/(\d+)/);
+          if (pMatch) {
+            const n = parseInt(pMatch[1], 10);
+            if (n >= 1 && n <= 40) return n;
+          }
+
+          // Check first column in table row (e.g. "15 School" or "15")
+          const firstCol = parent.querySelector('td:first-child, th:first-child');
+          if (firstCol && firstCol !== el) {
+            const colText = firstCol.textContent?.trim() || "";
+            const colNumMatch = colText.match(/^(\d{1,2})\b/);
+            if (colNumMatch) {
+              const n = parseInt(colNumMatch[1], 10);
+              if (n >= 1 && n <= 40) return n;
+            }
+          }
+        }
+
+        return null;
+      };
+
+      for (let qNum = 1; qNum <= 40; qNum++) {
+        // 1. Determine user answer
+        let userAns = "";
+
+        // Check radio group for question
+        const checkedRadio = doc.querySelector(`input[type="radio"][name="q${qNum}"]:checked, input[type="radio"][name="q_${qNum}"]:checked, input[type="radio"][name="question-${qNum}"]:checked, input[type="radio"][name="question_${qNum}"]:checked`) as HTMLInputElement | null;
+        if (checkedRadio && checkedRadio.value) {
+          userAns = checkedRadio.value.trim();
+        }
+
+        // Check multi-select checkboxes (e.g., name="q11_12", name="q17_18", etc.)
+        if (!userAns) {
+          const checkedBoxes = Array.from(doc.querySelectorAll(`input[type="checkbox"]:checked`)) as HTMLInputElement[];
+          const relevantBoxes = checkedBoxes.filter(cb => {
+            const cbName = cb.getAttribute("name") || "";
+            const numPart = cbName.replace(/^q_?/, "");
+            if (numPart.includes("_")) {
+              const nums = numPart.split("_").map(Number);
+              return nums.includes(qNum);
+            }
+            return numPart === String(qNum);
+          });
+          if (relevantBoxes.length > 0) {
+            userAns = relevantBoxes.map(b => b.value.trim()).join(", ");
+          }
+        }
+
+        // Check drop zone for drag & drop questions
+        if (!userAns) {
+          const dropZone = doc.querySelector(`.drop-zone[data-question="q${qNum}"], .drop-zone[data-question="${qNum}"], .drop-zone[data-q="${qNum}"]`);
+          if (dropZone) {
+            const dragItem = dropZone.querySelector('.drag-item');
+            if (dragItem) {
+              userAns = dragItem.getAttribute('data-value') || dragItem.textContent?.trim() || "";
+            }
+          }
+        }
+
+        // Check text input or select by ID or name
+        if (!userAns) {
+          const namedInput = doc.querySelector(`#q${qNum}, #q_${qNum}, [name="q${qNum}"], [name="q_${qNum}"], [name="question-${qNum}"], [data-question="q${qNum}"], [data-question="${qNum}"], [placeholder="${qNum}"]`) as HTMLInputElement | HTMLSelectElement | null;
+          if (namedInput && namedInput.value) {
+            userAns = namedInput.value.trim();
+          }
+        }
+
+        // Fallback to iframe native evaluation table
+        if (!userAns && iframeTableMap[qNum]) {
+          const mapped = iframeTableMap[qNum].user;
+          if (mapped && mapped.toLowerCase() !== "no answer" && mapped.toLowerCase() !== "unanswered") {
+            userAns = mapped;
+          }
+        }
+
+        // 2. Determine authoritative correct answer
+        const authQuestion = authoritativeList.find(item => item.id === qNum);
+        let correctAns = authQuestion?.correctAnswer?.trim() || "";
+        if (!correctAns && iframeTableMap[qNum]) {
+          correctAns = iframeTableMap[qNum].correct?.trim() || "";
+        }
+
+        // 3. Evaluate deterministically via checkQuestionAnswer
+        const evaluation = checkQuestionAnswer(userAns, correctAns);
+        const isAnsFilled = evaluation.isAnswered;
+        const isCorrect = evaluation.isCorrect;
+
+        const displayUser = isAnsFilled ? userAns : "Unanswered (Skipped)";
+        tableData.push({
+          q: qNum,
+          user: displayUser,
+          correct: correctAns,
+          isCorrect
+        });
+
+        // Track part breakdown
+        if (qNum <= 10) {
+          p1Total++;
+          if (isCorrect) p1Correct++;
+        } else if (qNum <= 20) {
+          p2Total++;
+          if (isCorrect) p2Correct++;
+        } else if (qNum <= 30) {
+          p3Total++;
+          if (isCorrect) p3Correct++;
+        } else {
+          p4Total++;
+          if (isCorrect) p4Correct++;
+        }
+      }
+
+      // Highlight interactive elements inside test iframe (inputs, selects, drop-zones) with EXACT question association
+      const allInteractiveElements = doc.querySelectorAll('.answer-input, input[type="text"], select, .drop-zone');
+      allInteractiveElements.forEach((el: any) => {
+        const qNum = resolveElementQuestionNumber(el);
+        if (!qNum || qNum < 1 || qNum > 40) return;
+
+        const qItem = tableData.find(t => t.q === qNum);
+        if (!qItem) return;
+
+        const isCorr = qItem.isCorrect;
+        const isFilled = qItem.user && !qItem.user.includes("Unanswered") && !qItem.user.includes("Skipped");
+
+        if (!isFilled) {
+          el.style.backgroundColor = '#fef2f2';
+          el.style.borderColor = '#ef4444';
+          el.style.color = '#b91c1c';
+          if (el.tagName === 'INPUT') el.placeholder = 'Unanswered';
+        } else if (isCorr) {
+          el.style.backgroundColor = '#f0fdf4';
+          el.style.borderColor = '#22c55e';
+          el.style.color = '#15803d';
+        } else {
+          el.style.backgroundColor = '#fef2f2';
+          el.style.borderColor = '#f87171';
+          el.style.color = '#991b1b';
+        }
+
+        // Remove old badges if already injected
+        const existingBadge = el.parentNode?.querySelector(`.listening-correct-badge-q${qNum}`) || el.parentNode?.querySelector('.listening-correct-badge');
+        if (existingBadge) {
+          existingBadge.remove();
+        }
+
+        // Inject accurate correct answer badge
+        if (qItem.correct) {
           const badge = doc.createElement('span');
-          badge.className = 'listening-correct-badge';
-          badge.style.cssText = 'display: inline-flex; align-items: center; margin-left: 8px; font-weight: 800; color: #15803d; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-family: monospace; shadow: 0 1px 2px rgba(0,0,0,0.05);';
+          badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
+          badge.style.cssText = 'display: inline-flex; align-items: center; margin-left: 8px; font-weight: 800; color: #15803d; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-family: monospace; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';
           badge.textContent = `✓ Correct: ${qItem.correct}`;
-          if (inp.nextSibling) {
-            inp.parentNode?.insertBefore(badge, inp.nextSibling);
+          if (el.nextSibling) {
+            el.parentNode?.insertBefore(badge, el.nextSibling);
           } else {
-            inp.parentNode?.appendChild(badge);
+            el.parentNode?.appendChild(badge);
+          }
+        }
+      });
+
+      // Highlight Radio buttons inside iframe
+      const allRadios = doc.querySelectorAll('input[type="radio"]');
+      allRadios.forEach((radioInput: any) => {
+        const name = radioInput.name || "";
+        const numMatch = name.match(/\d+/);
+        if (numMatch) {
+          const qNum = parseInt(numMatch[0], 10);
+          const qItem = tableData.find(t => t.q === qNum);
+          if (qItem) {
+            const parentLabel = radioInput.closest('label') || radioInput.parentElement;
+            const normRadioVal = (radioInput.value || "").trim().toLowerCase();
+            const normCorrect = (qItem.correct || "").trim().toLowerCase();
+            const isThisOptionCorrect = normRadioVal === normCorrect;
+            const isThisOptionChecked = radioInput.checked;
+
+            if (parentLabel) {
+              if (isThisOptionCorrect) {
+                parentLabel.style.backgroundColor = '#f0fdf4';
+                parentLabel.style.borderColor = '#22c55e';
+                parentLabel.style.color = '#15803d';
+                parentLabel.style.fontWeight = '700';
+              } else if (isThisOptionChecked && !qItem.isCorrect) {
+                parentLabel.style.backgroundColor = '#fef2f2';
+                parentLabel.style.borderColor = '#ef4444';
+                parentLabel.style.color = '#b91c1c';
+              }
+            }
           }
         }
       });
@@ -1074,24 +1506,17 @@ export default function ListeningPanel({
           answeredCount++;
         }
       });
-      const totalQuestions = tableData.length || 40;
+      const totalQuestions = 40;
       const skippedCount = Math.max(0, totalQuestions - answeredCount);
 
-      if (tableData.length > 0) {
-        overall = `${correctCount}/${totalQuestions}`;
-        band = getListeningBandScore(correctCount, totalQuestions);
-      } else {
-        // Fallback calculations: Count only correctly evaluated or non-empty fields
-        const inputs = doc.querySelectorAll('.answer-input, input[type="text"]');
-        inputs.forEach((inp: any) => {
-          if (inp.value && inp.value.trim().length > 0) answeredCount++;
-          if (inp.classList.contains('correct') || inp.getAttribute('data-correct') === 'true') {
-            correctCount++;
-          }
-        });
-        overall = `${correctCount}/40`;
-        band = getListeningBandScore(correctCount, 40);
-      }
+      const overall = `${correctCount}/${totalQuestions}`;
+      const band = getListeningBandScore(correctCount, totalQuestions);
+      const part1 = `${p1Correct}/${p1Total || 10}`;
+      const part2 = `${p2Correct}/${p2Total || 10}`;
+      const part3 = `${p3Correct}/${p3Total || 10}`;
+      const part4 = `${p4Correct}/${p4Total || 10}`;
+
+      const summaryText = `Evaluated 40 questions: ${correctCount} Correct, ${totalQuestions - correctCount - skippedCount} Incorrect, ${skippedCount} Unanswered. Estimated IELTS Band ${band}.`;
 
       const nextReport: ReportData = {
         overall,
@@ -1256,30 +1681,6 @@ export default function ListeningPanel({
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  const toggleHeaderAudio = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const iframe = iframeRef.current;
-    if (!iframe) return;
-    try {
-      const win = iframe.contentWindow as any;
-      if (win && typeof win.toggleAudio === 'function') {
-        win.toggleAudio();
-      } else {
-        const doc = iframe.contentDocument || win?.document;
-        if (!doc) return;
-        const audioPlayer = (doc.getElementById('global-audio-player') || doc.querySelector('audio')) as HTMLAudioElement;
-        if (audioPlayer) {
-          if (audioPlayer.paused) {
-            audioPlayer.play().then(() => setIsAudioPlaying(true)).catch(() => {});
-          } else {
-            audioPlayer.pause();
-            setIsAudioPlaying(false);
-          }
-        }
-      }
-    } catch (e) {}
-  };
-
   const handleReviewClick = () => {
     try {
       const iframe = iframeRef.current;
@@ -1323,6 +1724,7 @@ export default function ListeningPanel({
             setShowReportModal(true);
           }
         }}
+        onBackToMenu={onGoBack}
         candidateName={candidateName}
         onNotesClick={onNotesClick}
         onReviewClick={handleReviewClick}

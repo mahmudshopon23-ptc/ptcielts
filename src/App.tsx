@@ -42,7 +42,7 @@ export function getTestData(testId: number) {
   return testDataMap[testId] || testDataMap[1];
 }
 
-import { HelpCircle, AlertTriangle, Check, X, Award, Eye, PauseCircle, CheckSquare, RefreshCw, ChevronRight, Send, FileText, ClipboardList, Trash2, ZoomIn, Contrast, Type, Settings, Flag, ArrowRight, LayoutGrid, Users, LogOut } from "lucide-react";
+import { HelpCircle, AlertTriangle, Check, X, Award, Eye, CheckSquare, RefreshCw, ChevronRight, Send, FileText, ClipboardList, Trash2, ZoomIn, Contrast, Type, Settings, Flag, ArrowRight, LayoutGrid, Users, LogOut } from "lucide-react";
 import WritingPanel from "./components/WritingPanel";
 import ListeningPanel from "./components/ListeningPanel";
 import SpeakingPanel from "./components/SpeakingPanel";
@@ -186,6 +186,9 @@ export default function App() {
       }
     });
     return { ...defaults, ...clean };
+  });
+  const [examEndTimestampRecord, setExamEndTimestampRecord] = useState<Record<string, number>>(() => {
+    return safeParseJson("ielts_exam_end_timestamps", {});
   });
   const [isSubmittedRecord, setIsSubmittedRecord] = useState<Record<number, boolean>>(() => {
     return safeParseJson("ielts_is_submitted_record", { 1: false, 2: false });
@@ -458,10 +461,10 @@ export default function App() {
   }>({});
 
   const timeLeft = activeModule === "listening"
-    ? ((listeningTimeLeftRecord[selectedTestId] && listeningTimeLeftRecord[selectedTestId] > 0 && listeningTimeLeftRecord[selectedTestId] <= 2400 && listeningTimeLeftRecord[selectedTestId] !== 1800 && listeningTimeLeftRecord[selectedTestId] !== 3600)
+    ? ((listeningTimeLeftRecord[selectedTestId] !== undefined && listeningTimeLeftRecord[selectedTestId] >= 0 && listeningTimeLeftRecord[selectedTestId] <= 2400 && listeningTimeLeftRecord[selectedTestId] !== 1800 && listeningTimeLeftRecord[selectedTestId] !== 3600)
         ? listeningTimeLeftRecord[selectedTestId]
         : getListeningTestDuration(selectedTestId))
-    : (timeLeftRecord[selectedTestId] && timeLeftRecord[selectedTestId] > 0 && timeLeftRecord[selectedTestId] !== 1800
+    : (timeLeftRecord[selectedTestId] !== undefined && timeLeftRecord[selectedTestId] >= 0 && timeLeftRecord[selectedTestId] !== 1800
         ? timeLeftRecord[selectedTestId]
         : 3600);
 
@@ -469,22 +472,22 @@ export default function App() {
     if (activeModule === "listening") {
       setListeningTimeLeftRecord((prev) => {
         const cur = prev[selectedTestId];
-        const current = (cur && cur > 0 && cur <= 2400 && cur !== 1800 && cur !== 3600) ? cur : getListeningTestDuration(selectedTestId);
+        const current = (cur !== undefined && cur >= 0 && cur <= 2400 && cur !== 1800 && cur !== 3600) ? cur : getListeningTestDuration(selectedTestId);
         const nextVal = typeof val === "function" ? val(current) : val;
-        return { ...prev, [selectedTestId]: nextVal };
+        return { ...prev, [selectedTestId]: Math.max(0, nextVal) };
       });
     } else {
       setTimeLeftRecord((prev) => {
-        const current = (prev[selectedTestId] && prev[selectedTestId] !== 1800) ? prev[selectedTestId] : 3600;
+        const cur = prev[selectedTestId];
+        const current = (cur !== undefined && cur >= 0 && cur !== 1800) ? cur : 3600;
         const nextVal = typeof val === "function" ? val(current) : val;
-        return { ...prev, [selectedTestId]: nextVal };
+        return { ...prev, [selectedTestId]: Math.max(0, nextVal) };
       });
     }
   };
 
   const [activePassageIdx, setActivePassageIdx] = useState(0);
   const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [showReadingReportModal, setShowReadingReportModal] = useState(false);
@@ -526,6 +529,10 @@ export default function App() {
   useEffect(() => {
     safeSetItem("ielts_listening_time_left_record", JSON.stringify(listeningTimeLeftRecord));
   }, [listeningTimeLeftRecord]);
+
+  useEffect(() => {
+    safeSetItem("ielts_exam_end_timestamps", JSON.stringify(examEndTimestampRecord));
+  }, [examEndTimestampRecord]);
 
   useEffect(() => {
     safeSetItem("ielts_is_submitted_record", JSON.stringify(isSubmittedRecord));
@@ -731,28 +738,49 @@ export default function App() {
     isSimulatedRecord
   ]);
 
-  // 5. Timer countdown loop while in exam mode
+  // 5. Timer countdown loop while in exam mode (continuous, unpauseable per IELTS specifications)
   useEffect(() => {
-    if (mode !== "exam" || isPaused || isSubmitted) return;
+    if (mode !== "exam" || isSubmitted || !activeModule) return;
+
+    const testKey = `${activeModule}_${selectedTestId}`;
+    const totalDuration = activeModule === "listening" ? getListeningTestDuration(selectedTestId) : 3600;
+    
+    // Ensure an end timestamp exists
+    let endTime = examEndTimestampRecord[testKey];
+    if (!endTime || endTime <= Date.now()) {
+      const curRemaining = activeModule === "listening"
+        ? (listeningTimeLeftRecord[selectedTestId] ?? totalDuration)
+        : (timeLeftRecord[selectedTestId] ?? totalDuration);
+
+      if (curRemaining > 0 && curRemaining <= totalDuration) {
+        endTime = Date.now() + curRemaining * 1000;
+      } else {
+        endTime = Date.now() + totalDuration * 1000;
+      }
+      setExamEndTimestampRecord((prev) => ({ ...prev, [testKey]: endTime }));
+    }
 
     const timer = setInterval(() => {
-      setTimeLeft((prev: number) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          // Forced submit on time expiration
-          if (activeModule === "reading") {
-            handleDirectSubmit(true);
-          } else if (activeModule === "listening") {
-            setIsSubmitted(true);
-          }
-          return 0;
+      const now = Date.now();
+      const currentEndTime = examEndTimestampRecord[testKey] || endTime;
+      const calculatedRemaining = Math.max(0, Math.ceil((currentEndTime - now) / 1000));
+
+      if (calculatedRemaining <= 0) {
+        clearInterval(timer);
+        setTimeLeft(0);
+        // Forced submit on time expiration
+        if (activeModule === "reading") {
+          handleDirectSubmit(true);
+        } else if (activeModule === "listening") {
+          setIsSubmitted(true);
         }
-        return prev - 1;
-      });
+      } else {
+        setTimeLeft(calculatedRemaining);
+      }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [mode, isPaused, isSubmitted, selectedTestId, activeModule]);
+  }, [mode, isSubmitted, selectedTestId, activeModule, examEndTimestampRecord]);
 
   // Synchronized navigation actions to prevent circular update loops and infinite re-renders
   const handleSelectPassage = (passageIdx: number) => {
@@ -987,13 +1015,19 @@ export default function App() {
     });
     setHighlights((prev) => prev.filter((h) => h.testId !== selectedTestId));
     setQHighlights((prev) => prev.filter((h) => h.testId !== selectedTestId));
+    setExamEndTimestampRecord((prev) => {
+      const next = { ...prev };
+      delete next[`reading_${selectedTestId}`];
+      delete next[`listening_${selectedTestId}`];
+      return next;
+    });
     setTimeLeftRecord((prev) => ({ ...prev, [selectedTestId]: 3600 }));
+    setListeningTimeLeftRecord((prev) => ({ ...prev, [selectedTestId]: getListeningTestDuration(selectedTestId) }));
     setIsSubmitted(false);
     setIsSimulated(false);
     setElapsedTimeInSeconds(0);
     setActivePassageIdx(0);
     setActiveQuestionIdx(0);
-    setIsPaused(false);
     setFocusMode(false);
     setShowReadingReportModal(false);
     setMode("dashboard");
@@ -1004,7 +1038,6 @@ export default function App() {
     setShowReadingReportModal(false);
     setActivePassageIdx(0);
     setActiveQuestionIdx(0);
-    setIsPaused(false);
     setFocusMode(false);
 
     // Go back to main dashboard
@@ -1337,25 +1370,27 @@ export default function App() {
           selectedTestId={selectedTestId}
           onConfirm={() => {
             if (activeModule === "listening") {
-              setListeningTimeLeftRecord(prev => {
-                const cur = prev[selectedTestId];
-                return {
-                  ...prev,
-                  [selectedTestId]: (cur && cur > 0 && cur <= 2400 && cur !== 1800 && cur !== 3600) ? cur : getListeningTestDuration(selectedTestId)
-                };
-              });
+              const cur = listeningTimeLeftRecord[selectedTestId];
+              const lDur = (cur !== undefined && cur > 0 && cur <= 2400 && cur !== 1800 && cur !== 3600) ? cur : getListeningTestDuration(selectedTestId);
+              const endT = Date.now() + lDur * 1000;
+              setExamEndTimestampRecord(prev => ({ ...prev, [`listening_${selectedTestId}`]: endT }));
+              setListeningTimeLeftRecord(prev => ({
+                ...prev,
+                [selectedTestId]: lDur
+              }));
               setListeningIsSubmittedRecord(prev => ({
                 ...prev,
                 [selectedTestId]: false
               }));
             } else if (activeModule === "reading") {
-              setTimeLeftRecord(prev => {
-                const cur = prev[selectedTestId];
-                return {
-                  ...prev,
-                  [selectedTestId]: (cur && cur > 0 && cur !== 1800) ? cur : 3600
-                };
-              });
+              const cur = timeLeftRecord[selectedTestId];
+              const rDur = (cur !== undefined && cur > 0 && cur !== 1800) ? cur : 3600;
+              const endT = Date.now() + rDur * 1000;
+              setExamEndTimestampRecord(prev => ({ ...prev, [`reading_${selectedTestId}`]: endT }));
+              setTimeLeftRecord(prev => ({
+                ...prev,
+                [selectedTestId]: rDur
+              }));
               setIsSubmittedRecord(prev => ({
                 ...prev,
                 [selectedTestId]: false
@@ -1377,8 +1412,6 @@ export default function App() {
             setActivePassage={handleSelectPassage}
             timeLeft={timeLeft}
             setTimeLeft={setTimeLeft}
-            isPaused={isPaused}
-            setIsPaused={setIsPaused}
             isSubmitted={isSubmitted}
             onSubmit={() => setShowSubmitConfirm(true)}
             darkMode={darkMode}
@@ -1386,6 +1419,7 @@ export default function App() {
             totalAnswered={countAnswered()}
             totalQuestions={questions.length}
             onViewResults={() => setShowReadingReportModal(true)}
+            onBackToMenu={handleGoBackToMenu}
             candidateName={candidateName}
             onNotesClick={() => setShowNotesModal(true)}
             onReviewClick={() => setShowReviewModal(true)}
@@ -1605,31 +1639,7 @@ export default function App() {
         />
       )}
 
-      {/* OVERLAY MODAL A: TIMED EXAM PAUSE OVERLAY */}
-      {isPaused && mode === "exam" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md">
-          <div className="max-w-md w-full rounded-2xl bg-white p-8 text-center border-t-4 border-[#002147] dark:bg-stone-900 shadow-2xl relative">
-            <PauseCircle className="h-16 w-16 text-[#002147] dark:text-amber-500 mx-auto animate-pulse mb-4" />
-            <span className="text-[10px] font-mono tracking-widest text-stone-400 uppercase block font-bold mb-1">
-              Active Session Paused
-            </span>
-            <h3 className="font-serif text-2xl font-black text-stone-800 dark:text-stone-100">
-              Simulation Frozen
-            </h3>
-            <p className="text-xs text-stone-500 leading-relaxed max-w-xs mx-auto mt-2 dark:text-stone-400">
-              To preserve testing parameters, all reading passages and question inputs are fully locked. Press the button below to resume.
-            </p>
-            <button
-              onClick={() => setIsPaused(false)}
-              className="mt-6 w-full rounded-lg bg-[#002147] hover:bg-[#00142b] text-white py-3 font-semibold text-xs transition shadow-md uppercase tracking-wider font-mono cursor-pointer border border-[#002147]"
-            >
-              Resume Test
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* OVERLAY MODAL B: CONFIRMATION SUBMIT DIALOG */}
+      {/* CONFIRMATION SUBMIT DIALOG */}
       {showSubmitConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs select-none">
           <div className="max-w-md w-full rounded-2xl bg-white p-6 dark:bg-stone-900 border border-stone-250 dark:border-stone-800 shadow-2xl space-y-5">

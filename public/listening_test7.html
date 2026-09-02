@@ -1,10 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base href="./">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Listening Test 06</title>
+<title>Listening Test 07</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16px;color:#222}
@@ -23,8 +22,8 @@ body{font-family:Arial,sans-serif;background:#fff;line-height:1.45;font-size:16p
 .question{margin-bottom:34px}
 .question p{margin-bottom:10px}
 .question-prompt{margin-bottom:16px}
-.question ul{display:flex;flex-direction:column;list-style:none;padding-left:0;margin:8px 0 16px;gap:8px;width:100%}
-.question ul li{display:flex;flex-direction:row;align-items:flex-start;width:100%;margin-bottom:6px;line-height:1.5}
+.question ul{list-style:none;padding-left:0}
+.question ul li{margin-bottom:6px}
 .answer-input{border:1px solid #888;border-radius:4px;background:#fff;padding:3px 6px;font-size:16px;text-align:center;margin:0 4px}
 .answer-input::placeholder{color:#999;font-weight:bold}
 .answer-input.correct{border-color:#28a745;background:#e9f7ef}
@@ -97,8 +96,8 @@ label.incorrect{color:#721c24}
 #result-details td:first-child{font-weight:bold;text-align:center}
 .result-correct{color:#28a745;font-weight:bold}
 .result-incorrect{color:#dc3545;font-weight:bold}
-.two-col-checks{display:flex;flex-direction:column;gap:8px;margin:10px 0 16px;width:100%}
-.two-col-checks label{display:flex;flex-direction:row;align-items:flex-start;gap:8px;width:100%;min-width:0;cursor:pointer;line-height:1.5}
+.two-col-checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0 12px}
+.two-col-checks label{display:flex;align-items:center;gap:6px;min-width:240px}
 .context-menu{position:absolute;background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:1000;display:none;min-width:130px}
 .context-menu-item{padding:11px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid #f0f0f0}
 .context-menu-item:hover{background:#f8f9fa}
@@ -117,7 +116,7 @@ label.incorrect{color:#721c24}
 </head>
 <body>
 <div class="header">
-  <div class="test-title">Listening Test 06</div>
+  <div class="test-title">Listening Test 07</div>
   <div class="header-icons">
     <button id="play-pause-btn" class="icon" title="Play/Pause">
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -139,36 +138,44 @@ label.incorrect{color:#721c24}
   <div class="questions-container">
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 1–10</strong></p>
-        <p>Complete the notes below.</p>
+        <p><strong>Questions 1–6</strong></p>
+        <p>Complete the table below.</p>
         <p>Write <strong>ONE WORD AND/OR A NUMBER</strong> for each answer.</p>
       </div>
+      <table class="people-table">
+        <thead>
+          <tr><th>Name of course</th><th>What you learn</th><th>Cost</th><th>Other information</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Taster day</strong></td>
+            <td>introduction to sailing</td>
+            <td>£120 if booking one place</td>
+            <td>small groups (max <input type="text" class="answer-input" id="q1" placeholder="1" style="width:70px"> people)</td>
+          </tr>
+          <tr>
+            <td><strong>Level 1</strong></td>
+            <td>basic theory e.g. understanding the <input type="text" class="answer-input" id="q2" placeholder="2" style="width:90px"> and tides<br>basic sailing skills including <input type="text" class="answer-input" id="q3" placeholder="3" style="width:90px"> information</td>
+            <td>£200<br><input type="text" class="answer-input" id="q4" placeholder="4" style="width:90px"> available for club members<br>all inclusive (plus a useful <input type="text" class="answer-input" id="q5" placeholder="5" style="width:90px">)</td>
+            <td>a <input type="text" class="answer-input" id="q6" placeholder="6" style="width:90px"> at the end of the course for all participants</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 7–10</strong></p>
+        <p>Complete the notes below.</p>
+        <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
+      </div>
       <div class="notes-block">
-        <h3>Bankside Recruitment Agency</h3>
+        <h3>General information</h3>
         <ul>
-          <li>Address of agency: 497 Eastside, Docklands</li>
-          <li>Name of agent: Becky <input type="text" class="answer-input" id="q1" placeholder="1" style="width:130px"></li>
-          <li>Phone number: 07866 510333</li>
-          <li>Best to call her in the <input type="text" class="answer-input" id="q2" placeholder="2" style="width:130px"></li>
-        </ul>
-        <h4>Typical jobs</h4>
-        <ul>
-          <li>Clerical and admin roles, mainly in the finance industry</li>
-          <li>Must have good <input type="text" class="answer-input" id="q3" placeholder="3" style="width:130px"> skills</li>
-          <li>Jobs are usually for at least one <input type="text" class="answer-input" id="q4" placeholder="4" style="width:120px"></li>
-          <li>Pay is usually £ <input type="text" class="answer-input" id="q5" placeholder="5" style="width:100px"> per hour</li>
-        </ul>
-        <h4>Registration process</h4>
-        <ul>
-          <li>Wear a <input type="text" class="answer-input" id="q6" placeholder="6" style="width:120px"> to the interview</li>
-          <li>Must bring your <input type="text" class="answer-input" id="q7" placeholder="7" style="width:120px"> to the interview</li>
-          <li>They will ask questions about each applicant’s <input type="text" class="answer-input" id="q8" placeholder="8" style="width:130px"></li>
-        </ul>
-        <h4>Advantages of using an agency</h4>
-        <ul>
-          <li>The <input type="text" class="answer-input" id="q9" placeholder="9" style="width:130px"> you receive at interview will benefit you</li>
-          <li>Will get access to vacancies which are not advertised</li>
-          <li>Less <input type="text" class="answer-input" id="q10" placeholder="10" style="width:120px"> is involved in applying for jobs</li>
+          <li>Participants must be able to swim.</li>
+          <li>Bring suitable clothing, a <input type="text" class="answer-input" id="q7" placeholder="7" style="width:120px"> and toiletries (e.g. shampoo).</li>
+          <li>There is a <input type="text" class="answer-input" id="q8" placeholder="8" style="width:120px"> at the club.</li>
+          <li>Online training <input type="text" class="answer-input" id="q9" placeholder="9" style="width:120px"> are recommended.</li>
+          <li><input type="text" class="answer-input" id="q10" placeholder="10" style="width:120px"> are available for course participants.</li>
         </ul>
       </div>
     </div>
@@ -183,74 +190,89 @@ label.incorrect{color:#721c24}
   <div class="questions-container">
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 11–14</strong></p>
+        <p><strong>Questions 11–15</strong></p>
         <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
-        <p><em>Oniton Hall</em></p>
+        <p><em>Minster Park</em></p>
       </div>
-      <p><strong>11</strong> Many past owners made changes to</p>
+      <p><strong>11</strong> Dartfield House school used to be</p>
       <ul>
-        <li><label><input type="radio" name="q11" value="A"> <strong>A</strong> the gardens.</label></li>
-        <li><label><input type="radio" name="q11" value="B"> <strong>B</strong> the house.</label></li>
-        <li><label><input type="radio" name="q11" value="C"> <strong>C</strong> the farm.</label></li>
+        <li><label><input type="radio" name="q11" value="A"> <strong>A</strong> a tourist information centre.</label></li>
+        <li><label><input type="radio" name="q11" value="B"> <strong>B</strong> a private home.</label></li>
+        <li><label><input type="radio" name="q11" value="C"> <strong>C</strong> a local council building.</label></li>
       </ul>
     </div>
     <div class="question">
-      <p><strong>12</strong> Sir Edward Downes built Oniton Hall because he wanted</p>
+      <p><strong>12</strong> What is planned with regard to the lower school?</p>
       <ul>
-        <li><label><input type="radio" name="q12" value="A"> <strong>A</strong> a place for discussing politics.</label></li>
-        <li><label><input type="radio" name="q12" value="B"> <strong>B</strong> a place to display his wealth.</label></li>
-        <li><label><input type="radio" name="q12" value="C"> <strong>C</strong> a place for artists and writers.</label></li>
+        <li><label><input type="radio" name="q12" value="A"> <strong>A</strong> All buildings on the main site will be improved.</label></li>
+        <li><label><input type="radio" name="q12" value="B"> <strong>B</strong> The lower school site will be used for new homes.</label></li>
+        <li><label><input type="radio" name="q12" value="C"> <strong>C</strong> Additional school buildings will be constructed on the lower school site.</label></li>
       </ul>
     </div>
     <div class="question">
-      <p><strong>13</strong> Visitors can learn about the work of servants in the past from</p>
+      <p><strong>13</strong> The catering has been changed because of</p>
       <ul>
-        <li><label><input type="radio" name="q13" value="A"> <strong>A</strong> audio guides.</label></li>
-        <li><label><input type="radio" name="q13" value="B"> <strong>B</strong> photographs.</label></li>
-        <li><label><input type="radio" name="q13" value="C"> <strong>C</strong> people in costume.</label></li>
+        <li><label><input type="radio" name="q13" value="A"> <strong>A</strong> long queuing times.</label></li>
+        <li><label><input type="radio" name="q13" value="B"> <strong>B</strong> changes to the school timetable.</label></li>
+        <li><label><input type="radio" name="q13" value="C"> <strong>C</strong> dissatisfaction with the menus.</label></li>
       </ul>
     </div>
     <div class="question">
-      <p><strong>14</strong> What is new for children at Oniton Hall?</p>
+      <p><strong>14</strong> Parents are asked to</p>
       <ul>
-        <li><label><input type="radio" name="q14" value="A"> <strong>A</strong> clothes for dressing up</label></li>
-        <li><label><input type="radio" name="q14" value="B"> <strong>B</strong> mini tractors</label></li>
-        <li><label><input type="radio" name="q14" value="C"> <strong>C</strong> the adventure playground</label></li>
+        <li><label><input type="radio" name="q14" value="A"> <strong>A</strong> help their children to decide in advance which serving point to use.</label></li>
+        <li><label><input type="radio" name="q14" value="B"> <strong>B</strong> make sure their children have enough money for food.</label></li>
+        <li><label><input type="radio" name="q14" value="C"> <strong>C</strong> advise their children on healthy food to eat.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>15</strong> What does the speaker say about the existing canteen?</p>
+      <ul>
+        <li><label><input type="radio" name="q15" value="A"> <strong>A</strong> Food will still be served there.</label></li>
+        <li><label><input type="radio" name="q15" value="B"> <strong>B</strong> Only staff will have access to it.</label></li>
+        <li><label><input type="radio" name="q15" value="C"> <strong>C</strong> Pupils can take their food into it.</label></li>
       </ul>
     </div>
     <div class="question">
       <div class="question-prompt">
-        <p><strong>Questions 15–20</strong></p>
-        <p>Which activity is offered at each of the following locations on the farm?</p>
-        <p>Choose <strong>SIX</strong> answers from the box and write the correct letter, <strong>A–H</strong>, next to Questions 15–20.</p>
+        <p><strong>Questions 16–18</strong></p>
+        <p>What comment does the speaker make about each of the following serving points in the Food Hall?</p>
+        <p>Choose <strong>THREE</strong> answers from the box and write the correct letter, <strong>A–D</strong>, next to Questions 16–18.</p>
       </div>
-      <div class="match-layout">
-        <div class="match-options-box">
-          <p>Activities</p>
-          <div class="matching-options-list" id="part2-options">
-            <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> shopping</div>
-            <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> watching cows being milked</div>
-            <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> seeing old farming equipment</div>
-            <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> eating and drinking</div>
-            <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> starting a trip</div>
-            <div class="drag-item" draggable="true" data-value="F"><strong>F</strong> seeing rare breeds of animals</div>
-            <div class="drag-item" draggable="true" data-value="G"><strong>G</strong> helping to look after animals</div>
-            <div class="drag-item" draggable="true" data-value="H"><strong>H</strong> using farming tools</div>
-          </div>
-        </div>
-        <div class="match-questions-box">
-          <table class="matching-table">
-            <thead><tr><th>Location on the farm</th><th>Activity</th></tr></thead>
-            <tbody>
-              <tr><td><strong>15</strong> dairy</td><td><div class="drop-zone" data-question="q15"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>16</strong> large barn</td><td><div class="drop-zone" data-question="q16"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>17</strong> small barn</td><td><div class="drop-zone" data-question="q17"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>18</strong> stables</td><td><div class="drop-zone" data-question="q18"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>19</strong> shed</td><td><div class="drop-zone" data-question="q19"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-              <tr><td><strong>20</strong> parkland</td><td><div class="drop-zone" data-question="q20"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="notes-block" style="margin-bottom:12px">
+        <p><strong>Comments</strong></p>
+        <p><strong>A</strong> pupils help to plan menus</p>
+        <p><strong>B</strong> only vegetarian food</p>
+        <p><strong>C</strong> different food every week</p>
+        <p><strong>D</strong> daily change in menu</p>
+      </div>
+      <table class="matching-table">
+        <thead><tr><th>Serving point</th><th>Comment</th></tr></thead>
+        <tbody>
+          <tr><td><strong>16</strong> World Adventures</td><td>
+            <select class="select-answer answer-input" id="q16"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+          </td></tr>
+          <tr><td><strong>17</strong> Street Life</td><td>
+            <select class="select-answer answer-input" id="q17"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+          </td></tr>
+          <tr><td><strong>18</strong> Speedy Italian</td><td>
+            <select class="select-answer answer-input" id="q18"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="question">
+      <div class="question-prompt">
+        <p><strong>Questions 19 and 20</strong></p>
+        <p>Choose <strong>TWO</strong> letters, <strong>A–E</strong>.</p>
+        <p>Which <strong>TWO</strong> optional after-school lessons are new?</p>
+      </div>
+      <div class="two-col-checks">
+        <label><input type="checkbox" name="q19_20" value="A"> <strong>A</strong> swimming</label>
+        <label><input type="checkbox" name="q19_20" value="B"> <strong>B</strong> piano</label>
+        <label><input type="checkbox" name="q19_20" value="C"> <strong>C</strong> acting</label>
+        <label><input type="checkbox" name="q19_20" value="D"> <strong>D</strong> cycling</label>
+        <label><input type="checkbox" name="q19_20" value="E"> <strong>E</strong> theatre sound and lighting</label>
       </div>
     </div>
   </div>
@@ -265,58 +287,85 @@ label.incorrect{color:#721c24}
     <div class="question">
       <div class="question-prompt">
         <p><strong>Questions 21–26</strong></p>
-        <p>Complete the table below.</p>
-        <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
+        <p>Choose the correct letter, <strong>A, B or C</strong>.</p>
       </div>
-      <table class="people-table">
-        <thead>
-          <tr><th>Subject of drawing</th><th>Change to be made</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>A <input type="text" class="answer-input" id="q21" placeholder="21" style="width:110px"> surrounded by trees</td>
-            <td>Add Malcolm and a <input type="text" class="answer-input" id="q22" placeholder="22" style="width:110px"> noticing him</td>
-          </tr>
-          <tr>
-            <td>People who are <input type="text" class="answer-input" id="q23" placeholder="23" style="width:110px"> outside the forest</td>
-            <td>Add Malcolm sitting on a tree trunk and <input type="text" class="answer-input" id="q24" placeholder="24" style="width:110px"></td>
-          </tr>
-          <tr>
-            <td>Ice-skaters on <input type="text" class="answer-input" id="q25" placeholder="25" style="width:110px"> covered with ice</td>
-            <td>Add a <input type="text" class="answer-input" id="q26" placeholder="26" style="width:110px"> for each person</td>
-          </tr>
-        </tbody>
-      </table>
+      <p><strong>21</strong> Finn was pleased to discover that their topic</p>
+      <ul>
+        <li><label><input type="radio" name="q21" value="A"> <strong>A</strong> was not familiar to their module leader.</label></li>
+        <li><label><input type="radio" name="q21" value="B"> <strong>B</strong> had not been chosen by other students.</label></li>
+        <li><label><input type="radio" name="q21" value="C"> <strong>C</strong> did not prove to be difficult to research.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>22</strong> Maya says a mistaken belief about theatre programmes is that</p>
+      <ul>
+        <li><label><input type="radio" name="q22" value="A"> <strong>A</strong> theatres pay companies to produce them.</label></li>
+        <li><label><input type="radio" name="q22" value="B"> <strong>B</strong> few theatre-goers buy them nowadays.</label></li>
+        <li><label><input type="radio" name="q22" value="C"> <strong>C</strong> they contain far more adverts than previously.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>23</strong> Finn was surprised that, in early British theatre, programmes</p>
+      <ul>
+        <li><label><input type="radio" name="q23" value="A"> <strong>A</strong> were difficult for audiences to obtain.</label></li>
+        <li><label><input type="radio" name="q23" value="B"> <strong>B</strong> were given out free of charge.</label></li>
+        <li><label><input type="radio" name="q23" value="C"> <strong>C</strong> were seen as a kind of contract.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>24</strong> Maya feels their project should include an explanation of why companies of actors</p>
+      <ul>
+        <li><label><input type="radio" name="q24" value="A"> <strong>A</strong> promoted their own plays.</label></li>
+        <li><label><input type="radio" name="q24" value="B"> <strong>B</strong> performed plays outdoors.</label></li>
+        <li><label><input type="radio" name="q24" value="C"> <strong>C</strong> had to tour with their plays.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>25</strong> Finn and Maya both think that, compared to nineteenth-century programmes, those from the eighteenth century</p>
+      <ul>
+        <li><label><input type="radio" name="q25" value="A"> <strong>A</strong> were more original.</label></li>
+        <li><label><input type="radio" name="q25" value="B"> <strong>B</strong> were more colourful.</label></li>
+        <li><label><input type="radio" name="q25" value="C"> <strong>C</strong> were more informative.</label></li>
+      </ul>
+    </div>
+    <div class="question">
+      <p><strong>26</strong> Maya doesn’t fully understand why, in the twentieth century,</p>
+      <ul>
+        <li><label><input type="radio" name="q26" value="A"> <strong>A</strong> very few theatre programmes were printed in the USA.</label></li>
+        <li><label><input type="radio" name="q26" value="B"> <strong>B</strong> British theatre programmes failed to develop for so long.</label></li>
+        <li><label><input type="radio" name="q26" value="C"> <strong>C</strong> theatre programmes in Britain copied fashions from the USA.</label></li>
+      </ul>
     </div>
     <div class="question">
       <div class="question-prompt">
         <p><strong>Questions 27–30</strong></p>
-        <p>Who is going to write each of the following parts of the report?</p>
-        <p>Write the correct letter, <strong>A–D</strong>, next to Questions 27–30.</p>
+        <p>What comment is made about the programme for each of the following shows?</p>
+        <p>Choose <strong>FOUR</strong> answers from the box and write the correct letter, <strong>A–F</strong>, next to Questions 27–30.</p>
       </div>
-      <div class="notes-block" style="margin-bottom:14px">
-        <p><strong>A</strong> Helen only</p>
-        <p><strong>B</strong> Jeremy only</p>
-        <p><strong>C</strong> both Helen and Jeremy</p>
-        <p><strong>D</strong> neither Helen nor Jeremy</p>
+      <div class="match-layout">
+        <div class="match-options-box">
+          <p>Comments about programmes</p>
+          <div class="matching-options-list" id="part3-options">
+            <div class="drag-item" draggable="true" data-value="A"><strong>A</strong> Its origin is somewhat controversial.</div>
+            <div class="drag-item" draggable="true" data-value="B"><strong>B</strong> It is historically significant for a country.</div>
+            <div class="drag-item" draggable="true" data-value="C"><strong>C</strong> It was effective at attracting audiences.</div>
+            <div class="drag-item" draggable="true" data-value="D"><strong>D</strong> It is included in a recent project.</div>
+            <div class="drag-item" draggable="true" data-value="E"><strong>E</strong> It contains insights into the show.</div>
+            <div class="drag-item" draggable="true" data-value="F"><strong>F</strong> It resembles an artwork.</div>
+          </div>
+        </div>
+        <div class="match-questions-box">
+          <table class="matching-table">
+            <thead><tr><th>Shows</th><th>Comment</th></tr></thead>
+            <tbody>
+              <tr><td><strong>27</strong> Ruy Blas</td><td><div class="drop-zone" data-question="q27"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>28</strong> Man of La Mancha</td><td><div class="drop-zone" data-question="q28"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>29</strong> The Tragedy of Jane Shore</td><td><div class="drop-zone" data-question="q29"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+              <tr><td><strong>30</strong> The Sailors’ Festival</td><td><div class="drop-zone" data-question="q30"><span style="color:#999;font-style:italic">Drop here</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <table class="matching-table">
-        <thead><tr><th>Parts of the report</th><th>Writer</th></tr></thead>
-        <tbody>
-          <tr><td><strong>27</strong> how they planned the project</td><td>
-            <select class="select-answer answer-input" id="q27"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
-          </td></tr>
-          <tr><td><strong>28</strong> how they had ideas for their stories</td><td>
-            <select class="select-answer answer-input" id="q28"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
-          </td></tr>
-          <tr><td><strong>29</strong> an interpretation of their stories</td><td>
-            <select class="select-answer answer-input" id="q29"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
-          </td></tr>
-          <tr><td><strong>30</strong> comments on the illustrations</td><td>
-            <select class="select-answer answer-input" id="q30"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
-          </td></tr>
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
@@ -334,33 +383,47 @@ label.incorrect{color:#721c24}
         <p>Write <strong>ONE WORD ONLY</strong> for each answer.</p>
       </div>
       <div class="notes-block">
-        <h3>Victor Hugo</h3>
-        <h4>His novel, <em>Les Misérables</em></h4>
+        <h3>Noise in Cities</h3>
+        <p>Past research focused on noise level (measured in decibels) and people’s responses.</p>
+        <h4>Noise ‘maps’</h4>
         <ul>
-          <li>It has been adapted for theatre and cinema.</li>
-          <li>We know more about its overall <input type="text" class="answer-input" id="q31" placeholder="31" style="width:130px"> than about its author.</li>
+          <li>show that the highest noise levels are usually found on roads</li>
+          <li>do not show other sources of noise, e.g. when windows are open or people’s neighbours are in their <input type="text" class="answer-input" id="q31" placeholder="31" style="width:120px"></li>
+          <li>ignore variation in people’s perceptions of noise</li>
+          <li>have made people realize that the noise is a <input type="text" class="answer-input" id="q32" placeholder="32" style="width:120px"> issue that must be dealt with</li>
         </ul>
-        <h4>His early career</h4>
+        <h4>Problems caused by noise</h4>
         <ul>
-          <li>In Paris, his career was successful and he led the Romantic movement.</li>
-          <li>He spoke publicly about social issues, such as <input type="text" class="answer-input" id="q32" placeholder="32" style="width:130px"> and education.</li>
-          <li>Napoleon III disliked his views and exiled him.</li>
+          <li>sleep disturbance</li>
+          <li>increase in amount of stress</li>
+          <li>effect on the <input type="text" class="answer-input" id="q33" placeholder="33" style="width:120px"> of schoolchildren</li>
         </ul>
-        <h4>His exile from France</h4>
+        <h4>Different types of noise</h4>
         <ul>
-          <li>Victor Hugo had to live elsewhere in <input type="text" class="answer-input" id="q33" placeholder="33" style="width:130px"></li>
-          <li>He used his income from the sale of some <input type="text" class="answer-input" id="q34" placeholder="34" style="width:130px"> he had written to buy a house on Guernsey.</li>
+          <li>Some noises can be considered pleasant e.g. the sound of a <input type="text" class="answer-input" id="q34" placeholder="34" style="width:120px"> in a town</li>
+          <li>To investigate this, researchers may use methods from <input type="text" class="answer-input" id="q35" placeholder="35" style="width:120px"> sciences e.g. questionnaires</li>
         </ul>
-        <h4>His house on Guernsey</h4>
+        <h4>What people want</h4>
         <ul>
-          <li>Victor Hugo lived in this house until the end of the Empire in France.</li>
-          <li>The ground floor contains portraits, <input type="text" class="answer-input" id="q35" placeholder="35" style="width:130px"> and tapestries that he valued.</li>
-          <li>He bought cheap <input type="text" class="answer-input" id="q36" placeholder="36" style="width:130px"> made of wood and turned this into beautiful wall carvings.</li>
-          <li>The first floor consists of furnished areas with wallpaper and <input type="text" class="answer-input" id="q37" placeholder="37" style="width:130px"> that have a Chinese design.</li>
-          <li>The library still contains many of his favourite books.</li>
-          <li>He wrote in a room at the top of the house that had a view of the <input type="text" class="answer-input" id="q38" placeholder="38" style="width:130px">.</li>
-          <li>He entertained other writers as well as poor <input type="text" class="answer-input" id="q39" placeholder="39" style="width:130px"> in his house.</li>
-          <li>Victor Hugo’s <input type="text" class="answer-input" id="q40" placeholder="40" style="width:130px"> gave ownership of the house to the city of Paris in 1927.</li>
+          <li>Plenty of activity in urban environments which are <input type="text" class="answer-input" id="q36" placeholder="36" style="width:120px">, but also allow people to relax</li>
+          <li>But architects and town planners
+            <ul>
+              <li>do not get much <input type="text" class="answer-input" id="q37" placeholder="37" style="width:120px"> in acoustics</li>
+              <li>regard sound as the responsibility of engineers</li>
+            </ul>
+          </li>
+        </ul>
+        <h4>Understanding sound as an art form</h4>
+        <p>We need to know</p>
+        <ul>
+          <li>how sound relates to <input type="text" class="answer-input" id="q38" placeholder="38" style="width:120px"></li>
+          <li>what can be learnt from psychology about the effects of sound</li>
+          <li>whether physics can help us understand the <input type="text" class="answer-input" id="q39" placeholder="39" style="width:120px"> of sound</li>
+        </ul>
+        <h4>Virtual reality programs</h4>
+        <ul>
+          <li>advantage: predict the effect of buildings</li>
+          <li>current disadvantage: they are <input type="text" class="answer-input" id="q40" placeholder="40" style="width:120px"></li>
         </ul>
       </div>
     </div>
@@ -460,41 +523,45 @@ label.incorrect{color:#721c24}
 
 <script>
 let currentPart=1,currentQuestion=1,selectedRange=null,draggedElement=null;
-const audioSources = {
-    1: "https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test1-part1.MP3",
-    2: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test2-Part2.mp3",
-    3: "https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test3-part3.MP3",
-    4: "https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test4-Section4.mp3"
+const audioSources={
+ 1:'https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test1-part1.MP3',
+ 2:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test2-Part2.mp3',
+ 3:'https://ieltstrainingonline.com/wp-content/uploads/2025/07/cam20-test3-part3.MP3',
+ 4:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam12-Test4-Section4.mp3'
 };
 const correctAnswers={
- q1:['jamieson'],q2:['afternoon'],q3:['communication'],q4:['week'],
- q5:['10','ten'],q6:['suit'],q7:['passport'],q8:['personality'],
- q9:['feedback'],q10:['time'],
- q11:['B'],q12:['C'],q13:['C'],q14:['B'],
- q15:['D'],q16:['C'],q17:['G'],q18:['A'],q19:['E'],q20:['F'],
- q21:['cave'],q22:['tiger'],q23:['dancing'],q24:['crying'],
- q25:['grass'],q26:['scarf'],
- q27:['A'],q28:['C'],q29:['D'],q30:['B'],
- q31:['plot'],q32:['poverty'],q33:['europe'],q34:['poetry'],
- q35:['drawings'],q36:['furniture'],q37:['lamps'],
- q38:['harbour','harbor'],q39:['children'],q40:['relatives']
+ q1:['10','ten'],q2:['weather'],q3:['safety'],q4:['discount'],
+ q5:['dictionary'],q6:['certificate'],q7:['towel'],q8:['cafe','café'],
+ q9:['videos'],q10:['lockers','locker'],
+ q11:['C'],q12:['B'],q13:['A'],q14:['A'],q15:['C'],
+ q16:['D'],q17:['A'],q18:['B'],
+ q19_20:['B','C'],
+ q21:['B'],q22:['A'],q23:['C'],q24:['A'],q25:['C'],q26:['B'],
+ q27:['F'],q28:['E'],q29:['B'],q30:['D'],
+ q31:['garden','gardens'],q32:['political'],q33:['work','study'],
+ q34:['fountain'],q35:['social'],q36:['lively'],q37:['training'],
+ q38:['culture'],q39:['nature'],q40:['silent']
 };
 const displayAnswers={
- q1:'Jamieson',q2:'afternoon',q3:'communication',q4:'week',q5:'10 / ten',
- q6:'suit',q7:'passport',q8:'personality',q9:'feedback',q10:'time',
- q11:'B',q12:'C',q13:'C',q14:'B',
- q15:'D',q16:'C',q17:'G',q18:'A',q19:'E',q20:'F',
- q21:'cave',q22:'tiger',q23:'dancing',q24:'crying',q25:'grass',q26:'scarf',
- q27:'A',q28:'C',q29:'D',q30:'B',
- q31:'plot',q32:'poverty',q33:'Europe',q34:'poetry',q35:'drawings',
- q36:'furniture',q37:'lamps',q38:'harbour / harbor',q39:'children',q40:'relatives'
+ q1:'10 / ten',q2:'weather',q3:'safety',q4:'discount',q5:'dictionary',
+ q6:'certificate',q7:'towel',q8:'cafe',q9:'videos',q10:'lockers',
+ q11:'C',q12:'B',q13:'A',q14:'A',q15:'C',
+ q16:'D',q17:'A',q18:'B',q19:'B / C',q20:'B / C (other)',
+ q21:'B',q22:'A',q23:'C',q24:'A',q25:'C',q26:'B',
+ q27:'F',q28:'E',q29:'B',q30:'D',
+ q31:'garden(s)',q32:'political',q33:'work / study',q34:'fountain',
+ q35:'social',q36:'lively',q37:'training',q38:'culture',q39:'nature',q40:'silent'
 };
 const audioPlayer=document.getElementById('global-audio-player');
 const volumeSlider=document.getElementById('volume-slider');
 const playPauseBtn=document.getElementById('play-pause-btn');
 audioPlayer.volume=1;
-function norm(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function norm(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[é]/g,'e');}
 function isTextOk(key,user){return (correctAnswers[key]||[]).some(a=>norm(a)===norm(user));}
+function getMulti(name){return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(x=>x.value.toUpperCase()).sort();}
+function limitCB(name,max){document.querySelectorAll(`input[name="${name}"]`).forEach(box=>{box.addEventListener('change',()=>{const c=[...document.querySelectorAll(`input[name="${name}"]:checked`)];if(c.length>max)box.checked=false;updateAnsweredIndicators();});});}
+limitCB('q19_20',2);
+function multiAnswered(name){return getMulti(name).length>0;}
 function updateAnsweredIndicators(){
  for(let q=1;q<=40;q++){
   const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);
@@ -504,37 +571,30 @@ function updateAnsweredIndicators(){
   else if(t&&t.value&&t.value.trim())ok=true;
   else if(r)ok=true;
   else if(dz&&dz.querySelector('.drag-item'))ok=true;
+  else if([19,20].includes(q))ok=multiAnswered('q19_20');
   btn.classList.toggle('answered',ok);
  }
  for(let p=1;p<=4;p++)updateAttemptedCount(p);
 }
 function updateAttemptedCount(p){
- let c=0;for(let q=(p-1)*10+1;q<=p*10;q++){const t=document.getElementById('q'+q);const r=document.querySelector(`input[name="q${q}"]:checked`);const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);let ok=false;if(t&&t.tagName==='SELECT')ok=t.value!=='';else if(t&&t.value&&t.value.trim())ok=true;else if(r)ok=true;else if(dz&&dz.querySelector('.drag-item'))ok=true;if(ok)c++;}
+ let c=0;for(let q=(p-1)*10+1;q<=p*10;q++){const t=document.getElementById('q'+q);const r=document.querySelector(`input[name="q${q}"]:checked`);const dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);let ok=false;if(t&&t.tagName==='SELECT')ok=t.value!=='';else if(t&&t.value&&t.value.trim())ok=true;else if(r)ok=true;else if(dz&&dz.querySelector('.drag-item'))ok=true;else if([19,20].includes(q))ok=multiAnswered('q19_20');if(ok)c++;}
  const w=document.querySelectorAll('.footer__questionWrapper___1tZ46')[p-1];const el=w&&w.querySelector('.attemptedCount');if(el)el.textContent=c+' of 10';
 }
 function updatePlayIcon(){playPauseBtn.innerHTML=audioPlayer.paused?'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>':'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';}
-function showPlayOverlay() {
-    let o = document.getElementById("play-overlay");
-    if (o) o.remove();
-    const ap = document.getElementById("global-audio-player") || (typeof audioPlayer !== "undefined" ? audioPlayer : null);
-    if (ap && ap.paused) {
-        ap.play().catch(function(){});
-    }
-}
-function showPlayButton() {
-    showPlayOverlay();
-}
+function showPlayOverlay(){let o=document.getElementById('play-overlay');if(!o){o=document.createElement('div');o.id='play-overlay';o.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#4a90e2;color:#fff;padding:12px 22px;border-radius:8px;cursor:pointer;z-index:1000;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.2)';o.textContent='▶ Click to Start Audio';o.onclick=()=>audioPlayer.play().then(()=>{o.remove();updatePlayIcon();});document.body.appendChild(o);}}
 function switchToPart(p,andPlay=true){if(currentPart!==p)currentQuestion=(p-1)*10+1;currentPart=p;audioPlayer.src=audioSources[p];audioPlayer.load();document.querySelectorAll('.question-part').forEach(el=>el.classList.add('hidden'));document.getElementById('part-'+p).classList.remove('hidden');updateNav();if(andPlay){const pr=audioPlayer.play();if(pr)pr.catch(showPlayOverlay);}updatePlayIcon();}
 function updateNav(){document.querySelectorAll('.footer__questionWrapper___1tZ46').forEach((w,i)=>{w.classList.remove('selected');updateAttemptedCount(i+1);});const cur=document.querySelectorAll('.footer__questionWrapper___1tZ46')[currentPart-1];if(cur)cur.classList.add('selected');document.getElementById('prevBtn').disabled=currentQuestion===1;document.getElementById('nextBtn').disabled=currentQuestion===40;}
-function goToQuestion(q){currentQuestion=q;let p=1;if(q>10&&q<=20)p=2;else if(q>20&&q<=30)p=3;else if(q>30)p=4;if(currentPart!==p)switchToPart(p,false);document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn)btn.classList.add('active');let el=document.getElementById('q'+q)||document.querySelector(`input[name="q${q}"]`)||document.querySelector(`.drop-zone[data-question="q${q}"]`);if(el){const box=el.closest('.question');if(box){box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),1000);}}updateNav();}
+function goToQuestion(q){currentQuestion=q;let p=1;if(q>10&&q<=20)p=2;else if(q>20&&q<=30)p=3;else if(q>30)p=4;if(currentPart!==p)switchToPart(p,false);document.querySelectorAll('.subQuestion').forEach(b=>b.classList.remove('active'));const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn)btn.classList.add('active');let el=document.getElementById('q'+q)||document.querySelector(`input[name="q${q}"]`)||document.querySelector(`.drop-zone[data-question="q${q}"]`);if(!el&&[19,20].includes(q))el=document.querySelector('input[name="q19_20"]');if(el){const box=el.closest('.question');if(box){box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),1000);}}updateNav();}
 function nextQ(){if(currentQuestion<40)goToQuestion(currentQuestion+1);}function previousQ(){if(currentQuestion>1)goToQuestion(currentQuestion-1);}
+function scoreMulti(name,correct,qa,qb){const sel=getMulti(name);const corr=new Set(correct.map(x=>x.toUpperCase()));let sc=0;sel.forEach(s=>{if(corr.has(s))sc++;});const ba=document.querySelector(`.subQuestion[onclick="goToQuestion(${qa})"]`);const bb=document.querySelector(`.subQuestion[onclick="goToQuestion(${qb})"]`);if(sc===2){if(ba){ba.classList.remove('answered');ba.classList.add('correct');}if(bb){bb.classList.remove('answered');bb.classList.add('correct');}}else if(sc===1){if(ba){ba.classList.remove('answered');ba.classList.add('correct');}if(bb){bb.classList.remove('answered');bb.classList.add('incorrect');}}else{if(ba){ba.classList.remove('answered');ba.classList.add('incorrect');}if(bb){bb.classList.remove('answered');bb.classList.add('incorrect');}}document.querySelectorAll(`input[name="${name}"]`).forEach(inp=>{const lab=inp.closest('label');if(!lab)return;lab.classList.remove('correct','incorrect');if(corr.has(inp.value.toUpperCase())&&inp.checked)lab.classList.add('correct');else if(inp.checked&&!corr.has(inp.value.toUpperCase()))lab.classList.add('incorrect');else if(corr.has(inp.value.toUpperCase()))lab.classList.add('correct');});return{sc,user:sel.length?sel.join(', '):'No Answer',correct:correct.join(' / ')};}
 function scoreToBand(s){if(s>=39)return'9.0';if(s>=37)return'8.5';if(s>=35)return'8.0';if(s>=32)return'7.5';if(s>=30)return'7.0';if(s>=26)return'6.5';if(s>=23)return'6.0';if(s>=18)return'5.5';if(s>=16)return'5.0';if(s>=13)return'4.5';if(s>=10)return'4.0';return'3.5 or below';}
 function checkAnswers(){
  let score=0;const results=[];document.querySelectorAll('.correct,.incorrect').forEach(el=>el.classList.remove('correct','incorrect'));
- [1,2,3,4,5,6,7,8,9,10,21,22,23,24,25,26,31,32,33,34,35,36,37,38,39,40].forEach(q=>{const key='q'+q;const el=document.getElementById(key);const user=el?el.value.trim():'';const ok=isTextOk(key,user);if(el)el.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
- [11,12,13,14].forEach(q=>{const key='q'+q;const r=document.querySelector(`input[name="${key}"]:checked`);const user=r?r.value:'';const ok=!!r&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(r){const li=r.closest('li');if(li)li.classList.add(ok?'correct':'incorrect');}if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
- [15,16,17,18,19,20].forEach(q=>{const key='q'+q;const dz=document.querySelector(`.drop-zone[data-question="${key}"]`);const item=dz&&dz.querySelector('.drag-item');const user=item?item.getAttribute('data-value'):'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(dz)dz.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
- [27,28,29,30].forEach(q=>{const key='q'+q;const el=document.getElementById(key);const user=el?el.value:'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(el)el.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ [1,2,3,4,5,6,7,8,9,10,31,32,33,34,35,36,37,38,39,40].forEach(q=>{const key='q'+q;const el=document.getElementById(key);const user=el?el.value.trim():'';const ok=isTextOk(key,user);if(el)el.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ [11,12,13,14,15,21,22,23,24,25,26].forEach(q=>{const key='q'+q;const r=document.querySelector(`input[name="${key}"]:checked`);const user=r?r.value:'';const ok=!!r&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(r){const li=r.closest('li');if(li)li.classList.add(ok?'correct':'incorrect');}if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ [16,17,18].forEach(q=>{const key='q'+q;const el=document.getElementById(key);const user=el?el.value:'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(el)el.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
+ const r=scoreMulti('q19_20',correctAnswers.q19_20,19,20);score+=r.sc;results.push({q:19,user:r.user,correct:r.correct+' (either order)',ok:r.sc>=1});results.push({q:20,user:r.user,correct:r.correct+' (either order)',ok:r.sc===2});
+ [27,28,29,30].forEach(q=>{const key='q'+q;const dz=document.querySelector(`.drop-zone[data-question="${key}"]`);const item=dz&&dz.querySelector('.drag-item');const user=item?item.getAttribute('data-value'):'';const ok=!!user&&(correctAnswers[key]||[]).map(x=>x.toUpperCase()).includes(user.toUpperCase());if(dz)dz.classList.add(ok?'correct':'incorrect');if(ok)score++;const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn){btn.classList.remove('answered');btn.classList.add(ok?'correct':'incorrect');}results.push({q,user:user||'No Answer',correct:displayAnswers[key],ok});});
  results.sort((a,b)=>a.q-b.q);
  const partScores=[0,0,0,0];for(let p=1;p<=4;p++){let c=0;for(let q=(p-1)*10+1;q<=p*10;q++){const btn=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(btn&&btn.classList.contains('correct'))c++;}partScores[p-1]=c;}
  const deliver=document.getElementById('deliver-button');deliver.innerHTML=`<span>Score: ${score} / 40</span>`;deliver.disabled=true;document.querySelectorAll('.answer-input,input[type=radio],input[type=checkbox],select').forEach(i=>i.disabled=true);document.querySelectorAll('.drag-item').forEach(i=>{i.setAttribute('draggable','false');i.style.cursor='default';});

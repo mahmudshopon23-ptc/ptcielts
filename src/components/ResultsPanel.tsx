@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Question, Passage } from "../data/mockTestData";
+import { checkQuestionAnswer } from "./QuestionPanel";
 import { useSupabase } from "../context/SupabaseContext";
 import { writingTask1List, writingTask2List } from "../data/writingTasks";
 import { 
@@ -27,6 +28,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { motion } from "motion/react";
+import { listeningQuestions } from "../data/listeningData";
 
 export interface FullMockScores {
   listening?: {
@@ -98,6 +100,7 @@ interface ResultsPanelProps {
 }
 
 export default function ResultsPanel({
+  passages = [],
   questions = [],
   answers = {},
   onReviewMode,
@@ -928,7 +931,7 @@ export default function ResultsPanel({
                     <Headphones className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0" />
                     <div>
                       <span className="font-bold text-blue-900 dark:text-blue-200 block">Listening Comprehension Section</span>
-                      <span className="text-blue-700 dark:text-blue-300">40 Questions • Audio Transcript Keyword Analysis & Locators</span>
+                      <span className="text-blue-700 dark:text-blue-300">All 40 Questions • Audio Transcript Keyword Analysis & Psychometric Locators</span>
                     </div>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-blue-600 text-white font-mono font-bold text-[10px]">
@@ -936,53 +939,102 @@ export default function ResultsPanel({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {[
-                    { q: 1, type: "Form Completion", correct: "10:30 AM", user: "10:30 AM", isCorrect: true, loc: "Transcript Part 1: 'The first morning presentation begins precisely at half past ten.'", exp: "Exact time given in conversation between receptionist and delegate." },
-                    { q: 2, type: "Form Completion", correct: "Central Library", user: "Central Library", isCorrect: true, loc: "Transcript Part 1: 'We meet in front of the main entrance to Central Library.'", exp: "Location name spelled directly in the monologue." },
-                    { q: 3, type: "Form Completion", correct: "$45.00", user: "$50.00", isCorrect: false, loc: "Transcript Part 1: 'The standard registration fee is 45 dollars after discount.'", exp: "The speaker clarifies that $50 was the full price, but $45 is the discounted rate." },
-                    { q: 4, type: "Multiple Choice", correct: "B", user: "B", isCorrect: true, loc: "Transcript Part 1: 'Option B includes both accommodation and conference materials.'", exp: "Speaker confirms B is the all-inclusive option." },
-                    { q: 5, type: "Sentence Completion", correct: "renewable energy", user: "renewable energy", isCorrect: true, loc: "Transcript Part 2: 'Our keynote focuses on breakthroughs in renewable energy systems.'", exp: "Direct noun phrase stated by environmental director." },
-                    { q: 6, type: "Multiple Choice", correct: "C", user: "A", isCorrect: false, loc: "Transcript Part 2: 'Although solar power was considered, wind turbine efficiency proved highest.'", exp: "A was considered initially, but C was the final selected system." },
-                    { q: 7, type: "Matching", correct: "E", user: "E", isCorrect: true, loc: "Transcript Part 3: 'Dr. Smith suggested revising the methodology section completely.'", exp: "Matching advice to section 3." },
-                    { q: 8, type: "Matching", correct: "A", user: "A", isCorrect: true, loc: "Transcript Part 3: 'Statistical figures require double verification with original records.'", exp: "Key evidence locator in student discussion." }
-                  ].map((item) => (
-                    <div key={item.q} className="p-4 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/50 space-y-2">
-                      <div className="flex items-center justify-between border-b border-stone-200/60 dark:border-stone-800 pb-2">
-                        <span className="font-mono font-bold text-xs text-stone-800 dark:text-stone-200">
-                          Question {item.q} • <span className="text-stone-500 font-normal">{item.type}</span>
-                        </span>
-                        {item.isCorrect ? (
-                          <span className="flex items-center space-x-1 text-emerald-600 dark:text-emerald-400 text-xs font-bold font-mono">
-                            <CheckCircle2 className="h-4 w-4" />
-                            <span>Correct</span>
-                          </span>
-                        ) : (
-                          <span className="flex items-center space-x-1 text-rose-600 dark:text-rose-400 text-xs font-bold font-mono">
-                            <XCircle className="h-4 w-4" />
-                            <span>Incorrect</span>
-                          </span>
-                        )}
-                      </div>
+                {(() => {
+                  const num = Number(selectedTestId) || 1;
+                  const testIdNum = (num >= 10 && num % 10 === 0 && num <= 100) ? num / 10 : num;
+                  const activeListeningList = listeningQuestions.filter(q => (q.testId ?? 1) === testIdNum);
+                  const lQuestionsList = activeListeningList.length === 40 ? activeListeningList : listeningQuestions.filter(q => (q.testId ?? 1) === 1);
 
-                      <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                        <div>
-                          <span className="text-stone-400 text-[10px] uppercase font-mono block">Correct Answer:</span>
-                          <span className="font-bold text-emerald-600 dark:text-emerald-400">{item.correct}</span>
-                        </div>
-                        <div>
-                          <span className="text-stone-400 text-[10px] uppercase font-mono block">Your Answer:</span>
-                          <span className={`font-bold ${item.isCorrect ? "text-stone-800 dark:text-stone-200" : "text-rose-600 dark:text-rose-400 line-through"}`}>{item.user || "(No answer)"}</span>
-                        </div>
-                      </div>
+                  const parts = [
+                    { part: 1, title: "Part 1: Social & Daily Transaction Dialogue", range: "Questions 1-10", filter: (q: any) => q.id <= 10 },
+                    { part: 2, title: "Part 2: Local Community & Informational Monologue", range: "Questions 11-20", filter: (q: any) => q.id >= 11 && q.id <= 20 },
+                    { part: 3, title: "Part 3: Academic Discussion & Tutorial Dialogue", range: "Questions 21-30", filter: (q: any) => q.id >= 21 && q.id <= 30 },
+                    { part: 4, title: "Part 4: Academic Monologue & Lecture", range: "Questions 31-40", filter: (q: any) => q.id >= 31 && q.id <= 40 }
+                  ];
 
-                      <div className="p-2.5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200/50 dark:border-stone-800 text-[11px] text-stone-600 dark:text-stone-400 space-y-1">
-                        <p className="font-serif italic text-stone-700 dark:text-stone-300">"{item.loc}"</p>
-                        <p className="text-stone-500 dark:text-stone-400 text-[10px]">{item.exp}</p>
-                      </div>
+                  return (
+                    <div className="space-y-6">
+                      {parts.map(p => {
+                        const partQuestions = lQuestionsList.filter(p.filter);
+                        return (
+                          <div key={p.part} className="space-y-3">
+                            <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-1.5">
+                              <h4 className="font-mono font-bold text-xs uppercase tracking-wider text-blue-800 dark:text-blue-300">
+                                {p.title}
+                              </h4>
+                              <span className="text-[10px] font-mono font-bold text-stone-400">
+                                {p.range}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                              {partQuestions.map((q) => {
+                                const qRes = (lObj as any)?.questions?.find((x: any) => x.q === q.id);
+                                const userRaw = qRes?.user || answers[q.id] || "";
+                                const evalRes = checkQuestionAnswer(userRaw, q.correctAnswer);
+                                const isAnsFilled = evalRes.isAnswered;
+                                const isCorr = evalRes.isCorrect;
+
+                                return (
+                                  <div key={q.id} className="p-3.5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/50 space-y-2 text-xs">
+                                    <div className="flex items-center justify-between border-b border-stone-200/60 dark:border-stone-800 pb-2">
+                                      <span className="font-mono font-bold text-stone-800 dark:text-stone-200">
+                                        Question {q.id}
+                                      </span>
+                                      {!isAnsFilled ? (
+                                        <span className="text-amber-600 dark:text-amber-400 font-mono font-bold flex items-center space-x-1 text-[11px]">
+                                          <span>Unanswered (Skipped)</span>
+                                        </span>
+                                      ) : isCorr ? (
+                                        <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold flex items-center space-x-1 text-[11px]">
+                                          <CheckCircle2 className="h-3.5 w-3.5" />
+                                          <span>Correct</span>
+                                        </span>
+                                      ) : (
+                                        <span className="text-rose-600 dark:text-rose-400 font-mono font-bold flex items-center space-x-1 text-[11px]">
+                                          <XCircle className="h-3.5 w-3.5" />
+                                          <span>Incorrect</span>
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {q.prompt && (
+                                      <p className="font-serif text-stone-800 dark:text-stone-200 text-xs leading-relaxed">
+                                        {q.prompt}
+                                      </p>
+                                    )}
+
+                                    <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
+                                      <div className="p-2 rounded-lg bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40">
+                                        <span className="text-stone-400 text-[9px] uppercase font-mono block font-bold">Correct Answer:</span>
+                                        <span className="font-bold font-mono text-emerald-700 dark:text-emerald-300">✓ {q.correctAnswer}</span>
+                                      </div>
+                                      <div className={`p-2 rounded-lg border ${!isAnsFilled ? "bg-amber-50/40 border-amber-200/60 text-amber-800 dark:bg-amber-950/20 dark:border-amber-900" : isCorr ? "bg-emerald-50/50 border-emerald-200/60 text-emerald-800 dark:bg-emerald-950/20 dark:border-emerald-900" : "bg-rose-50/50 border-rose-200/60 text-rose-800 dark:bg-rose-950/20 dark:border-rose-900"}`}>
+                                        <span className="text-stone-400 text-[9px] uppercase font-mono block font-bold">Your Answer:</span>
+                                        <span className={`font-bold font-mono ${!isAnsFilled ? "text-amber-700 dark:text-amber-400 italic" : isCorr ? "text-stone-800 dark:text-stone-200" : "text-rose-600 dark:text-rose-400 line-through"}`}>
+                                          {isAnsFilled ? userRaw : "Unanswered (Skipped)"}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {q.explanation && (
+                                      <div className="p-2.5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200/50 dark:border-stone-800 text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed">
+                                        <span className="font-bold text-stone-700 dark:text-stone-300 block mb-0.5 font-mono text-[9px] uppercase">Transcript Locator & Analysis:</span>
+                                        <p className="font-serif italic text-stone-600 dark:text-stone-300">
+                                          {q.explanation}
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  ))}
-                </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -994,7 +1046,7 @@ export default function ResultsPanel({
                     <BookOpen className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <div>
                       <span className="font-bold text-emerald-900 dark:text-emerald-200 block">Academic Reading Section</span>
-                      <span className="text-emerald-700 dark:text-emerald-300">Passages 1 to 3 • Text Evidence Locators & Psychometric Explanations</span>
+                      <span className="text-emerald-700 dark:text-emerald-300">All 40 Questions • Passages 1 to 3 • Text Evidence Locators & Psychometric Explanations</span>
                     </div>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-emerald-600 text-white font-mono font-bold text-[10px]">
@@ -1002,65 +1054,94 @@ export default function ResultsPanel({
                   </span>
                 </div>
 
-                <div className="space-y-4">
-                  {(questions.length > 0 ? questions.slice(0, 10) : [
-                    { id: 1, questionNumber: 1, text: "The initial discovery of ancient geothermal vents occurred in the late 1970s.", correctAnswer: "TRUE" },
-                    { id: 2, questionNumber: 2, text: "Marine biologists anticipated finding high organism density near the seabed.", correctAnswer: "FALSE" },
-                    { id: 3, questionNumber: 3, text: "Hydrothermal fluid temperatures regularly exceed 350 degrees Celsius.", correctAnswer: "TRUE" },
-                    { id: 4, questionNumber: 4, text: "Chemical synthesis relies primarily on sunlight penetration in deep trenches.", correctAnswer: "FALSE" },
-                    { id: 5, questionNumber: 5, text: "Submersibles require titanium hulls to withstand hydrostatic pressure.", correctAnswer: "NOT GIVEN" }
-                  ]).map((q: any) => {
-                    const userAns = answers[q.id || q.questionNumber] || "";
-                    const isAnsFilled = userAns.trim().length > 0;
-                    const isCorr = isAnsFilled && userAns.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
-                    return (
-                      <div key={q.id || q.questionNumber} className="p-4 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/50 space-y-2 text-xs">
-                        <div className="flex items-center justify-between border-b border-stone-200/60 dark:border-stone-800 pb-2">
-                          <span className="font-mono font-bold text-stone-800 dark:text-stone-200">
-                            Question {q.questionNumber || q.id}
-                          </span>
-                          {!isAnsFilled ? (
-                            <span className="text-amber-700 dark:text-amber-400 font-mono font-bold flex items-center space-x-1">
-                              <span>Unanswered (Skipped)</span>
-                            </span>
-                          ) : isCorr ? (
-                            <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold flex items-center space-x-1">
-                              <CheckCircle2 className="h-4 w-4" />
-                              <span>Correct</span>
-                            </span>
-                          ) : (
-                            <span className="text-rose-600 dark:text-rose-400 font-mono font-bold flex items-center space-x-1">
-                              <XCircle className="h-4 w-4" />
-                              <span>Incorrect</span>
-                            </span>
-                          )}
-                        </div>
+                {(() => {
+                  const passagesList = [
+                    { num: 1, title: passages[0]?.title || "Passage 1", filter: (q: Question) => (q.passage === 1 || q.id <= 13) },
+                    { num: 2, title: passages[1]?.title || "Passage 2", filter: (q: Question) => (q.passage === 2 || (q.id >= 14 && q.id <= 26)) },
+                    { num: 3, title: passages[2]?.title || "Passage 3", filter: (q: Question) => (q.passage === 3 || q.id >= 27) }
+                  ];
 
-                        <p className="font-serif text-stone-800 dark:text-stone-200 text-xs">
-                          {q.text || q.questionText || "Sample Reading Statement Question"}
-                        </p>
+                  return (
+                    <div className="space-y-6">
+                      {passagesList.map(pass => {
+                        const passQuestions = questions.filter(pass.filter);
+                        if (passQuestions.length === 0) return null;
+                        return (
+                          <div key={pass.num} className="space-y-3">
+                            <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-1.5">
+                              <h4 className="font-mono font-bold text-xs uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                                Reading Passage {pass.num} • {pass.title}
+                              </h4>
+                              <span className="text-[10px] font-mono font-bold text-stone-400">
+                                {passQuestions.length} Questions
+                              </span>
+                            </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                          <div>
-                            <span className="text-stone-400 text-[10px] uppercase font-mono block">Correct Answer:</span>
-                            <span className="font-bold text-emerald-600 dark:text-emerald-400">{q.correctAnswer}</span>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                              {passQuestions.map((q: Question) => {
+                                const userAns = answers[q.id] || "";
+                                const evalRes = checkQuestionAnswer(userAns, q.correctAnswer);
+                                const isAnsFilled = evalRes.isAnswered;
+                                const isCorr = evalRes.isCorrect;
+
+                                return (
+                                  <div key={q.id} className="p-3.5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/50 space-y-2 text-xs">
+                                    <div className="flex items-center justify-between border-b border-stone-200/60 dark:border-stone-800 pb-2">
+                                      <span className="font-mono font-bold text-stone-800 dark:text-stone-200">
+                                        Question {q.id}
+                                      </span>
+                                      {!isAnsFilled ? (
+                                        <span className="text-amber-600 dark:text-amber-400 font-mono font-bold flex items-center space-x-1 text-[11px]">
+                                          <span>Unanswered (Skipped)</span>
+                                        </span>
+                                      ) : isCorr ? (
+                                        <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold flex items-center space-x-1 text-[11px]">
+                                          <CheckCircle2 className="h-3.5 w-3.5" />
+                                          <span>Correct</span>
+                                        </span>
+                                      ) : (
+                                        <span className="text-rose-600 dark:text-rose-400 font-mono font-bold flex items-center space-x-1 text-[11px]">
+                                          <XCircle className="h-3.5 w-3.5" />
+                                          <span>Incorrect</span>
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <p className="font-serif text-stone-800 dark:text-stone-200 text-xs leading-relaxed">
+                                      {q.prompt}
+                                    </p>
+
+                                    <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
+                                      <div className="p-2 rounded-lg bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40">
+                                        <span className="text-stone-400 text-[9px] uppercase font-mono block font-bold">Correct Answer:</span>
+                                        <span className="font-bold font-mono text-emerald-700 dark:text-emerald-300">✓ {q.correctAnswer}</span>
+                                      </div>
+                                      <div className={`p-2 rounded-lg border ${!isAnsFilled ? "bg-amber-50/40 border-amber-200/60 text-amber-800 dark:bg-amber-950/20 dark:border-amber-900" : isCorr ? "bg-emerald-50/50 border-emerald-200/60 text-emerald-800 dark:bg-emerald-950/20 dark:border-emerald-900" : "bg-rose-50/50 border-rose-200/60 text-rose-800 dark:bg-rose-950/20 dark:border-rose-900"}`}>
+                                        <span className="text-stone-400 text-[9px] uppercase font-mono block font-bold">Your Answer:</span>
+                                        <span className={`font-bold font-mono ${!isAnsFilled ? "text-amber-700 dark:text-amber-400 italic" : isCorr ? "text-stone-800 dark:text-stone-200" : "text-rose-600 dark:text-rose-400 line-through"}`}>
+                                          {isAnsFilled ? userAns : "Unanswered (Skipped)"}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {(q.explanation || q.evidence) && (
+                                      <div className="p-2.5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200/50 dark:border-stone-800 text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed">
+                                        <span className="font-bold text-stone-700 dark:text-stone-300 block mb-0.5 font-mono text-[9px] uppercase">Text Evidence Locator:</span>
+                                        <p className="font-serif italic text-stone-600 dark:text-stone-300">
+                                          {q.evidence ? `"${q.evidence}" — ${q.explanation || ""}` : q.explanation}
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-stone-400 text-[10px] uppercase font-mono block">Your Answer:</span>
-                            <span className={`font-bold ${!isAnsFilled ? "text-amber-700 dark:text-amber-400 italic" : isCorr ? "text-stone-800 dark:text-stone-200" : "text-rose-600 dark:text-rose-400 line-through"}`}>{isAnsFilled ? userAns : "Unanswered (Skipped)"}</span>
-                          </div>
-                        </div>
-
-                        <div className="p-2.5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200/50 dark:border-stone-800 text-[11px] text-stone-600 dark:text-stone-400">
-                          <span className="font-bold text-stone-700 dark:text-stone-300 block mb-0.5 font-mono text-[10px] uppercase">Text Evidence Locator:</span>
-                          <p className="font-serif italic text-stone-600 dark:text-stone-300">
-                            {q.explanation || "Paragraph B, Lines 4-7: 'In 1977, oceanographers aboard Alvin confirmed hydrothermal vents emitting mineral-rich plumes at 380°C, supporting chemosynthetic life in absolute darkness.'" }
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -1407,11 +1488,10 @@ export default function ResultsPanel({
   if (isMockTest6) {
     questions.forEach((q) => {
       if (q.id === 37 || q.id === 38) return;
-      const userAns = (answers[q.id] || "").trim().toLowerCase();
-      const correctAns = q.correctAnswer.trim().toLowerCase();
-      if (!userAns) {
+      const { isAnswered, isCorrect } = checkQuestionAnswer(answers[q.id], q.correctAnswer);
+      if (!isAnswered) {
         skippedCount++;
-      } else if (userAns === correctAns) {
+      } else if (isCorrect) {
         correctCount++;
       } else {
         incorrectCount++;
@@ -1431,11 +1511,10 @@ export default function ResultsPanel({
     }
   } else {
     questions.forEach((q) => {
-      const userAns = (answers[q.id] || "").trim().toLowerCase();
-      const correctAns = q.correctAnswer.trim().toLowerCase();
-      if (!userAns) {
+      const { isAnswered, isCorrect } = checkQuestionAnswer(answers[q.id], q.correctAnswer);
+      if (!isAnswered) {
         skippedCount++;
-      } else if (userAns === correctAns) {
+      } else if (isCorrect) {
         correctCount++;
       } else {
         incorrectCount++;

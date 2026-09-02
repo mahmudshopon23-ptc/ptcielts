@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Clock, FileText, Menu, Sun, Moon, CheckCircle, Maximize2, Minimize2, MoreVertical, Cloud, LogOut, AlertTriangle, X } from "lucide-react";
+import { Clock, FileText, Menu, Sun, Moon, CheckCircle, Maximize2, Minimize2, MoreVertical, Cloud, LogOut, AlertTriangle, X, LayoutGrid, Award } from "lucide-react";
 import { useSupabase } from "../context/SupabaseContext";
 import { ProfileAvatarWithCrown } from "./CrownBadge";
 
@@ -8,8 +8,6 @@ interface NavbarProps {
   setActivePassage?: (val: number) => void;
   timeLeft: number;
   setTimeLeft: React.Dispatch<React.SetStateAction<number>>;
-  isPaused?: boolean;
-  setIsPaused?: (val: boolean) => void;
   isSubmitted: boolean;
   onSubmit: () => void;
   darkMode: boolean;
@@ -17,6 +15,7 @@ interface NavbarProps {
   totalAnswered?: number;
   totalQuestions?: number;
   onViewResults?: () => void;
+  onBackToMenu?: () => void;
   candidateName?: string;
   onNotesClick?: () => void;
   onReviewClick?: () => void;
@@ -32,8 +31,6 @@ export default function Navbar({
   setActivePassage = () => {},
   timeLeft,
   setTimeLeft,
-  isPaused = false,
-  setIsPaused = () => {},
   isSubmitted,
   onSubmit,
   darkMode,
@@ -41,6 +38,7 @@ export default function Navbar({
   totalAnswered = 0,
   totalQuestions = 40,
   onViewResults,
+  onBackToMenu,
   onNotesClick,
   onReviewClick,
   onOptionsClick,
@@ -254,27 +252,37 @@ export default function Navbar({
             {isFullscreen ? <Minimize2 className="h-4 w-4 text-red-500" /> : <Maximize2 className="h-4 w-4" />}
           </button>
 
-          {/* Submit Action */}
+          {/* Submit Action or Submitted Control Buttons */}
           {!isSubmitted ? (
             <button
               onClick={onSubmit}
-              className="rounded-xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-800 hover:to-indigo-700 px-4 py-1.5 text-xs font-black text-white shadow-xs transition-all cursor-pointer font-sans tracking-wide uppercase text-[11px] border border-blue-400/20"
+              className="rounded-xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-800 hover:to-indigo-700 px-4 py-2 text-xs font-black text-white shadow-xs transition-all cursor-pointer font-sans tracking-wide uppercase border border-blue-400/20 active:scale-95"
               id="submit-test-header-btn"
             >
               Submit Test
             </button>
           ) : (
-            <div className="flex items-center space-x-1.5">
-              <div className="flex items-center space-x-1 rounded bg-green-50 dark:bg-green-950/20 px-2.5 py-1 border border-green-200 dark:border-green-900">
-                <CheckCircle className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
-                <span className="text-[10px] font-bold text-green-700 dark:text-green-300 font-mono uppercase">Submitted</span>
-              </div>
+            <div className="flex items-center space-x-2">
+              {onBackToMenu && (
+                <button
+                  onClick={onBackToMenu}
+                  className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 text-xs font-bold font-sans transition-all cursor-pointer border border-slate-300 dark:border-slate-700 shadow-2xs active:scale-95"
+                  title="Return to Main Dashboard / Menu"
+                  id="navbar-back-to-menu-btn"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
+                  <span className="whitespace-nowrap">Back to Menu</span>
+                </button>
+              )}
               {onViewResults && (
                 <button
                   onClick={onViewResults}
-                  className="rounded bg-stone-100 hover:bg-stone-200 text-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700 dark:text-stone-300 text-[10px] font-bold px-2.5 py-1 transition cursor-pointer border border-stone-250 dark:border-stone-700"
+                  className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-800 hover:to-indigo-700 text-white text-xs font-bold font-sans transition-all cursor-pointer shadow-xs border border-blue-400/30 active:scale-95"
+                  title="View Score Evaluation Report"
+                  id="navbar-score-report-btn"
                 >
-                  Score Report
+                  <Award className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                  <span className="whitespace-nowrap">Score Report</span>
                 </button>
               )}
             </div>
