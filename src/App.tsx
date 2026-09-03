@@ -572,31 +572,27 @@ export default function App() {
   }, [darkMode]);
 
   // Supabase Synchronization Effects
-  // 1. Sync historical scores on login
+  // 1. Sync historical scores on login (reads from Supabase first for signed-in users)
   useEffect(() => {
     let active = true;
     const syncOnLogin = async () => {
-      if (user) {
+      if (user && !user.isAnonymous) {
         try {
           const cloudScores = await fetchScores();
           if (!active) return;
-          
-          // Merge local scores into cloud and cloud into local
-          const merged = [...cloudScores];
-          for (const localScore of historicalScores) {
-            const exists = cloudScores.some(
-              (cs) => cs.testName === localScore.testName && 
-                      cs.date === localScore.date && 
-                      cs.correct === localScore.correct
-            );
-            if (!exists) {
-              await saveScore(localScore).catch(e => console.error("Could not upload score:", e));
-              merged.push(localScore);
-            }
-          }
-          setHistoricalScores(merged);
+          // Set signed-in user's scores directly from Supabase mock_results
+          setHistoricalScores(cloudScores);
         } catch (error) {
-          console.error("Error syncing scores on login:", error);
+          console.error("Error fetching scores from Supabase on login:", error);
+        }
+      } else {
+        // Fall back to localStorage only when there is no signed-in user
+        try {
+          const localScoresStr = localStorage.getItem("ielts_local_scores") || "[]";
+          const parsed = JSON.parse(localScoresStr);
+          if (active) setHistoricalScores(parsed);
+        } catch (e) {
+          if (active) setHistoricalScores([]);
         }
       }
     };

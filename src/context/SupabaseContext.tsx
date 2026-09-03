@@ -299,7 +299,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 userProfile = await authService.getUserProfile(userId);
               }
             } catch (e) {
-              console.warn("Profile upsert notice:", e);
+              console.error("Profile upsert failed in initSession:", e);
             }
           }
 
@@ -400,7 +400,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             });
             userProfile = await authService.getUserProfile(userId);
           } catch (e) {
-            console.warn("Notice: onAuthStateChange profile setup:", e);
+            console.error("Supabase profile setup failed in onAuthStateChange:", e);
           }
         }
         
@@ -629,7 +629,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             });
             userProfile = await authService.getUserProfile(userId);
           } catch (pErr) {
-            console.warn("Profile setup notice in signInWithEmail:", pErr);
+            console.error("Profile setup failed in signInWithEmail:", pErr);
           }
         }
 
@@ -726,7 +726,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const updatedProfile = await authService.getUserProfile(user.uid);
         if (updatedProfile) setProfile(updatedProfile);
       } catch (error) {
-        console.warn("Supabase plan upgrade failed:", error);
+        console.error("Supabase plan upgrade failed:", error);
       }
     }
 
@@ -788,7 +788,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const updatedProfile = await authService.getUserProfile(user.uid);
         if (updatedProfile) setProfile(updatedProfile);
       } catch (error) {
-        console.warn("Supabase free mock mark failed:", error);
+        console.error("Supabase free mock mark failed:", error);
       }
     }
   };
@@ -814,7 +814,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const updatedProfile = await authService.getUserProfile(user.uid);
         if (updatedProfile) setProfile(updatedProfile);
       } catch (error) {
-        console.warn("Supabase profile name save failed:", error);
+        console.error("Supabase profile name save failed:", error);
       }
     }
   };
@@ -827,10 +827,11 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
    * Save score
    */
   const saveScore = async (score: ScoreData) => {
+    const isRealUser = Boolean(user && !user.isAnonymous);
     const userId = user?.uid || "guest_user";
     const userEmail = user?.email || localStorage.getItem("ielts_local_user_email") || "candidate@ptcielts.com";
 
-    // Save to LocalStorage fallback first
+    // Save to LocalStorage fallback / cache
     try {
       const localScoresStr = localStorage.getItem("ielts_local_scores") || "[]";
       const localScores = JSON.parse(localScoresStr);
@@ -844,10 +845,10 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         localStorage.setItem("ielts_local_scores", JSON.stringify(localScores));
       }
     } catch (e) {
-      console.warn("LocalStorage save score fallback failed:", e);
+      console.error("LocalStorage save score fallback failed:", e);
     }
 
-    // Save via resultsService (Express server + Supabase DB)
+    // Save via resultsService (Supabase DB + Express server)
     try {
       let moduleName: "Listening" | "Reading" | "Writing" | "Speaking" = "Listening";
       const lowerTest = score.testName.toLowerCase();
@@ -855,7 +856,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       else if (lowerTest.includes("writing")) moduleName = "Writing";
       else if (lowerTest.includes("speaking")) moduleName = "Speaking";
 
-      await resultsService.saveMockResult({
+      const saved = await resultsService.saveMockResult({
         user_id: userId,
         email: userEmail,
         testName: score.testName,
@@ -865,40 +866,49 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         perc: score.perc,
         submitted_at: score.date ? new Date(score.date).toISOString() : new Date().toISOString()
       });
+
+      if (!saved && isRealUser) {
+        console.error("Supabase write failed for score on module:", moduleName);
+      }
     } catch (error) {
-      console.warn("saveMockResult failed:", error);
+      console.error("saveMockResult to Supabase failed:", error);
     }
   };
 
   /**
    * Fetch Scores
+   * Reads from Supabase first for signed-in users, falls back to localStorage for guests
    */
   const fetchScores = async (): Promise<ScoreData[]> => {
-    if (!user) return [];
+    const isRealUser = Boolean(user && !user.isAnonymous);
 
-    const userEmail = user.email || localStorage.getItem("ielts_local_user_email") || "";
-
-    try {
-      const results = await resultsService.getMockResults(user.uid, userEmail);
-      if (results.length > 0) {
-        return results.map(item => ({
-          testName: item.testName || `IELTS Academic - ${item.module} Practice`,
-          date: item.submitted_at ? new Date(item.submitted_at).toLocaleDateString() : new Date().toLocaleDateString(),
-          correct: item.score,
-          band: item.band,
-          perc: item.perc ?? Math.round((item.score / 40) * 100)
-        }));
+    if (isRealUser && user) {
+      const userEmail = user.email || localStorage.getItem("ielts_local_user_email") || "";
+      try {
+        const results = await resultsService.getMockResults(user.uid, userEmail);
+        if (results && results.length > 0) {
+          return results.map(item => ({
+            testName: item.testName || `IELTS Academic - ${item.module} Practice`,
+            date: item.submitted_at ? new Date(item.submitted_at).toLocaleDateString() : new Date().toLocaleDateString(),
+            correct: item.score,
+            band: item.band,
+            perc: item.perc ?? Math.round((item.score / 40) * 100)
+          }));
+        } else if (results) {
+          // If the signed-in user has 0 results in Supabase, do not pollute with guest localStorage scores
+          return [];
+        }
+      } catch (error) {
+        console.error("fetchScores from Supabase failed, falling back to local cache:", error);
       }
-    } catch (error) {
-      console.warn("fetchScores failed, falling back:", error);
     }
 
-    // LocalStorage Fallback
+    // LocalStorage Fallback ONLY when there is no signed-in user or upon error
     try {
       const localScoresStr = localStorage.getItem("ielts_local_scores") || "[]";
       return JSON.parse(localScoresStr);
     } catch (e) {
-      console.warn("LocalStorage fetch scores fallback failed:", e);
+      console.error("LocalStorage fetch scores fallback failed:", e);
       return [];
     }
   };
@@ -908,7 +918,10 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
    */
   const saveProgress = async (progress: ProgressData) => {
     if (!user) return;
-    await resultsService.saveProgress(user.uid, progress);
+    const ok = await resultsService.saveProgress(user.uid, progress);
+    if (!ok && !user.isAnonymous) {
+      console.error("Supabase saveProgress failed for user:", user.uid);
+    }
   };
 
   /**

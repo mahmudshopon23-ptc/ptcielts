@@ -93,7 +93,7 @@ export const authService = {
       .maybeSingle();
 
     if (error) {
-      console.warn("Note: Profiles table query bypassed (loading local defaults):", error.message);
+      console.error("Supabase profiles table query failed:", error.message || error);
       return null;
     }
 
@@ -116,7 +116,7 @@ export const authService = {
       .eq("id", userId);
 
     if (error) {
-      console.warn("Note: Profile name update bypassed on Supabase:", error.message);
+      console.error("Supabase profile name update failed:", error.message || error);
       return false;
     }
     return true;
@@ -132,7 +132,7 @@ export const authService = {
       .eq("id", userId);
 
     if (error) {
-      console.warn("Note: Free mock usage update bypassed on Supabase:", error.message);
+      console.error("Supabase free mock usage update failed:", error.message || error);
       return false;
     }
     return true;

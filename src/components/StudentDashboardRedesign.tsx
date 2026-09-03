@@ -123,10 +123,25 @@ export default function StudentDashboardRedesign({
     }
   };
 
-  // Collect ALL test results from all local storage sources and props
+  const isRealUser = Boolean(user && !user.isAnonymous);
+
+  // Collect test results: reads from Supabase historicalScores first for signed-in users, falls back to localStorage for guests
   const allCompletedMocks = useMemo(() => {
     const list: any[] = [];
     
+    // For signed-in users: read from Supabase historicalScores FIRST
+    if (isRealUser) {
+      if (Array.isArray(historicalScores)) {
+        historicalScores.forEach((h) => {
+          if (h && !list.some((item) => item.testName === h.testName && item.date === h.date && item.correct === h.correct)) {
+            list.push(h);
+          }
+        });
+      }
+      return list;
+    }
+
+    // For guest users: fall back to localStorage
     // 1. Read ielts_full_mock_history
     try {
       const raw = localStorage.getItem("ielts_full_mock_history");
@@ -168,7 +183,7 @@ export default function StudentDashboardRedesign({
     }
 
     return list;
-  }, [historicalScores]);
+  }, [historicalScores, isRealUser]);
 
   const completedMocksCount = allCompletedMocks.length;
 
@@ -192,14 +207,17 @@ export default function StudentDashboardRedesign({
 
     allCompletedMocks.forEach((item) => {
       const scores = item.scores || item;
+      const tName = (item.testName || "").toLowerCase();
+      const mod = (item.module || "").toLowerCase();
+      const bandVal = Number(item.band || item.band_score || scores.overallBand) || 0;
 
       // Listening
       const lScore = scores.listeningScore || scores.listening;
       if (lScore) {
         const b = typeof lScore === "object" ? (lScore.band || lScore.bandScore || 0) : Number(lScore) || 0;
         if (b > 0) { lSum += b; lCount++; }
-      } else if (item.module === "listening" && item.band_score) {
-        lSum += Number(item.band_score) || 0; lCount++;
+      } else if (mod === "listening" || tName.includes("listening")) {
+        if (bandVal > 0) { lSum += bandVal; lCount++; }
       }
 
       // Reading
@@ -207,8 +225,8 @@ export default function StudentDashboardRedesign({
       if (rScore) {
         const b = typeof rScore === "object" ? (rScore.band || rScore.bandScore || 0) : Number(rScore) || 0;
         if (b > 0) { rSum += b; rCount++; }
-      } else if (item.module === "reading" && item.band_score) {
-        rSum += Number(item.band_score) || 0; rCount++;
+      } else if (mod === "reading" || tName.includes("reading") || (!mod && !tName.includes("listening") && !tName.includes("writing") && !tName.includes("speaking"))) {
+        if (bandVal > 0) { rSum += bandVal; rCount++; }
       }
 
       // Writing
@@ -216,8 +234,8 @@ export default function StudentDashboardRedesign({
       if (wScore) {
         const b = typeof wScore === "object" ? (wScore.overallBand || wScore.band || 0) : Number(wScore) || 0;
         if (b > 0) { wSum += b; wCount++; }
-      } else if (item.module === "writing" && item.band_score) {
-        wSum += Number(item.band_score) || 0; wCount++;
+      } else if (mod === "writing" || tName.includes("writing")) {
+        if (bandVal > 0) { wSum += bandVal; wCount++; }
       }
 
       // Speaking
@@ -225,11 +243,10 @@ export default function StudentDashboardRedesign({
       if (sScore) {
         const b = typeof sScore === "object" ? (sScore.band || 0) : Number(sScore) || 0;
         if (b > 0) { sSum += b; sCount++; }
-      } else if (item.module === "speaking" && item.band_score) {
-        sSum += Number(item.band_score) || 0; sCount++;
+      } else if (mod === "speaking" || tName.includes("speaking")) {
+        if (bandVal > 0) { sSum += bandVal; sCount++; }
       }
 
-      const bandVal = Number(item.band) || Number(item.band_score) || Number(scores.overallBand) || 0;
       if (bandVal > 0) totalBandSum += bandVal;
     });
 

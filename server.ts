@@ -2818,6 +2818,11 @@ app.post("/api/supabase/progress", async (req, res) => {
   store.progress[progressKey] = newProgress;
   saveLocalStore(store);
 
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(userId));
+  if (!isUuid) {
+    return res.json({ success: true, data: [newProgress] });
+  }
+
   try {
     const supabase = getSupabase();
     if (supabase) {
@@ -2855,8 +2860,16 @@ app.post("/api/supabase/progress", async (req, res) => {
 // 7. Get Progress
 app.get("/api/supabase/progress/:userId/:testId", async (req, res) => {
   const { userId, testId } = req.params;
+  const store = getLocalStore();
+  const progressKey = `${userId}_${testId}`;
+  const localProgress = store.progress[progressKey] || null;
 
-  // Try Supabase first
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(userId));
+  if (!isUuid) {
+    return res.json({ success: true, data: localProgress });
+  }
+
+  // Try Supabase first for valid UUID users
   try {
     const supabase = getSupabase();
     if (supabase) {
@@ -2878,11 +2891,6 @@ app.get("/api/supabase/progress/:userId/:testId", async (req, res) => {
     console.log("Supabase progress fetch error bypassed:", error.message || error);
   }
 
-  // Fallback response from local store
-  const store = getLocalStore();
-  const progressKey = `${userId}_${testId}`;
-  const localProgress = store.progress[progressKey] || null;
-  
   res.json({ success: true, data: localProgress });
 });
 

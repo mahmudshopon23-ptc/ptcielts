@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import StudentDashboardRedesign from "./StudentDashboardRedesign";
+import { useSupabase } from "../context/SupabaseContext";
+import { supabase } from "../lib/supabase";
 
 interface ReportsCenterProps {
   activeNav: string; // "reports_history" | "reports_performance" | "reports_score" | "reports_progress"
@@ -30,15 +32,94 @@ export default function ReportsCenter({
   onViewFullMockReport,
   onNavClick
 }: ReportsCenterProps) {
-  
-  // Read saved Full Mock Test history from local storage
-  const fullMockHistory = (() => {
-    try {
-      const raw = localStorage.getItem("ielts_full_mock_history");
-      return raw ? JSON.parse(raw) : [];
-    } catch (e) {
-      return [];
+  const { user } = useSupabase();
+  const isRealUser = Boolean(user && !user.isAnonymous);
+
+  // Cloud state for signed-in user
+  const [cloudMocks, setCloudMocks] = useState<any[]>([]);
+  const [cloudProgress, setCloudProgress] = useState<any[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (isRealUser && user) {
+      Promise.all([
+        supabase
+          .from("mock_results")
+          .select("*")
+          .eq("user_id", user.uid)
+          .order("submitted_at", { ascending: false }),
+        supabase
+          .from("progress")
+          .select("*")
+          .eq("user_id", user.uid)
+          .order("updated_at", { ascending: false })
+      ]).then(([resMocks, resProg]) => {
+        if (!isMounted) return;
+        if (resMocks.error) {
+          console.error("Supabase mock_results fetch error in ReportsCenter:", resMocks.error.message || resMocks.error);
+        } else if (resMocks.data) {
+          setCloudMocks(resMocks.data);
+        }
+        if (resProg.error) {
+          console.error("Supabase progress fetch error in ReportsCenter:", resProg.error.message || resProg.error);
+        } else if (resProg.data) {
+          setCloudProgress(resProg.data);
+        }
+      }).catch(err => {
+        console.error("Supabase data fetch exception in ReportsCenter:", err);
+      });
     }
+    return () => { isMounted = false; };
+  }, [user, isRealUser]);
+
+  // Read saved Full Mock Test history: Supabase first for signed-in users, localStorage fallback for guest
+  const fullMockHistory = (() => {
+    if (isRealUser && cloudMocks.length > 0) {
+      const fullMocksFromCloud = cloudMocks.filter(
+        (m) => m.attempt_type === "full_mock" || m.module === "FullMock"
+      );
+      if (fullMocksFromCloud.length > 0) {
+        return fullMocksFromCloud.map((item) => ({
+          testId: item.test_id || 1,
+          examId: `EXAM-${item.test_id || 1}`,
+          date: item.submitted_at ? new Date(item.submitted_at).toLocaleDateString() : "Recently",
+          band: String(item.band || "7.0"),
+          scores: {
+            listeningScore: { correct: item.score || 30 },
+            readingScore: { correct: item.score || 30 },
+            writingScore: { task1Band: item.band || 6.5, task2Band: item.band || 7.0 }
+          }
+        }));
+      }
+    }
+
+    if (!isRealUser) {
+      try {
+        const raw = localStorage.getItem("ielts_full_mock_history");
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
+  })();
+
+  // Display individual module runs: Supabase first for signed-in users, localStorage for guests
+  const displayScores = (() => {
+    if (isRealUser && cloudMocks.length > 0) {
+      return cloudMocks.map((item) => ({
+        test_id: item.test_id,
+        module: item.module,
+        testName: item.test_name || `Mock Test ${item.test_id || 1} - Academic ${item.module || 'Practice'}`,
+        correct_answers: item.score,
+        correct: item.score,
+        band_score: String(item.band),
+        band: String(item.band),
+        created_at: item.submitted_at,
+        date: item.submitted_at ? new Date(item.submitted_at).toLocaleDateString() : "Recently"
+      }));
+    }
+    return historicalScores;
   })();
   
   // Band Score Calculator local states
@@ -116,15 +197,15 @@ export default function ReportsCenter({
   }, [listeningRaw, readingRaw, writingEst, speakingEst]);
 
   // General computed stats
-  const completedMocks = historicalScores.length;
+  const completedMocks = displayScores.length;
   const averageBand = completedMocks > 0 
-    ? (historicalScores.reduce((acc, score) => acc + (score.band_score || 0), 0) / completedMocks).toFixed(1) 
+    ? (displayScores.reduce((acc, score) => acc + (parseFloat(score.band_score || score.band) || 0), 0) / completedMocks).toFixed(1) 
     : "0.0";
 
   if (activeNav === "reports_performance") {
     return (
       <StudentDashboardRedesign 
-        historicalScores={historicalScores}
+        historicalScores={displayScores}
         totalHighlightsCount={totalHighlightsCount}
         onNavClick={onNavClick || (() => {})}
         onViewFullMockReport={onViewFullMockReport}
@@ -226,7 +307,7 @@ export default function ReportsCenter({
           )}
 
           {/* Section B: Individual Module Test History */}
-          {historicalScores.length === 0 && fullMockHistory.length === 0 ? (
+          {displayScores.length === 0 && fullMockHistory.length === 0 ? (
             <div className="p-12 bg-white dark:bg-stone-900 border border-stone-200/50 dark:border-stone-850 rounded-3xl flex flex-col items-center text-center space-y-4 shadow-3xs">
               <div className="p-4 bg-stone-50 dark:bg-stone-950 rounded-full border border-stone-100 dark:border-stone-850 text-stone-400">
                 <ClipboardList className="h-8 w-8" />
@@ -238,36 +319,43 @@ export default function ReportsCenter({
                 </p>
               </div>
             </div>
-          ) : historicalScores.length > 0 && (
+          ) : displayScores.length > 0 && (
             <div className="bg-white dark:bg-stone-900 border border-stone-200/50 dark:border-stone-850 rounded-3xl overflow-hidden shadow-3xs">
               <div className="px-6 py-4 border-b border-stone-100 dark:border-stone-850 bg-stone-50/50 dark:bg-stone-950/20">
                 <h3 className="font-serif text-sm font-black text-stone-850 dark:text-stone-200">Individual Module Mock Test Runs ({completedMocks})</h3>
               </div>
               <div className="divide-y divide-stone-100 dark:divide-stone-850">
-                {historicalScores.map((score, idx) => (
-                  <div key={idx} className="px-6 py-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-stone-50/30 dark:hover:bg-stone-950/15 transition duration-150">
-                    <div className="flex items-center space-x-4">
-                      <div className="h-10 w-10 rounded-xl bg-blue-100 dark:bg-blue-950/60 border border-blue-200/10 text-blue-700 dark:text-sky-400 flex items-center justify-center font-bold font-mono text-sm shrink-0">
-                        MT{score.test_id}
+                {displayScores.map((score, idx) => {
+                  const testNum = score.test_id || score.testId || (score.testName ? (score.testName.match(/\d+/) || [idx + 1])[0] : idx + 1);
+                  const title = score.testName || `Mock Test ${testNum} - Academic ${score.module || 'Practice'}`;
+                  const correctCount = score.correct_answers ?? score.correct ?? 0;
+                  const dateDisplay = score.created_at ? new Date(score.created_at).toLocaleDateString() : (score.date || "Completed");
+                  const bandDisplay = score.band_score || score.band || "0.0";
+                  return (
+                    <div key={idx} className="px-6 py-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-stone-50/30 dark:hover:bg-stone-950/15 transition duration-150">
+                      <div className="flex items-center space-x-4">
+                        <div className="h-10 w-10 rounded-xl bg-blue-100 dark:bg-blue-950/60 border border-blue-200/10 text-blue-700 dark:text-sky-400 flex items-center justify-center font-bold font-mono text-sm shrink-0">
+                          MT{testNum}
+                        </div>
+                        <div className="text-left">
+                          <h4 className="text-xs font-bold text-stone-900 dark:text-stone-150">{title}</h4>
+                          <div className="flex items-center space-x-2 mt-0.5 text-[10px] font-mono text-stone-550">
+                            <span>Correct Answers: <strong>{correctCount} / 40</strong></span>
+                            <span className="h-1 w-1 rounded-full bg-stone-300 dark:bg-stone-600 shrink-0"></span>
+                            <span>Completed on {dateDisplay}</span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-left">
-                        <h4 className="text-xs font-bold text-stone-900 dark:text-stone-150">Mock Test {score.test_id} - Academic Reading</h4>
-                        <div className="flex items-center space-x-2 mt-0.5 text-[10px] font-mono text-stone-550">
-                          <span>Correct Answers: <strong>{score.correct_answers} / 40</strong></span>
-                          <span className="h-1 w-1 rounded-full bg-stone-300 dark:bg-stone-600 shrink-0"></span>
-                          <span>Completed on {new Date(score.created_at).toLocaleDateString()}</span>
+                      <div className="flex items-center justify-end space-x-4">
+                        <div className="text-right">
+                          <span className="px-3.5 py-1 rounded-full text-xs font-bold font-mono bg-blue-500 text-white dark:bg-blue-500 shadow-3xs">
+                            Band {bandDisplay}
+                          </span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-end space-x-4">
-                      <div className="text-right">
-                        <span className="px-3.5 py-1 rounded-full text-xs font-bold font-mono bg-blue-500 text-white dark:bg-blue-500 shadow-3xs">
-                          Band {score.band_score}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -487,8 +575,10 @@ export default function ReportsCenter({
                 <span className="text-lg font-black text-stone-900 dark:text-stone-100 block mt-1">{totalHighlightsCount} items</span>
               </div>
               <div className="p-3 bg-stone-50 dark:bg-stone-950 border border-stone-100 dark:border-stone-850 rounded-xl">
-                <span>Total Hours</span>
-                <span className="text-lg font-black text-stone-900 dark:text-stone-100 block mt-1">12.5 hrs</span>
+                <span>Saved Progress</span>
+                <span className="text-lg font-black text-stone-900 dark:text-stone-100 block mt-1">
+                  {isRealUser ? `${cloudProgress.length} Modules` : 'Local'}
+                </span>
               </div>
             </div>
           </div>

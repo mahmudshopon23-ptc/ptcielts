@@ -650,7 +650,7 @@ export default function SubmissionDeskPanel({ darkMode, onGoBack }: SubmissionDe
               </div>
               
               <p className="text-xs text-stone-500 dark:text-stone-400 font-serif leading-relaxed">
-                Academic documentation submissions are validated continuously from multi-dimensional verification pipelines. Review active telemetry indicators.
+                Academic documentation submissions are validated continuously from multi-dimensional verification pipelines. Review verification indicators.
               </p>
 
               <div className="space-y-3 pt-2">
@@ -685,10 +685,6 @@ export default function SubmissionDeskPanel({ darkMode, onGoBack }: SubmissionDe
 
             </div>
 
-            <div className="pt-4 mt-4 border-t border-stone-100 dark:border-stone-800 text-center flex items-center justify-center space-x-2">
-              <span className="text-[10px] font-mono text-stone-400">STATUS LOG TELEMETRY SYNCED LIVE</span>
-              <span className="h-2 w-2 rounded-full bg-green-500 animate-ping"></span>
-            </div>
           </div>
 
         </div>
