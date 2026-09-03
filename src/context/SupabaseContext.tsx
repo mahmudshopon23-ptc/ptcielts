@@ -55,8 +55,6 @@ interface SupabaseContextType {
   sendPasswordReset: (email: string) => Promise<void>;
   upgradeSubscription: (plan: string) => Promise<void>;
   unlockFreeTest: (testId: number) => Promise<void>;
-  devLoginAsAdmin: (customEmail?: string, customName?: string) => Promise<void>;
-  devToggleSubscription: (isPremium: boolean) => Promise<void>;
 }
 
 const SupabaseContext = createContext<SupabaseContextType | undefined>(undefined);
@@ -263,6 +261,16 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     let active = true;
 
+    // Ensure any dev bypass or deprecated keys are purged
+    try {
+      localStorage.removeItem("ielts_dev_admin_bypass");
+      localStorage.removeItem("ielts_dev_role");
+      localStorage.removeItem("ielts_guest_unlocked_id");
+      localStorage.removeItem("ielts_guest_subscription_status");
+      localStorage.removeItem("ielts_guest_free_mock_used");
+      localStorage.removeItem("ielts_local_authenticated");
+    } catch (e) {}
+
     async function initSession() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -304,7 +312,6 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             setCandidateNameState(dispName);
             localStorage.setItem("ielts_candidate_name", dispName);
             localStorage.setItem("ielts_local_user_email", userEmail);
-            localStorage.setItem("ielts_local_authenticated", "true");
             
             if (meta.mobile_number) {
               setMobileNumberState(meta.mobile_number);
@@ -319,6 +326,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               localStorage.setItem("ielts_exam_date", meta.exam_date);
             }
             
+            // Role strictly comes from the database profile
             const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : "student";
             const sub = await subscriptionService.getUserSubscription(userId);
             const unlockedId = userProfile?.unlocked_test_id ? Number(userProfile.unlocked_test_id) : 1;
@@ -335,69 +343,28 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             });
           }
         } else {
-          // No Supabase session - fall back to Guest Mode (or locally authenticated session)
+          // No Supabase session - Free Trial Guest mode (only Test 1 unlocked, no admin panel)
           if (!active) return;
-          const isDevAdminBypass = localStorage.getItem("ielts_dev_admin_bypass") === "true";
-          const isLocalAuth = localStorage.getItem("ielts_local_authenticated") === "true" || isDevAdminBypass;
-          if (isLocalAuth) {
-            setIsGuestMode(false);
-            const savedEmail = localStorage.getItem("ielts_local_user_email") || (isDevAdminBypass ? "mahmudshoponbd@gmail.com" : "student@ptcielts.com");
-            const savedName = localStorage.getItem("ielts_candidate_name") || (isDevAdminBypass ? "Mahmud Shopon (Admin)" : "IELTS Candidate");
-            const fallbackUserId = localStorage.getItem("ielts_local_user_id") || (isDevAdminBypass ? "dev_admin_mahmudshoponbd" : "local_user");
-            setCandidateNameState(savedName);
-
-            const isDevAdmin = isDevAdminBypass || savedEmail === "mahmudshoponbd@gmail.com";
-            const subStatus = isDevAdmin ? "active" : (localStorage.getItem("ielts_guest_subscription_status") || "free");
-            const unlockedId = isDevAdmin ? 999 : (localStorage.getItem("ielts_guest_unlocked_id") ? parseInt(localStorage.getItem("ielts_guest_unlocked_id")!) : null);
-
-            if (isDevAdmin) {
-              setProfile({
-                id: fallbackUserId,
-                email: savedEmail,
-                full_name: savedName,
-                role: "admin",
-                plan: "VIP Lifetime",
-                free_mock_used: false,
-                subscription_status: "active",
-                unlocked_test_id: 999
-              });
-            }
-
-            setUser({
-              uid: fallbackUserId,
-              displayName: savedName,
-              isAnonymous: false,
-              email: savedEmail,
-              photoURL: isDevAdmin ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/WEB%20LOGO.jpg" : null,
-              subscriptionStatus: subStatus,
-              unlocked_test_id: unlockedId,
-              role: isDevAdmin ? "admin" : "student"
-            });
-          } else {
-            setIsGuestMode(true);
-            let guestUserId = localStorage.getItem("ielts_local_user_id");
-            if (!guestUserId || !guestUserId.startsWith("ptc_guest_")) {
-              guestUserId = "ptc_guest_" + Math.random().toString(36).substring(2, 11);
-              localStorage.setItem("ielts_local_user_id", guestUserId);
-            }
-            const savedName = localStorage.getItem("ielts_candidate_name") || "IELTS Candidate";
-            setCandidateNameState(savedName);
-
-            // Get unlocked test status for guest from local storage if available
-            const freeMockUsed = localStorage.getItem("ielts_guest_free_mock_used") === "true";
-            const guestChoice = localStorage.getItem("ielts_guest_unlocked_id");
-            const guestUnlockedId = freeMockUsed ? (guestChoice ? parseInt(guestChoice) : 999) : null;
-
-            setUser({
-              uid: guestUserId,
-              displayName: savedName,
-              isAnonymous: true,
-              email: "guest@ptcielts.com",
-              photoURL: null,
-              subscriptionStatus: "free",
-              unlocked_test_id: guestUnlockedId
-            });
+          setIsGuestMode(true);
+          setProfile(null);
+          let guestUserId = localStorage.getItem("ielts_local_user_id");
+          if (!guestUserId || !guestUserId.startsWith("ptc_guest_")) {
+            guestUserId = "ptc_guest_" + Math.random().toString(36).substring(2, 11);
+            localStorage.setItem("ielts_local_user_id", guestUserId);
           }
+          const savedName = localStorage.getItem("ielts_candidate_name") || "Guest Candidate";
+          setCandidateNameState(savedName);
+
+          setUser({
+            uid: guestUserId,
+            displayName: savedName,
+            isAnonymous: true,
+            email: undefined,
+            photoURL: null,
+            subscriptionStatus: "free",
+            unlocked_test_id: 1,
+            role: undefined
+          });
         }
       } catch (err) {
         console.error("Supabase init session error:", err);
@@ -446,7 +413,6 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           setCandidateNameState(dispName);
           localStorage.setItem("ielts_candidate_name", dispName);
           localStorage.setItem("ielts_local_user_email", userEmail);
-          localStorage.setItem("ielts_local_authenticated", "true");
 
           if (meta.mobile_number) {
             setMobileNumberState(meta.mobile_number);
@@ -461,6 +427,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             localStorage.setItem("ielts_exam_date", meta.exam_date);
           }
 
+          // Role strictly comes from the database profile
           const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : "student";
           const sub = await subscriptionService.getUserSubscription(userId);
           const unlockedId = userProfile?.unlocked_test_id ? Number(userProfile.unlocked_test_id) : 1;
@@ -477,49 +444,27 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           });
         }
       } else {
-        const isLocalAuth = localStorage.getItem("ielts_local_authenticated") === "true";
-        if (isLocalAuth) {
-          setIsGuestMode(false);
-          const fallbackUserId = localStorage.getItem("ielts_local_user_id") || "local_user";
-          const savedName = localStorage.getItem("ielts_candidate_name") || "IELTS Candidate";
-          const savedEmail = localStorage.getItem("ielts_local_user_email") || "student@ptcielts.com";
-          setCandidateNameState(savedName);
-
-          const freeMockUsed = localStorage.getItem("ielts_guest_free_mock_used") === "true";
-          const guestChoice = localStorage.getItem("ielts_guest_unlocked_id");
-          const guestUnlockedId = freeMockUsed ? (guestChoice ? parseInt(guestChoice) : 999) : null;
-
-          setUser({
-            uid: fallbackUserId,
-            displayName: savedName,
-            isAnonymous: false,
-            email: savedEmail,
-            photoURL: null,
-            subscriptionStatus: localStorage.getItem("ielts_guest_subscription_status") || "free",
-            unlocked_test_id: guestUnlockedId
-          });
-        } else {
-          setIsGuestMode(true);
-          let guestUserId = localStorage.getItem("ielts_local_user_id");
-          if (!guestUserId || !guestUserId.startsWith("ptc_guest_")) {
-            guestUserId = "ptc_guest_" + Math.random().toString(36).substring(2, 11);
-            localStorage.setItem("ielts_local_user_id", guestUserId);
-          }
-          const savedName = localStorage.getItem("ielts_candidate_name") || "IELTS Candidate";
-          setCandidateNameState(savedName);
-          const freeMockUsed = localStorage.getItem("ielts_guest_free_mock_used") === "true";
-          const guestChoice = localStorage.getItem("ielts_guest_unlocked_id");
-          const guestUnlockedId = freeMockUsed ? (guestChoice ? parseInt(guestChoice) : 999) : null;
-
-          setUser({
-            uid: guestUserId,
-            displayName: savedName,
-            isAnonymous: true,
-            email: "guest@ptcielts.com",
-            subscriptionStatus: "free",
-            unlocked_test_id: guestUnlockedId
-          });
+        // Logged out / No session -> Guest Free Trial
+        setIsGuestMode(true);
+        setProfile(null);
+        let guestUserId = localStorage.getItem("ielts_local_user_id");
+        if (!guestUserId || !guestUserId.startsWith("ptc_guest_")) {
+          guestUserId = "ptc_guest_" + Math.random().toString(36).substring(2, 11);
+          localStorage.setItem("ielts_local_user_id", guestUserId);
         }
+        const savedName = localStorage.getItem("ielts_candidate_name") || "Guest Candidate";
+        setCandidateNameState(savedName);
+
+        setUser({
+          uid: guestUserId,
+          displayName: savedName,
+          isAnonymous: true,
+          email: undefined,
+          photoURL: null,
+          subscriptionStatus: "free",
+          unlocked_test_id: 1,
+          role: undefined
+        });
       }
       setAuthLoading(false);
     });
@@ -699,7 +644,6 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setCandidateNameState(name || userProfile?.full_name || userEmail.split("@")[0]);
         localStorage.setItem("ielts_candidate_name", name || userProfile?.full_name || userEmail.split("@")[0]);
         localStorage.setItem("ielts_local_user_email", userEmail);
-        localStorage.setItem("ielts_local_authenticated", "true");
 
         setUser({
           uid: userId,
@@ -715,53 +659,8 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       return finalUser;
     } catch (e: any) {
-      console.warn("signInWithEmail main authentication note:", e);
-
-      // Check if error is password mismatch
-      if (e.message?.includes("Invalid password") || e.message?.includes("Incorrect password")) {
-        throw e;
-      }
-      
-      // FALLBACK TO LOCAL AUTHENTICATED STATE
-      const cleanEmail = email.trim().toLowerCase();
-      const fallbackUserId = `student_${cleanEmail.replace(/[^a-z0-9]/g, "_")}`;
-      localStorage.setItem("ielts_local_user_id", fallbackUserId);
-      localStorage.setItem("ielts_candidate_name", name);
-      localStorage.setItem("ielts_local_user_email", cleanEmail);
-      localStorage.setItem("ielts_local_authenticated", "true");
-      
-      if (mobile) {
-        localStorage.setItem("ielts_mobile_number", mobile);
-        setMobileNumberState(mobile);
-      }
-      if (band) {
-        localStorage.setItem("ielts_target_band", band);
-        setTargetBandState(band);
-      }
-      if (dateStr) {
-        localStorage.setItem("ielts_exam_date", dateStr);
-        setExamDateState(dateStr);
-      }
-      
-      setCandidateNameState(name);
-      setIsGuestMode(false);
-      
-      const freeMockUsed = localStorage.getItem("ielts_guest_free_mock_used") === "true";
-      const guestChoice = localStorage.getItem("ielts_guest_unlocked_id");
-      const guestUnlockedId = freeMockUsed ? (guestChoice ? parseInt(guestChoice) : 999) : null;
-
-      setUser({
-        uid: fallbackUserId,
-        displayName: name,
-        isAnonymous: false,
-        email: cleanEmail,
-        photoURL: null,
-        subscriptionStatus: localStorage.getItem("ielts_guest_subscription_status") || "free",
-        unlocked_test_id: guestUnlockedId,
-        role: "student"
-      });
-      
-      return { id: fallbackUserId, email: cleanEmail, user_metadata: { full_name: name, mobile_number: mobile, target_band: band, exam_date: dateStr } };
+      console.warn("signInWithEmail error:", e);
+      throw e;
     } finally {
       setAuthLoading(false);
     }
@@ -820,7 +719,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const previousStatus = user.subscriptionStatus;
     setUser(prev => prev ? { ...prev, subscriptionStatus: plan.toLowerCase() } : null);
 
-    if (!isGuestMode) {
+    if (!isGuestMode && user && !user.isAnonymous) {
       try {
         await subscriptionService.upgradeUserPlan(user.uid, plan);
         // Refresh local profile
@@ -829,9 +728,6 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch (error) {
         console.warn("Supabase plan upgrade failed:", error);
       }
-    } else {
-      // In guest mode, save to localStorage
-      localStorage.setItem("ielts_guest_subscription_status", plan.toLowerCase());
     }
 
     // Trigger automated email confirmation alerts in the background
@@ -885,7 +781,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     setUser(prev => prev ? { ...prev, unlocked_test_id: testId } : null);
 
-    if (!isGuestMode) {
+    if (!isGuestMode && user && !user.isAnonymous) {
       try {
         localStorage.setItem(`ielts_unlocked_test_choice_${user.uid}`, testId.toString());
         await authService.markFreeMockUsed(user.uid);
@@ -894,9 +790,6 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch (error) {
         console.warn("Supabase free mock mark failed:", error);
       }
-    } else {
-      localStorage.setItem("ielts_guest_free_mock_used", "true");
-      localStorage.setItem("ielts_guest_unlocked_id", testId.toString());
     }
   };
 
@@ -1031,178 +924,6 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return await resultsService.fetchProgress(user.uid, testId, attemptType, moduleName, fullMockId);
   };
 
-  /**
-   * Dev Login / Bypass for Development & Preview Testing
-   */
-  const devLoginAsAdmin = async (
-    customEmail: string = "mahmudshoponbd@gmail.com",
-    customName: string = "Mahmud Shopon (Admin)"
-  ) => {
-    return devLoginAs("admin", customEmail, customName);
-  };
-
-  const devLoginAs = async (
-    mode: "admin" | "premium" | "free",
-    customEmail?: string,
-    customName?: string
-  ) => {
-    setAuthLoading(true);
-    try {
-      if (mode === "admin") {
-        const email = customEmail || "mahmudshoponbd@gmail.com";
-        const name = customName || "Mahmud Shopon (Admin)";
-        const adminId = "dev_admin_" + email.replace(/[^a-zA-Z0-9]/g, "_");
-        const adminProfile: SupabaseUserProfile = {
-          id: adminId,
-          email: email,
-          full_name: name,
-          role: "admin",
-          plan: "VIP Lifetime",
-          free_mock_used: false,
-          subscription_status: "active",
-          unlocked_test_id: 999,
-          equipped_crown: "crown_legend",
-          created_at: new Date().toISOString()
-        };
-
-        setIsGuestMode(false);
-        setProfile(adminProfile);
-        setCandidateNameState(name);
-        setEquippedCrownState("crown_legend" as CrownId);
-        localStorage.setItem("ielts_candidate_name", name);
-        localStorage.setItem("ielts_local_user_email", email);
-        localStorage.setItem("ielts_local_user_id", adminId);
-        localStorage.setItem("ielts_local_authenticated", "true");
-        localStorage.setItem("ielts_guest_subscription_status", "active");
-        localStorage.setItem("ielts_guest_free_mock_used", "true");
-        localStorage.setItem("ielts_guest_unlocked_id", "999");
-        localStorage.setItem("ielts_dev_admin_bypass", "true");
-        localStorage.setItem("ielts_dev_role", "admin");
-
-        setUser({
-          uid: adminId,
-          displayName: name,
-          isAnonymous: false,
-          email: email,
-          photoURL: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/WEB%20LOGO.jpg",
-          subscriptionStatus: "active",
-          unlocked_test_id: 999,
-          role: "admin"
-        });
-      } else if (mode === "premium") {
-        const email = customEmail || "student.vip@ptcielts.com";
-        const name = customName || "VIP Premium Candidate";
-        const studentId = "dev_vip_" + email.replace(/[^a-zA-Z0-9]/g, "_");
-        const vipProfile: SupabaseUserProfile = {
-          id: studentId,
-          email: email,
-          full_name: name,
-          role: "student",
-          plan: "Pro Pass",
-          free_mock_used: false,
-          subscription_status: "active",
-          unlocked_test_id: 999,
-          equipped_crown: "crown_pro",
-          created_at: new Date().toISOString()
-        };
-
-        setIsGuestMode(false);
-        setProfile(vipProfile);
-        setCandidateNameState(name);
-        setEquippedCrownState("crown_pro" as CrownId);
-        localStorage.setItem("ielts_candidate_name", name);
-        localStorage.setItem("ielts_local_user_email", email);
-        localStorage.setItem("ielts_local_user_id", studentId);
-        localStorage.setItem("ielts_local_authenticated", "true");
-        localStorage.setItem("ielts_guest_subscription_status", "active");
-        localStorage.setItem("ielts_guest_free_mock_used", "true");
-        localStorage.setItem("ielts_guest_unlocked_id", "999");
-        localStorage.removeItem("ielts_dev_admin_bypass");
-        localStorage.setItem("ielts_dev_role", "student");
-
-        setUser({
-          uid: studentId,
-          displayName: name,
-          isAnonymous: false,
-          email: email,
-          photoURL: null,
-          subscriptionStatus: "active",
-          unlocked_test_id: 999,
-          role: "student"
-        });
-      } else {
-        const email = customEmail || "student.free@ptcielts.com";
-        const name = customName || "Free Trial Candidate";
-        const studentId = "dev_free_" + email.replace(/[^a-zA-Z0-9]/g, "_");
-        const freeProfile: SupabaseUserProfile = {
-          id: studentId,
-          email: email,
-          full_name: name,
-          role: "student",
-          plan: "Free",
-          free_mock_used: false,
-          subscription_status: "free",
-          unlocked_test_id: 1,
-          created_at: new Date().toISOString()
-        };
-
-        setIsGuestMode(false);
-        setProfile(freeProfile);
-        setCandidateNameState(name);
-        setEquippedCrownState(null);
-        localStorage.setItem("ielts_candidate_name", name);
-        localStorage.setItem("ielts_local_user_email", email);
-        localStorage.setItem("ielts_local_user_id", studentId);
-        localStorage.setItem("ielts_local_authenticated", "true");
-        localStorage.setItem("ielts_guest_subscription_status", "free");
-        localStorage.setItem("ielts_guest_free_mock_used", "false");
-        localStorage.setItem("ielts_guest_unlocked_id", "1");
-        localStorage.removeItem("ielts_dev_admin_bypass");
-        localStorage.setItem("ielts_dev_role", "student");
-
-        setUser({
-          uid: studentId,
-          displayName: name,
-          isAnonymous: false,
-          email: email,
-          photoURL: null,
-          subscriptionStatus: "free",
-          unlocked_test_id: 1,
-          role: "student"
-        });
-      }
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  /**
-   * Dev Toggle Subscription between Active & Free for fast testing
-   */
-  const devToggleSubscription = async (isPremiumTarget: boolean) => {
-    const newStatus = isPremiumTarget ? "active" : "free";
-    localStorage.setItem("ielts_guest_subscription_status", newStatus);
-    if (isPremiumTarget) {
-      localStorage.setItem("ielts_guest_unlocked_id", "999");
-    }
-
-    if (profile) {
-      setProfile({
-        ...profile,
-        subscription_status: newStatus,
-        plan: isPremiumTarget ? "VIP Lifetime" : "Free"
-      });
-    }
-
-    if (user) {
-      setUser({
-        ...user,
-        subscriptionStatus: newStatus,
-        unlocked_test_id: isPremiumTarget ? 999 : user.unlocked_test_id
-      });
-    }
-  };
-
   return (
     <SupabaseContext.Provider
       value={{
@@ -1234,10 +955,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         signUpWithEmail,
         sendPasswordReset,
         upgradeSubscription,
-        unlockFreeTest,
-        devLoginAsAdmin,
-        devToggleSubscription,
-        devLoginAs
+        unlockFreeTest
       }}
     >
       {children}

@@ -58,9 +58,9 @@ export default function TopNavbar({
   pendingPaymentsCount = 0
 }: TopNavbarProps) {
   const { user, profile, candidateName, candidateAvatar, equippedCrown, signOut } = useSupabase();
-  const isLoggedIn = Boolean((user && !user.isAnonymous) || (typeof window !== "undefined" && localStorage.getItem("ielts_local_authenticated") === "true"));
+  const isLoggedIn = Boolean(user && !user.isAnonymous);
 
-  const calculatedIsAdmin = user?.role === "admin" || profile?.role === "admin" || isAdmin === true;
+  const calculatedIsAdmin = Boolean(user && !user.isAnonymous && (profile?.role === "admin" || user?.role === "admin"));
 
   const [modulesDropdownOpen, setModulesDropdownOpen] = useState(false);
   const [practiceDropdownOpen, setPracticeDropdownOpen] = useState(false);

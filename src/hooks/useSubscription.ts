@@ -7,9 +7,9 @@ export function useSubscription() {
     unlockFreeTest
   } = useSupabase();
 
-  const role = user?.role || "student";
+  const role = (user && !user.isAnonymous) ? (user.role || "student") : "student";
   const subscriptionStatus = (user?.subscriptionStatus || "free").toLowerCase();
-  const isAdminUser = role === "admin" || user?.email === "mahmudshoponbd@gmail.com";
+  const isAdminUser = Boolean(user && !user.isAnonymous && role === "admin");
   const hasActiveSubscription = subscriptionStatus === "active" || subscriptionStatus === "premium" || subscriptionStatus === "pro" || subscriptionStatus === "vip";
   const isPremium = isAdminUser || hasActiveSubscription;
   const freeMockUsed = Boolean(user?.unlocked_test_id && user.unlocked_test_id > 1);

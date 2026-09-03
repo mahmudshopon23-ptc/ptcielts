@@ -108,7 +108,7 @@ export interface Achievement {
 }
 
 export const achievementsList: Achievement[] = [
-  { id: "ach-admin", title: "Admin Sovereign Architect", desc: "Authenticated System Administrator account with unlimited free access up to Band 9 level across all mock test modules.", badge: "🃏", color: "from-purple-500 via-emerald-500 to-amber-500", status: "Locked", criteria: "Authenticated Admin Account (mahmudshoponbd@gmail.com / admin)" },
+  { id: "ach-admin", title: "Admin Sovereign Architect", desc: "Authenticated System Administrator account with unlimited access across all mock test modules.", badge: "🃏", color: "from-purple-500 via-emerald-500 to-amber-500", status: "Locked", criteria: "Authenticated Admin Account" },
   { id: "ach-1", title: "First Ascent", desc: "Registered and personalized your PTC IELTS Student Workspace.", badge: "🏔️", color: "from-blue-400 to-sky-500", status: "Unlocked", criteria: "Enter your name on the dashboard" },
   { id: "ach-2", title: "Mock Test Scholar", desc: "Claimed your first full IELTS Academic Practice Mock test.", badge: "🎓", color: "from-emerald-400 to-teal-500", status: "Unlocked", criteria: "Log in with email and unlock Test 1" },
   { id: "ach-3", title: "Highlight Champion", desc: "Pinned over 15 key points, active structures, or terms in reading texts.", badge: "⚡", color: "from-amber-400 to-orange-500", status: "Unlocked", criteria: "Make 15+ highlights across tests" },

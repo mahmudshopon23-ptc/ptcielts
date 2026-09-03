@@ -64,7 +64,7 @@ function DashboardHome({
   onOpenAuthModal,
 }: DashboardHomeProps) {
   const { user } = useSupabase();
-  const isLoggedIn = Boolean((user && !user.isAnonymous) || (typeof window !== "undefined" && localStorage.getItem("ielts_local_authenticated") === "true"));
+  const isLoggedIn = Boolean(user && !user.isAnonymous);
 
   const [showDemoModal, setShowDemoModal] = useState(false);
   const [activeFaq, setActiveFaq] = useState<number | null>(null);

@@ -295,8 +295,7 @@ export default function Dashboard({
     setExamDate,
     candidateAvatar,
     setCandidateAvatar,
-    equippedCrown,
-    devLoginAsAdmin
+    equippedCrown
   } = useSupabase();
 
   const PRESET_AVATARS = [
@@ -325,7 +324,7 @@ export default function Dashboard({
     }
   };
 
-  const isAdmin = user?.role === "admin" || profile?.role === "admin";
+  const isAdmin = Boolean(user && !user.isAnonymous && (profile?.role === "admin" || user?.role === "admin"));
 
   // Reorganized SaaS Layout States
   const [activeNav, setActiveNav] = useState("dashboard");
@@ -555,7 +554,7 @@ export default function Dashboard({
     }
   };
 
-  const isPremium = isAdmin || (user?.subscriptionStatus === "active") || (profile?.subscription_status === "active") || (user?.email === "mahmudshoponbd@gmail.com") || (user?.role === "admin");
+  const isPremium = isAdmin || Boolean(user && !user.isAnonymous && (user?.subscriptionStatus === "active" || profile?.subscription_status === "active"));
 
   const checkIsTestCompleted = (moduleType: "full" | "listening" | "reading" | "writing" | "speaking", testId: number): boolean => {
     try {
@@ -614,9 +613,9 @@ export default function Dashboard({
   };
 
   const isFolderUnlocked = (folderId: number) => {
-    // Before logging in (guest/unauthenticated), tests are locked!
+    // When nobody is signed in (guest), the app is a FREE trial: only Test 1 unlocked!
     if (!user || user.isAnonymous) {
-      return false;
+      return folderId === 1;
     }
 
     // Admin accounts or active Premium subscribers have full access to all tests
@@ -632,8 +631,7 @@ export default function Dashboard({
 
     // 2. Check if user has unlocked a specific test ID as their 1 Free Test claim
     const savedUnlockedId = user.unlocked_test_id || 
-      Number(localStorage.getItem(`ielts_unlocked_test_choice_${user.uid}`)) ||
-      (localStorage.getItem("ielts_guest_free_mock_used") === "true" ? Number(localStorage.getItem("ielts_guest_unlocked_id")) : null);
+      Number(localStorage.getItem(`ielts_unlocked_test_choice_${user.uid}`));
 
     if (savedUnlockedId && savedUnlockedId === folderId) {
       return true;
@@ -644,10 +642,16 @@ export default function Dashboard({
   };
 
   const onSelectModule = (module: "reading" | "writing" | "listening" | "speaking" | "submission-desk" | "full-mock" | "full-mock-results" | "full-mock-report", testId: number) => {
+    // Guest Free Trial Handling
     if (!user || user.isAnonymous) {
-      setAuthError("Students must log in to access mock tests. Please login or sign up to unlock!");
-      setShowAuthModal(true);
-      return;
+      if (testId === 1) {
+        handleStartModuleWith24hCheck(module, testId);
+        return;
+      } else {
+        setActiveNav("subscription");
+        setUnlockSuccessMessage(`Mock Test ${testId} is locked. You are on the Free Trial (Test 1). Please upgrade to unlock all 10 mock practice tests!`);
+        return;
+      }
     }
 
     if (!isFolderUnlocked(testId)) {
@@ -671,6 +675,23 @@ export default function Dashboard({
   const renderCardStatusBadge = (moduleType: "full" | "listening" | "reading" | "writing" | "speaking", testId: number) => {
     const isLoggedIn = Boolean(user && !user.isAnonymous);
     if (!isLoggedIn) {
+      if (testId === 1) {
+        const isCompleted = checkIsTestCompleted(moduleType, testId);
+        if (isCompleted) {
+          return (
+            <span className="text-[9px] font-mono font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 px-2.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-800 flex items-center gap-1 shadow-2xs">
+              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 stroke-[3]" />
+              <span>DONE</span>
+            </span>
+          );
+        }
+        return (
+          <span className="text-[9px] font-mono font-extrabold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded border border-blue-300/60 dark:border-blue-800 flex items-center gap-1">
+            <Unlock className="h-3 w-3 text-blue-500" />
+            <span>FREE TRIAL</span>
+          </span>
+        );
+      }
       return (
         <span className="text-[9px] font-mono font-extrabold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 rounded border border-amber-300/60 dark:border-amber-800 flex items-center gap-1">
           <Lock className="h-3 w-3 text-amber-500" />
@@ -708,8 +729,7 @@ export default function Dashboard({
   };
 
   const renderCardMainIcon = (moduleType: "full" | "listening" | "reading" | "writing" | "speaking", testId: number) => {
-    const isLoggedIn = Boolean(user && !user.isAnonymous);
-    if (!isLoggedIn || !isFolderUnlocked(testId)) {
+    if (!isFolderUnlocked(testId)) {
       return <Lock className="h-5 w-5 text-amber-500 stroke-[2]" />;
     }
 
@@ -724,13 +744,37 @@ export default function Dashboard({
   const renderCardActionButton = (moduleType: "full" | "listening" | "reading" | "writing" | "speaking", testId: number, onClick: () => void) => {
     const isLoggedIn = Boolean(user && !user.isAnonymous);
     if (!isLoggedIn) {
+      if (testId === 1) {
+        const isCompleted = checkIsTestCompleted(moduleType, testId);
+        if (isCompleted) {
+          return (
+            <button
+              onClick={onClick}
+              className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shadow-2xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
+              title="This test has already been completed. Click to view detailed explanations and answers."
+            >
+              <FileText className="h-3.5 w-3.5 text-white" />
+              <span>VIEW EXPLANATION</span>
+            </button>
+          );
+        }
+        return (
+          <button
+            onClick={onClick}
+            className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold transition shadow-3xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
+          >
+            <span>FREE TRIAL (TEST 1)</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        );
+      }
       return (
         <button
           onClick={onClick}
           className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold transition shadow-2xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
         >
           <Lock className="h-3.5 w-3.5 text-stone-950" />
-          <span>LOCKED - LOGIN TO UNLOCK</span>
+          <span>UPGRADE TO UNLOCK</span>
         </button>
       );
     }
@@ -743,7 +787,7 @@ export default function Dashboard({
           className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold transition shadow-2xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
         >
           <Lock className="h-3.5 w-3.5 text-stone-950" />
-          <span>PREMIUM LOCK</span>
+          <span>UPGRADE TO UNLOCK</span>
         </button>
       );
     }
@@ -2205,34 +2249,6 @@ export default function Dashboard({
                         </button>
                       </p>
                     )}
-                  </div>
-
-                  {/* ================= SECRET DEV INSTANT LOGIN (FOR STUDIO AI) ================= */}
-                  <div className="pt-3 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                        <Zap className="h-3 w-3" />
-                        <span>Studio AI Dev Quick Access</span>
-                      </span>
-                      <span className="text-[9px] font-mono text-stone-400">Dev Only</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await devLoginAsAdmin("mahmudshoponbd@gmail.com", "Mahmud Shopon (Admin)");
-                        setShowAuthModal(false);
-                      }}
-                      className="w-full py-2.5 px-3 bg-stone-900 hover:bg-stone-850 dark:bg-stone-800 dark:hover:bg-stone-750 text-amber-300 rounded-xl text-xs font-bold transition flex items-center justify-between border border-amber-500/30 shadow-xs cursor-pointer active:scale-[0.99]"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Crown className="h-4 w-4 text-amber-400 shrink-0" />
-                        <span>Log in as Mahmud Shopon (Admin & VIP)</span>
-                      </div>
-                      <span className="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
-                        1-Click
-                      </span>
-                    </button>
                   </div>
                 </div>
               </motion.div>

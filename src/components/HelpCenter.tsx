@@ -70,7 +70,7 @@ export default function HelpCenter({
 
   const handleEquipCrown = (id: CrownId) => {
     if (id === "admin_joker" && !isAdmin) {
-      setEquipToast("🔒 The Joker Crown is exclusively reserved for verified Admin accounts (mahmudshoponbd@gmail.com / admin).");
+      setEquipToast("🔒 The Joker Crown is exclusively reserved for verified Admin accounts.");
       setTimeout(() => setEquipToast(null), 4000);
       return;
     }
@@ -103,10 +103,11 @@ export default function HelpCenter({
   };
 
   const handleResetLocalStorage = () => {
-    if (confirm("This will clear your local mock test choice history. Proceed?")) {
-      localStorage.removeItem("ielts_guest_unlocked_id");
-      localStorage.removeItem("ielts_guest_free_mock_used");
-      alert("Local choice storage cleared.");
+    if (confirm("This will clear your local practice cache. Proceed?")) {
+      try {
+        sessionStorage.clear();
+      } catch (e) {}
+      alert("Local practice cache cleared.");
     }
   };
 
