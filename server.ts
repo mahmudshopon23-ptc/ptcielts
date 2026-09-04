@@ -2423,7 +2423,9 @@ app.get("/api/supabase/status", async (req, res) => {
 });
 
 // Local Server-side Storage Fallback (to guarantee flawless execution even if Supabase tables are missing)
-const LOCAL_STORE_PATH = path.join(process.cwd(), "supabase_local_store.json");
+const LOCAL_STORE_PATH = process.env.VERCEL 
+  ? path.join("/tmp", "supabase_local_store.json")
+  : path.join(process.cwd(), "supabase_local_store.json");
 
 interface LocalStore {
   users: Record<string, { 
@@ -3321,8 +3323,12 @@ app.post("/api/community/messages", async (req, res) => {
 
 // Ensure uploads directory exists for client file sharing and resource uploads
 const UPLOADS_DIR = path.join(process.cwd(), "public", "uploads");
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+} catch (e) {
+  // Read-only filesystem in serverless runtime (e.g. Vercel)
 }
 app.use("/uploads", express.static(UPLOADS_DIR));
 
@@ -3357,7 +3363,7 @@ const MAX_ADMIN_LOGIN_ATTEMPTS = 5;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
 // Periodic cleanup of expired rate limit records (runs every 5 minutes)
-setInterval(() => {
+const rateLimitCleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [ip, record] of adminAuthRateLimits.entries()) {
     if (now - record.firstAttemptTime > RATE_LIMIT_WINDOW_MS) {
@@ -3365,6 +3371,7 @@ setInterval(() => {
     }
   }
 }, 5 * 60 * 1000);
+rateLimitCleanupTimer.unref();
 
 // Constant-time string comparison function to prevent timing attacks
 function safeCompareStrings(a: string, b: string): boolean {
