@@ -26,6 +26,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "/api/[...all]"
+    },
+    {
       "source": "/((?!api/|assets/|listening_test|.*\\.[\\w]+$).*)",
       "destination": "/index.html"
     }

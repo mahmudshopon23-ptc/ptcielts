@@ -21,6 +21,13 @@ function getApp() {
 }
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
+  // If Vercel rewrote the request to /api/[...all], restore the original client path for Express
+  if (req.url && req.url.includes('[...all]')) {
+    const originalPath = (req.headers['x-forwarded-url'] || req.headers['x-matched-path']) as string;
+    if (originalPath && typeof originalPath === 'string' && originalPath.startsWith('/api')) {
+      req.url = originalPath;
+    }
+  }
   const app = getApp();
   return app(req, res);
 }
