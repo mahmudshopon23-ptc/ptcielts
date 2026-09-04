@@ -1893,7 +1893,7 @@ export default function Dashboard({
                     "Full Interactive Assessments & Scoring",
                     "Weekly Leaderboard & Premium Achievements",
                     "All Academic Video Courses & Masterclasses",
-                    "Priority Examiner Audio Feedback",
+                    "Priority Human Examiner Review (Coming soon)",
                     "Priority 24/7 Dedicated Support"
                   ]
                 }

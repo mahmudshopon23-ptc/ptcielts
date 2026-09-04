@@ -78,7 +78,7 @@ export default function HeroBanner({ onStartPractice, onOpenDemo }: HeroBannerPr
           transition={{ duration: 0.5, delay: 0.2 }}
           className="text-slate-600 dark:text-slate-300 text-lg sm:text-xl max-w-3xl mx-auto mb-10 leading-relaxed font-sans"
         >
-          Master every IELTS skill with a real exam interface, instant band scores, and AI feedback that behaves like a certified examiner. Practice. Transform. Conquer.
+          Master every IELTS skill with an authentic exam interface, instant estimated band scores using official band descriptors, and targeted diagnostic feedback. Practice. Transform. Conquer.
         </motion.p>
 
         {/* Action Buttons */}

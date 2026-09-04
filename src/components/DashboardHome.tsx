@@ -75,8 +75,8 @@ function DashboardHome({
 
   const faqItems = [
     {
-      q: "Is the AI evaluation as accurate as a human examiner?",
-      a: "Yes. Our AI engine is calibrated against official IELTS public band descriptors for Writing & Speaking. It analyzes task achievement, coherence, lexical resource, and grammatical accuracy to deliver accurate band score estimates with detailed feedback."
+      q: "How are band scores evaluated?",
+      a: "Our scoring system calculates instant estimated band scores based on official public IELTS band descriptors. For Writing and Speaking, you receive structured rubric breakdowns with criteria feedback and model answers."
     },
     {
       q: "Do the mock tests look like the real exam?",
@@ -84,11 +84,11 @@ function DashboardHome({
     },
     {
       q: "How does the Speaking module work?",
-      a: "The Speaking module provides interactive voice prompts across Part 1, Part 2 cue cards, and Part 3 discussion. You record your audio responses directly, and our AI analyzes your fluency, vocabulary richness, grammar, and pronunciation."
+      a: "The Speaking module provides interactive voice prompts across Part 1, Part 2 cue cards, and Part 3 discussion. You record your audio responses directly, and receive instant rubric estimations and sample Band 9 transcripts."
     },
     {
       q: "Can I track my progress over time?",
-      a: "Yes. Every completed module and full mock test is automatically recorded in your personal performance dashboard with full skill breakdown charts and historical score tracking."
+      a: "Yes. Progress and completed tests are saved securely on this device (and synced to the cloud for signed-in accounts), with skill breakdowns and historical score tracking in your student dashboard."
     },
     {
       q: "Is there a free plan?",
@@ -187,7 +187,7 @@ function DashboardHome({
             transition={{ duration: 0.6, delay: 0.2 }}
             className="text-slate-600 dark:text-slate-300 text-lg sm:text-xl max-w-3xl mx-auto mb-10 leading-relaxed font-sans"
           >
-            Master every IELTS skill with a real exam interface, instant band scores, and AI feedback that behaves like a certified examiner. Practice. Transform. Conquer.
+            Master every IELTS skill with a authentic exam interface, instant estimated band scores using official band descriptors, and targeted diagnostic feedback. Practice. Transform. Conquer.
           </motion.p>
 
           {/* Action Buttons */}
@@ -392,7 +392,7 @@ function DashboardHome({
               Everything you need to ace IELTS
             </h2>
             <p className="text-slate-500 dark:text-slate-400 text-base sm:text-lg max-w-3xl mx-auto leading-relaxed">
-              A complete toolkit built by exam experts and powered by AI that never hallucinates — always grounded in official descriptors.
+              A comprehensive practice toolkit built by exam experts — with instant estimated scoring grounded strictly in official band descriptors.
             </p>
           </motion.div>
 
@@ -417,10 +417,10 @@ function DashboardHome({
                 <Award className="w-6 h-6" />
               </motion.div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 font-serif group-hover:text-blue-600 dark:group-hover:text-sky-400 transition">
-                AI Evaluation
+                Rubric Evaluation
               </h3>
               <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
-                Certified-examiner-grade AI feedback on every Writing &amp; Speaking submission using official band descriptors.
+                Instant estimated band scores and criterion analysis for Writing &amp; Speaking using official IELTS band descriptors.
               </p>
             </motion.div>
 
@@ -546,7 +546,7 @@ function DashboardHome({
               Built to feel exactly like <span className="text-blue-600 dark:text-blue-400">the real test</span>
             </h2>
             <p className="text-slate-500 dark:text-slate-400 text-base sm:text-lg mb-8 leading-relaxed font-sans">
-              We don't just drill questions — we simulate the exam environment, grade like certified examiners, and guide you to your target band with precision.
+              We don't just drill questions — we simulate the exam environment, deliver instant estimated band scores using official descriptors, and guide you to your target band with precision.
             </p>
 
             <div className="space-y-6">
@@ -559,7 +559,7 @@ function DashboardHome({
                 </div>
                 <div>
                   <h4 className="text-base font-bold text-slate-900 dark:text-white mb-1 font-serif">Official Band Descriptors</h4>
-                  <p className="text-slate-500 dark:text-slate-400 text-sm">Our AI evaluates strictly by the public IELTS band descriptors — no hallucinated scoring, ever.</p>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm">Evaluations are mapped directly to official IELTS public band descriptors for transparent, consistent feedback.</p>
                 </div>
               </motion.div>
 
@@ -1013,7 +1013,7 @@ function DashboardHome({
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Full Interactive Assessments &amp; Scoring</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Weekly Leaderboard &amp; Premium Badges</div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> All Academic Video Courses</div>
-                  <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Priority Examiner Audio Feedback</div>
+                  <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Priority Human Examiner Review <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider ml-1 bg-amber-100 dark:bg-amber-950 px-1.5 py-0.5 rounded">Coming soon</span></div>
                   <div className="flex gap-2 items-center text-xs text-slate-600 dark:text-slate-300"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Priority 24/7 Dedicated Support</div>
                 </div>
               </div>

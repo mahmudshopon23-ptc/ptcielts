@@ -1432,18 +1432,20 @@ export default function ListeningPanel({
         const isFilled = qItem.user && !qItem.user.includes("Unanswered") && !qItem.user.includes("Skipped");
 
         if (!isFilled) {
-          el.style.backgroundColor = '#fef2f2';
-          el.style.borderColor = '#ef4444';
-          el.style.color = '#b91c1c';
+          el.style.setProperty('background-color', '#fff', 'important');
+          el.style.setProperty('border', '1px dashed #cbd5e1', 'important');
+          el.style.setProperty('color', '#64748b', 'important');
           if (el.tagName === 'INPUT') el.placeholder = 'Unanswered';
         } else if (isCorr) {
-          el.style.backgroundColor = '#f0fdf4';
-          el.style.borderColor = '#22c55e';
-          el.style.color = '#15803d';
+          el.style.setProperty('background-color', '#f0fdf4', 'important');
+          el.style.setProperty('border', '2px solid #22c55e', 'important');
+          el.style.setProperty('color', '#15803d', 'important');
+          el.style.setProperty('font-weight', '700', 'important');
         } else {
-          el.style.backgroundColor = '#fef2f2';
-          el.style.borderColor = '#f87171';
-          el.style.color = '#991b1b';
+          el.style.setProperty('background-color', '#fef2f2', 'important');
+          el.style.setProperty('border', '2px solid #ef4444', 'important');
+          el.style.setProperty('color', '#b91c1c', 'important');
+          el.style.setProperty('font-weight', '700', 'important');
         }
 
         // Remove old badges if already injected
@@ -1452,8 +1454,33 @@ export default function ListeningPanel({
           existingBadge.remove();
         }
 
-        // Inject accurate correct answer badge
-        if (qItem.correct) {
+        // Inject accurate feedback badge
+        if (isCorr) {
+          const badge = doc.createElement('span');
+          badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
+          badge.style.cssText = 'display: inline-flex; align-items: center; margin-left: 8px; font-weight: 800; color: #15803d; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-family: monospace; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';
+          badge.textContent = '✓ Correct';
+          if (el.nextSibling) {
+            el.parentNode?.insertBefore(badge, el.nextSibling);
+          } else {
+            el.parentNode?.appendChild(badge);
+          }
+        } else if (isFilled && qItem.correct) {
+          // User gave an incorrect answer (e.g. typed BEATCH when official answer is experience)
+          const badge = doc.createElement('span');
+          badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
+          badge.style.cssText = 'display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-weight: 800; font-size: 12px; font-family: monospace;';
+          badge.innerHTML = `
+            <span style="display:inline-flex;align-items:center;background-color:#fef2f2;color:#dc2626;border:1px solid #fca5a5;border-radius:6px;padding:2px 8px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">✗ Incorrect</span>
+            <span style="display:inline-flex;align-items:center;background-color:#f0fdf4;color:#15803d;border:1px solid #86efac;border-radius:6px;padding:2px 8px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">✓ Correct: ${qItem.correct}</span>
+          `;
+          if (el.nextSibling) {
+            el.parentNode?.insertBefore(badge, el.nextSibling);
+          } else {
+            el.parentNode?.appendChild(badge);
+          }
+        } else if (qItem.correct) {
+          // Question was left unanswered
           const badge = doc.createElement('span');
           badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
           badge.style.cssText = 'display: inline-flex; align-items: center; margin-left: 8px; font-weight: 800; color: #15803d; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-family: monospace; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';

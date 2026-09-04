@@ -18,7 +18,7 @@ process.on("uncaughtException", (error) => {
   console.error("Uncaught Exception notice (safely trapped):", error);
 });
 
-const app = express();
+export const app = express();
 const PORT = 3000;
 
 app.use(express.json({ limit: "50mb" }));
@@ -5034,4 +5034,8 @@ async function startServer() {
   });
 }
 
-startServer();
+// On Vercel, serverless functions handle requests via api/[...all].ts, so app.listen is bypassed.
+// In container / local standalone mode (Cloud Run, local dev), startServer boots Express.
+if (!process.env.VERCEL) {
+  startServer();
+}

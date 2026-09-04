@@ -65,6 +65,17 @@
       "band": "0.0",
       "perc": 0,
       "created_at": "2026-08-28T19:06:45.669Z"
+    },
+    {
+      "user_id": "anon_test",
+      "email": "",
+      "candidate_name": "Candidate",
+      "test_name": "IELTS Mock Practice",
+      "date": "9/4/2026",
+      "correct": 0,
+      "band": "0",
+      "perc": 0,
+      "created_at": "2026-09-04T12:53:04.488Z"
     }
   ],
   "progress": {
@@ -119,6 +130,137 @@
       "is_submitted": false,
       "is_simulated": false,
       "updated_at": "2026-08-28T19:23:00.557Z"
+    },
+    "ptc_guest_n3fl6d16o_1": {
+      "user_id": "ptc_guest_n3fl6d16o",
+      "test_id": 1,
+      "answers": {
+        "1_1": "TRUE",
+        "1_2": "TRUE",
+        "1_3": "TRUE",
+        "1_4": "TRUE",
+        "1_5": "TRUE",
+        "1_6": "",
+        "1_7": "",
+        "1_8": "",
+        "1_9": "",
+        "1_10": "A",
+        "1_11": "A",
+        "1_12": "A",
+        "1_13": "A",
+        "1_14": "B",
+        "1_15": "B",
+        "1_16": "B",
+        "1_17": "B",
+        "1_18": "B",
+        "1_19": "B",
+        "1_20": "D",
+        "1_21": "D",
+        "1_22": "D",
+        "1_23": "C",
+        "1_24": "C",
+        "1_25": "C",
+        "1_26": "C",
+        "1_27": "G",
+        "1_28": "G",
+        "1_29": "G",
+        "1_30": "G",
+        "1_31": "G",
+        "1_32": "G",
+        "1_33": "G",
+        "1_34": "",
+        "1_35": "",
+        "1_36": "",
+        "1_37": "NO",
+        "1_38": "NO",
+        "1_39": "NO",
+        "1_40": "NO"
+      },
+      "flags": {},
+      "highlights": [
+        {
+          "id": "1788367114826",
+          "end": 229,
+          "note": "",
+          "text": "variability",
+          "color": "yellow",
+          "start": 218,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        },
+        {
+          "id": "1788367117258",
+          "end": 212,
+          "note": "",
+          "text": "heart",
+          "color": "yellow",
+          "start": 207,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        },
+        {
+          "id": "1788367119920",
+          "end": 197,
+          "note": "",
+          "text": "sensors",
+          "color": "yellow",
+          "start": 190,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        },
+        {
+          "id": "1788367122670",
+          "end": 206,
+          "note": "",
+          "text": "track",
+          "color": "yellow",
+          "start": 201,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        },
+        {
+          "id": "1788367125420",
+          "end": 244,
+          "note": "",
+          "text": "electrodermal",
+          "color": "yellow",
+          "start": 231,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        }
+      ],
+      "q_highlights": [
+        {
+          "id": "1788367129115",
+          "end": 22,
+          "note": "",
+          "text": "following",
+          "color": "yellow",
+          "start": 13,
+          "testId": 1,
+          "questionId": 12
+        },
+        {
+          "id": "1788367145572",
+          "end": 41,
+          "note": "",
+          "text": "'social thinning",
+          "color": "yellow",
+          "start": 25,
+          "testId": 1,
+          "questionId": 12
+        }
+      ],
+      "time_left": 3055,
+      "elapsed_time": 186,
+      "is_submitted": true,
+      "is_simulated": false,
+      "updated_at": "2026-09-04T12:17:42.479Z"
     }
   }
 }

@@ -1153,7 +1153,7 @@ export default function ResultsPanel({
                     <PenTool className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0" />
                     <div>
                       <span className="font-bold text-amber-900 dark:text-amber-200 block">Academic Writing Section</span>
-                      <span className="text-amber-700 dark:text-amber-300">Task 1 (Report) & Task 2 (Essay) • AI Examiner Criterion Evaluation</span>
+                      <span className="text-amber-700 dark:text-amber-300">Task 1 (Report) & Task 2 (Essay) • Official Band Descriptors Evaluation</span>
                     </div>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-amber-600 text-white font-mono font-bold text-[10px]">

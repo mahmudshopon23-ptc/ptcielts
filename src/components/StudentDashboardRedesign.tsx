@@ -417,7 +417,7 @@ export default function StudentDashboardRedesign({
           {/* Right User Controls & Avatar */}
           <div className="flex items-center space-x-4 self-start md:self-auto shrink-0">
             <button 
-              onClick={() => showToast(`Your performance diagnostic reports are synced. Total tests taken: ${completedMocksCount}`)}
+              onClick={() => showToast(user && !user.isAnonymous ? `Your performance reports are synced to the cloud. Total tests: ${completedMocksCount}` : `Your performance reports are saved on this device. Total tests: ${completedMocksCount}`)}
               className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center transition cursor-pointer relative group"
               title="Notifications"
             >

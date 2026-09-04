@@ -86,7 +86,7 @@ export default function Navbar({
                   </span>
                   {user.isAnonymous ? (
                     <span className="text-[9.5px] font-mono font-bold text-amber-600 dark:text-amber-400 flex items-center">
-                      <Cloud className="h-2.5 w-2.5 mr-1 animate-pulse" /> Guest Sync
+                      <Cloud className="h-2.5 w-2.5 mr-1" /> Saved Locally
                     </span>
                   ) : (
                     <span className="text-[9.5px] font-mono font-bold text-blue-600 dark:text-sky-400 flex items-center">
@@ -333,7 +333,7 @@ export default function Navbar({
               
               <ul className="text-xs text-stone-550 dark:text-stone-400 list-disc list-inside space-y-1 font-sans">
                 <li><strong className="text-stone-750 dark:text-stone-300">Open in New Tab</strong>: Bypasses the iframe completely, letting Google login work seamlessly!</li>
-                <li><strong className="text-stone-750 dark:text-stone-300">Guest Cloud Sync</strong>: Synchronizes your progress automatically to Supabase anonymously without any popups!</li>
+                <li><strong className="text-stone-750 dark:text-stone-300">Guest Practice Mode</strong>: Lets you practice immediately with answers saved safely on this device.</li>
                 <li><strong className="text-stone-750 dark:text-stone-300">Local Mode</strong>: Lets you practice offline saving only to your current browser storage.</li>
               </ul>
             </div>
@@ -354,12 +354,12 @@ export default function Navbar({
                   try {
                     await signInAsGuest();
                   } catch (err) {
-                    console.error("Guest Cloud Sync fail:", err);
+                    console.error("Guest mode init fail:", err);
                   }
                 }}
                 className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-bold shadow-xs transition cursor-pointer"
               >
-                Guest Cloud Sync
+                Continue as Guest
               </button>
               <button
                 onClick={() => setShowErrorModal(false)}

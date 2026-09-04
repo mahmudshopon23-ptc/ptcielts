@@ -1319,10 +1319,10 @@ export default function WritingPanel({
   // 1. Loading Screen View
   if (isEvaluating) {
     const steps = [
-      "IELTS Examiner AI: Analyzing Task 1 academic visuals & vocabulary richness...",
-      "IELTS Examiner AI: Examining Task 2 structural coherence & connective clauses...",
-      "IELTS Examiner AI: Auditing spelling mistakes and preposition usage rules...",
-      "IELTS Examiner AI: Weighing performance against strict Cambridge Band Descriptors..."
+      "Evaluation System: Analyzing Task 1 academic visuals & vocabulary richness...",
+      "Evaluation System: Examining Task 2 structural coherence & connective clauses...",
+      "Evaluation System: Auditing spelling mistakes and grammatical accuracy...",
+      "Evaluation System: Weighing performance against official IELTS Band Descriptors..."
     ];
     return (
       <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-6 font-sans">
@@ -1415,7 +1415,7 @@ export default function WritingPanel({
                 <div className="text-center md:text-left space-y-2">
                   <span className="inline-flex items-center space-x-1 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#002147] text-white font-sans">
                     <Sparkles className="h-3 w-3 mr-1 text-amber-400" />
-                    <span>AI IELTS Examiner Evaluation</span>
+                    <span>Band Descriptors Evaluation</span>
                   </span>
                   <h4 className="font-serif text-lg font-bold text-stone-900 dark:text-stone-100">
                     Band Score Achievement
@@ -1564,10 +1564,10 @@ export default function WritingPanel({
               <div className="flex flex-wrap gap-1.5 justify-center md:justify-start">
                 <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[#002147] text-white font-sans">
                   <Sparkles className="h-3 w-3 mr-1" />
-                  <span>AI IELTS Examiner Verified</span>
+                  <span>Band Descriptors Breakdown</span>
                 </span>
                 <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-red-500/10 text-red-600 dark:text-red-400 font-sans">
-                  <span>Strict Cambridge Matrix Active</span>
+                  <span>Standard Rubric Active</span>
                 </span>
               </div>
               <h3 className="font-serif text-lg font-bold text-stone-900 dark:text-stone-100">
