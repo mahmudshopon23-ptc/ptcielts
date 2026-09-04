@@ -10,6 +10,8 @@ import { isSupabaseConfigured, getSupabase } from "./src/lib/supabase";
 
 dotenv.config();
 
+console.log("OPENROUTER_KEY_PRESENT=" + (!!process.env.OPENROUTER_API_KEY));
+
 // Process-level safety guards to prevent container termination on unhandled rejections
 process.on("unhandledRejection", (reason, promise) => {
   console.warn("Unhandled Rejection notice (safely trapped):", reason);
@@ -78,11 +80,18 @@ if (geminiApiKey) {
 // OpenRouter API Helpers for AI Writing and Speaking evaluation
 async function callOpenRouterJSON(prompt: string, systemInstruction: string) {
   const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey || !apiKey.trim()) return null;
+  if (!apiKey || !apiKey.trim()) {
+    console.warn("OPENROUTER_ERROR:", "OPENROUTER_API_KEY is not set or empty (OPENROUTER_KEY_PRESENT=false)", 401);
+    return null;
+  }
+
+  const keyLen = apiKey.trim().length;
+  console.log(`[OpenRouter API] Key detected with length ${keyLen}. Preparing JSON evaluation call.`);
 
   const modelsToTry = [
-    "google/gemini-2.5-flash",
     "openai/gpt-4o-mini",
+    "google/gemini-2.0-flash-001",
+    "google/gemini-flash-1.5",
     "anthropic/claude-3.5-sonnet",
     "meta-llama/llama-3.3-70b-instruct",
     "deepseek/deepseek-chat",
@@ -95,7 +104,7 @@ async function callOpenRouterJSON(prompt: string, systemInstruction: string) {
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${apiKey.trim()}`,
+          "Authorization": "Bearer " + apiKey.trim(),
           "Content-Type": "application/json",
           "HTTP-Referer": process.env.APP_URL || "https://ptcielts.com",
           "X-Title": "PTC IELTS Practice Station"
@@ -113,7 +122,8 @@ async function callOpenRouterJSON(prompt: string, systemInstruction: string) {
 
       if (!response.ok) {
         const errBody = await response.text();
-        console.warn(`[OpenRouter API] Model ${model} returned HTTP ${response.status}:`, errBody);
+        const snippet = errBody.slice(0, 300);
+        console.error("OPENROUTER_ERROR:", response.statusText || "HTTP_ERROR", response.status, "Snippet:", snippet);
         continue;
       }
 
@@ -124,22 +134,33 @@ async function callOpenRouterJSON(prompt: string, systemInstruction: string) {
         const parsed = JSON.parse(cleaned);
         console.log(`[OpenRouter API] Evaluation successfully processed via model: ${model}`);
         return parsed;
+      } else {
+        const dataSnippet = JSON.stringify(data || {}).slice(0, 300);
+        console.error("OPENROUTER_ERROR:", "Empty or non-string message content in choices", 500, "Snippet:", dataSnippet);
       }
-    } catch (err: any) {
-      console.warn(`[OpenRouter API] Error with model ${model}:`, err?.message || err);
+    } catch (error: any) {
+      console.error("OPENROUTER_ERROR:", error?.message || String(error), error?.status || error?.statusCode || 500);
     }
   }
 
+  console.error("OPENROUTER_ERROR:", "All OpenRouter model attempts failed or returned unparseable responses", 502);
   return null;
 }
 
 async function callOpenRouterText(prompt: string, systemInstruction: string) {
   const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey || !apiKey.trim()) return null;
+  if (!apiKey || !apiKey.trim()) {
+    console.warn("OPENROUTER_ERROR:", "OPENROUTER_API_KEY is not set or empty (OPENROUTER_KEY_PRESENT=false)", 401);
+    return null;
+  }
+
+  const keyLen = apiKey.trim().length;
+  console.log(`[OpenRouter Text] Key detected with length ${keyLen}. Preparing chat call.`);
 
   const modelsToTry = [
-    "google/gemini-2.5-flash",
     "openai/gpt-4o-mini",
+    "google/gemini-2.0-flash-001",
+    "google/gemini-flash-1.5",
     "anthropic/claude-3.5-sonnet",
     "openrouter/auto"
   ];
@@ -150,7 +171,7 @@ async function callOpenRouterText(prompt: string, systemInstruction: string) {
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${apiKey.trim()}`,
+          "Authorization": "Bearer " + apiKey.trim(),
           "Content-Type": "application/json",
           "HTTP-Referer": process.env.APP_URL || "https://ptcielts.com",
           "X-Title": "PTC IELTS Practice Station"
@@ -165,19 +186,28 @@ async function callOpenRouterText(prompt: string, systemInstruction: string) {
         })
       });
 
-      if (!response.ok) continue;
+      if (!response.ok) {
+        const errBody = await response.text();
+        const snippet = errBody.slice(0, 300);
+        console.error("OPENROUTER_ERROR:", response.statusText || "HTTP_ERROR", response.status, "Snippet:", snippet);
+        continue;
+      }
 
       const data = await response.json();
       const content = data?.choices?.[0]?.message?.content;
       if (content && typeof content === "string") {
         console.log(`[OpenRouter Text] Chat response received via model: ${model}`);
         return content;
+      } else {
+        const dataSnippet = JSON.stringify(data || {}).slice(0, 300);
+        console.error("OPENROUTER_ERROR:", "Empty or non-string message content in chat choices", 500, "Snippet:", dataSnippet);
       }
-    } catch (err: any) {
-      console.warn(`[OpenRouter Text] Error:`, err?.message || err);
+    } catch (error: any) {
+      console.error("OPENROUTER_ERROR:", error?.message || String(error), error?.status || error?.statusCode || 500);
     }
   }
 
+  console.error("OPENROUTER_ERROR:", "All OpenRouter text model attempts failed", 502);
   return null;
 }
 
@@ -1703,13 +1733,21 @@ Evaluation Workflow:
 
     // Priority 1: Try OpenRouter API if key is present
     if (process.env.OPENROUTER_API_KEY) {
-      console.log("OPENROUTER_API_KEY detected. Requesting writing evaluation from OpenRouter API...");
-      const openRouterResult = await callOpenRouterJSON(prompt, writingSystemPrompt);
-      if (openRouterResult && (openRouterResult.task1 || openRouterResult.task2)) {
-        console.log("Writing evaluation successfully produced by OpenRouter API.");
-        return res.json(postProcessResult(openRouterResult));
+      const keyLen = process.env.OPENROUTER_API_KEY.trim().length;
+      console.log(`OPENROUTER_API_KEY detected (length=${keyLen}). Requesting writing evaluation from OpenRouter API...`);
+      try {
+        const openRouterResult = await callOpenRouterJSON(prompt, writingSystemPrompt);
+        if (openRouterResult && (openRouterResult.task1 || openRouterResult.task2)) {
+          console.log("Writing evaluation successfully produced by OpenRouter API.");
+          return res.json(postProcessResult(openRouterResult));
+        }
+        console.error("OPENROUTER_ERROR:", "OpenRouter writing evaluation returned empty or missing task1/task2 payload", 500);
+      } catch (err: any) {
+        console.error("OPENROUTER_ERROR:", err?.message || String(err), err?.status || err?.statusCode || 500);
       }
-      console.warn("OpenRouter API evaluation did not return valid JSON. Falling back to Gemini / Local engine...");
+      console.warn("OpenRouter API evaluation did not succeed. Falling back to Gemini / Local engine...");
+    } else {
+      console.warn("OPENROUTER_KEY_PRESENT=false during /api/writing/evaluate. Falling back to Gemini / Local engine.");
     }
 
     if (!ai) {
@@ -2118,9 +2156,11 @@ app.post("/api/speaking/evaluate", async (req, res) => {
 
   // Priority 1: OpenRouter API check
   if (process.env.OPENROUTER_API_KEY) {
-    console.log("OPENROUTER_API_KEY detected. Requesting speaking evaluation from OpenRouter API...");
-    const speakingSystemPrompt = "You are a certified British Council & IDP Senior IELTS Speaking Examiner. Evaluate candidates strictly, meticulously, and without score inflation according to official Cambridge Speaking band descriptors. Assign whole integer scores (1-9) for each subscore. Check transcripts word-to-word.";
-    const prompt = `Grade the candidate's performance on this simulated IELTS Speaking Test with strict British Council standards.
+    const keyLen = process.env.OPENROUTER_API_KEY.trim().length;
+    console.log(`OPENROUTER_API_KEY detected (length=${keyLen}). Requesting speaking evaluation from OpenRouter API...`);
+    try {
+      const speakingSystemPrompt = "You are a certified British Council & IDP Senior IELTS Speaking Examiner. Evaluate candidates strictly, meticulously, and without score inflation according to official Cambridge Speaking band descriptors. Assign whole integer scores (1-9) for each subscore. Check transcripts word-to-word.";
+      const prompt = `Grade the candidate's performance on this simulated IELTS Speaking Test with strict British Council standards.
 Script topic: ${script?.topic || "Unknown Topic"}
 Script structure:
 ${JSON.stringify(script, null, 2)}
@@ -2168,35 +2208,41 @@ Return the evaluation in JSON format matching this schema:
   "examinerSummary": "Constructive British Council examiner summary with targeted advice."
 }`;
 
-    const openRouterResult = await callOpenRouterJSON(prompt, speakingSystemPrompt);
-    if (openRouterResult && openRouterResult.fluencyScore !== undefined) {
-      console.log("Speaking evaluation successfully generated by OpenRouter API.");
-      const fScore = Math.min(9, Math.max(1, Math.round(Number(openRouterResult.fluencyScore) || 5)));
-      const lScore = Math.min(9, Math.max(1, Math.round(Number(openRouterResult.lexicalScore) || 5)));
-      const gScore = Math.min(9, Math.max(1, Math.round(Number(openRouterResult.grammarScore) || 5)));
-      const pScore = Math.min(9, Math.max(1, Math.round(Number(openRouterResult.pronunciationScore) || 5)));
+      const openRouterResult = await callOpenRouterJSON(prompt, speakingSystemPrompt);
+      if (openRouterResult && openRouterResult.fluencyScore !== undefined) {
+        console.log("Speaking evaluation successfully generated by OpenRouter API.");
+        const fScore = Math.min(9, Math.max(1, Math.round(Number(openRouterResult.fluencyScore) || 5)));
+        const lScore = Math.min(9, Math.max(1, Math.round(Number(openRouterResult.lexicalScore) || 5)));
+        const gScore = Math.min(9, Math.max(1, Math.round(Number(openRouterResult.grammarScore) || 5)));
+        const pScore = Math.min(9, Math.max(1, Math.round(Number(openRouterResult.pronunciationScore) || 5)));
 
-      const avg = (fScore + lScore + gScore + pScore) / 4;
-      let overall = avg;
-      const frac = avg - Math.floor(avg);
-      if (Math.abs(frac - 0.25) < 0.01) {
-        overall = Math.floor(avg) + 0.5;
-      } else if (Math.abs(frac - 0.75) < 0.01) {
-        overall = Math.floor(avg) + 1.0;
-      } else if (Math.abs(frac - 0.5) < 0.01) {
-        overall = Math.floor(avg) + 0.5;
-      } else {
-        overall = Math.round(avg * 2) / 2;
+        const avg = (fScore + lScore + gScore + pScore) / 4;
+        let overall = avg;
+        const frac = avg - Math.floor(avg);
+        if (Math.abs(frac - 0.25) < 0.01) {
+          overall = Math.floor(avg) + 0.5;
+        } else if (Math.abs(frac - 0.75) < 0.01) {
+          overall = Math.floor(avg) + 1.0;
+        } else if (Math.abs(frac - 0.5) < 0.01) {
+          overall = Math.floor(avg) + 0.5;
+        } else {
+          overall = Math.round(avg * 2) / 2;
+        }
+
+        openRouterResult.fluencyScore = fScore;
+        openRouterResult.lexicalScore = lScore;
+        openRouterResult.grammarScore = gScore;
+        openRouterResult.pronunciationScore = pScore;
+        openRouterResult.overallBand = Number(overall.toFixed(1));
+        return res.json(openRouterResult);
       }
-
-      openRouterResult.fluencyScore = fScore;
-      openRouterResult.lexicalScore = lScore;
-      openRouterResult.grammarScore = gScore;
-      openRouterResult.pronunciationScore = pScore;
-      openRouterResult.overallBand = Number(overall.toFixed(1));
-      return res.json(openRouterResult);
+      console.error("OPENROUTER_ERROR:", "OpenRouter speaking evaluation returned empty or invalid structure", 500);
+    } catch (err: any) {
+      console.error("OPENROUTER_ERROR:", err?.message || String(err), err?.status || err?.statusCode || 500);
     }
-    console.warn("OpenRouter API speaking evaluation failed. Falling back to Gemini / Local logic...");
+    console.warn("OpenRouter API speaking evaluation did not succeed. Falling back to Gemini / Local logic...");
+  } else {
+    console.warn("OPENROUTER_KEY_PRESENT=false during /api/speaking/evaluate. Falling back to Gemini / Local logic.");
   }
 
   if (!ai) {

@@ -3,6 +3,8 @@ import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
 
+console.log("OPENROUTER_KEY_PRESENT=" + (!!process.env.OPENROUTER_API_KEY));
+
 let appInstance: any = null;
 
 function getApp() {
