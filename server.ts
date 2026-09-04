@@ -4,7 +4,6 @@ import fs from "fs";
 import crypto from "crypto";
 import { createServer as createViteServer } from "vite";
 import nodemailer from "nodemailer";
-import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import { isSupabaseConfigured, getSupabase } from "./src/lib/supabase";
 
@@ -28,91 +27,54 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 // Critical Health Check probe endpoints for Cloud Run & container orchestrators
 app.get(["/api/health", "/healthz", "/health"], (req, res) => {
-  res.status(200).json({ status: "ok", uptime: process.uptime(), timestamp: new Date().toISOString() });
+  res.status(200).json({
+    status: "ok",
+    openRouterConfigured: !!process.env.OPENROUTER_API_KEY,
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
+  });
 });
-
-// Initialize Gemini SDK with User-Agent for AI Studio tracking
-const geminiApiKey = process.env.GEMINI_API_KEY;
-let ai: GoogleGenAI | null = null;
-
-if (geminiApiKey) {
-  if (geminiApiKey.startsWith("ya29.")) {
-    console.log("Detected Google OAuth Access Token in GEMINI_API_KEY. Initializing Gemini client with Bearer authentication...");
-    const originalGeminiKey = process.env.GEMINI_API_KEY;
-    const originalGoogleKey = process.env.GOOGLE_API_KEY;
-    delete process.env.GEMINI_API_KEY;
-    delete process.env.GOOGLE_API_KEY;
-
-    try {
-      ai = new GoogleGenAI({
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-            'Authorization': `Bearer ${originalGeminiKey}`,
-          }
-        }
-      });
-      console.log("Gemini AI client successfully initialized with Bearer authentication.");
-    } catch (err) {
-      console.error("Failed to initialize Gemini AI client with Bearer token:", err);
-    } finally {
-      // Restore environment variables
-      process.env.GEMINI_API_KEY = originalGeminiKey;
-      if (originalGoogleKey !== undefined) {
-        process.env.GOOGLE_API_KEY = originalGoogleKey;
-      }
-    }
-  } else {
-    ai = new GoogleGenAI({
-      apiKey: geminiApiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        }
-      }
-    });
-    console.log("Gemini AI client successfully initialized with API Key on server.");
-  }
-} else {
-  console.warn("GEMINI_API_KEY is not defined. Server will use highly convincing fallback logic for grading.");
-}
 
 // OpenRouter API Helpers for AI Writing and Speaking evaluation
 async function callOpenRouterJSON(prompt: string, systemInstruction: string) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey || !apiKey.trim()) {
-    console.warn("OPENROUTER_ERROR:", "OPENROUTER_API_KEY is not set or empty (OPENROUTER_KEY_PRESENT=false)", 401);
+    console.error("OPENROUTER_ERROR:", 401, "OPENROUTER_API_KEY is not set or empty (OPENROUTER_KEY_PRESENT=false)", "No key configured");
     return null;
   }
 
   const keyLen = apiKey.trim().length;
   console.log(`[OpenRouter API] Key detected with length ${keyLen}. Preparing JSON evaluation call.`);
 
+  // Model fallback chain - tried in exact order until one succeeds
   const modelsToTry = [
     "openai/gpt-4o-mini",
     "google/gemini-2.0-flash-001",
-    "google/gemini-flash-1.5",
     "anthropic/claude-3.5-sonnet",
     "meta-llama/llama-3.3-70b-instruct",
     "deepseek/deepseek-chat",
     "openrouter/auto"
   ];
 
+  const headers: Record<string, string> = {
+    "Authorization": "Bearer " + apiKey.trim(),
+    "Content-Type": "application/json",
+    "X-Title": "PTC IELTS Practice Station"
+  };
+  if (process.env.APP_URL) {
+    headers["HTTP-Referer"] = process.env.APP_URL;
+  }
+
   for (const model of modelsToTry) {
     try {
       console.log(`[OpenRouter API] Attempting evaluation request with model: ${model}`);
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
-        headers: {
-          "Authorization": "Bearer " + apiKey.trim(),
-          "Content-Type": "application/json",
-          "HTTP-Referer": process.env.APP_URL || "https://ptcielts.com",
-          "X-Title": "PTC IELTS Practice Station"
-        },
+        headers,
         body: JSON.stringify({
           model: model,
           messages: [
-            { role: "system", content: systemInstruction + "\n\nCRITICAL INSTRUCTION: Respond strictly in valid raw JSON. Do not wrap output in Markdown backticks or markdown code blocks." },
+            { role: "system", content: systemInstruction + "\n\nCRITICAL INSTRUCTION: Respond strictly in valid raw JSON. Do not wrap output in Markdown backticks or code blocks." },
             { role: "user", content: prompt }
           ],
           response_format: { type: "json_object" },
@@ -123,7 +85,7 @@ async function callOpenRouterJSON(prompt: string, systemInstruction: string) {
       if (!response.ok) {
         const errBody = await response.text();
         const snippet = errBody.slice(0, 300);
-        console.error("OPENROUTER_ERROR:", response.statusText || "HTTP_ERROR", response.status, "Snippet:", snippet);
+        console.error("OPENROUTER_ERROR:", response.status, response.statusText || "HTTP_ERROR", snippet);
         continue;
       }
 
@@ -136,46 +98,52 @@ async function callOpenRouterJSON(prompt: string, systemInstruction: string) {
         return parsed;
       } else {
         const dataSnippet = JSON.stringify(data || {}).slice(0, 300);
-        console.error("OPENROUTER_ERROR:", "Empty or non-string message content in choices", 500, "Snippet:", dataSnippet);
+        console.error("OPENROUTER_ERROR:", 500, "Empty or non-string message content in choices", dataSnippet);
       }
     } catch (error: any) {
-      console.error("OPENROUTER_ERROR:", error?.message || String(error), error?.status || error?.statusCode || 500);
+      console.error("OPENROUTER_ERROR:", error?.status || error?.statusCode || 500, error?.message || String(error), String(error).slice(0, 300));
     }
   }
 
-  console.error("OPENROUTER_ERROR:", "All OpenRouter model attempts failed or returned unparseable responses", 502);
+  console.error("OPENROUTER_ERROR:", 502, "All OpenRouter model attempts failed or returned unparseable responses", "Exhausted all models");
   return null;
 }
 
 async function callOpenRouterText(prompt: string, systemInstruction: string) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey || !apiKey.trim()) {
-    console.warn("OPENROUTER_ERROR:", "OPENROUTER_API_KEY is not set or empty (OPENROUTER_KEY_PRESENT=false)", 401);
+    console.error("OPENROUTER_ERROR:", 401, "OPENROUTER_API_KEY is not set or empty (OPENROUTER_KEY_PRESENT=false)", "No key configured");
     return null;
   }
 
   const keyLen = apiKey.trim().length;
   console.log(`[OpenRouter Text] Key detected with length ${keyLen}. Preparing chat call.`);
 
+  // Model fallback chain - tried in exact order until one succeeds
   const modelsToTry = [
     "openai/gpt-4o-mini",
     "google/gemini-2.0-flash-001",
-    "google/gemini-flash-1.5",
     "anthropic/claude-3.5-sonnet",
+    "meta-llama/llama-3.3-70b-instruct",
+    "deepseek/deepseek-chat",
     "openrouter/auto"
   ];
+
+  const headers: Record<string, string> = {
+    "Authorization": "Bearer " + apiKey.trim(),
+    "Content-Type": "application/json",
+    "X-Title": "PTC IELTS Practice Station"
+  };
+  if (process.env.APP_URL) {
+    headers["HTTP-Referer"] = process.env.APP_URL;
+  }
 
   for (const model of modelsToTry) {
     try {
       console.log(`[OpenRouter Text] Attempting chat request with model: ${model}`);
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
-        headers: {
-          "Authorization": "Bearer " + apiKey.trim(),
-          "Content-Type": "application/json",
-          "HTTP-Referer": process.env.APP_URL || "https://ptcielts.com",
-          "X-Title": "PTC IELTS Practice Station"
-        },
+        headers,
         body: JSON.stringify({
           model: model,
           messages: [
@@ -189,7 +157,7 @@ async function callOpenRouterText(prompt: string, systemInstruction: string) {
       if (!response.ok) {
         const errBody = await response.text();
         const snippet = errBody.slice(0, 300);
-        console.error("OPENROUTER_ERROR:", response.statusText || "HTTP_ERROR", response.status, "Snippet:", snippet);
+        console.error("OPENROUTER_ERROR:", response.status, response.statusText || "HTTP_ERROR", snippet);
         continue;
       }
 
@@ -200,37 +168,15 @@ async function callOpenRouterText(prompt: string, systemInstruction: string) {
         return content;
       } else {
         const dataSnippet = JSON.stringify(data || {}).slice(0, 300);
-        console.error("OPENROUTER_ERROR:", "Empty or non-string message content in chat choices", 500, "Snippet:", dataSnippet);
+        console.error("OPENROUTER_ERROR:", 500, "Empty or non-string message content in chat choices", dataSnippet);
       }
     } catch (error: any) {
-      console.error("OPENROUTER_ERROR:", error?.message || String(error), error?.status || error?.statusCode || 500);
+      console.error("OPENROUTER_ERROR:", error?.status || error?.statusCode || 500, error?.message || String(error), String(error).slice(0, 300));
     }
   }
 
-  console.error("OPENROUTER_ERROR:", "All OpenRouter text model attempts failed", 502);
+  console.error("OPENROUTER_ERROR:", 502, "All OpenRouter text model attempts failed", "Exhausted all models");
   return null;
-}
-
-// Helper for calling Gemini with model fallback in case of high demand (503) or rate limits
-async function generateContentWithFallback(aiInstance: GoogleGenAI, params: { contents: any; config?: any }) {
-  const modelsToTry = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
-  let lastError: any = null;
-
-  for (const model of modelsToTry) {
-    try {
-      console.log(`Attempting generateContent with model: ${model}`);
-      const response = await aiInstance.models.generateContent({
-        ...params,
-        model,
-      });
-      console.log(`Successfully generated content using model: ${model}`);
-      return response;
-    } catch (err: any) {
-      console.warn(`Model generation attempt with ${model} status info:`, err?.message || err);
-      lastError = err;
-    }
-  }
-  throw lastError;
 }
 
 // Highly robust local, rules-based heuristic evaluation engine for IELTS writing in case of quota limits (429) or offline use
@@ -597,10 +543,6 @@ function generateDynamicFallbackSpeakingResponse(script: any, answers: any) {
   };
 }
 
-// 1. API Endpoint: Health check
-app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", aiInitialized: !!ai });
-});
 
 // Audio proxy endpoint to stream original listening audio reliably without CORS or Referrer blocking
 app.get("/api/audio-proxy", async (req, res) => {
@@ -1474,7 +1416,7 @@ app.post("/api/writing/evaluate", async (req, res) => {
     return res.json(postProcessResult({}));
   }
 
-  // Fallback response if Gemini API key is missing or calls fail
+  // Fallback response if OpenRouter calls fail
   const fallbackResponse = selectedTestId === 2 ? {
     task1: {
       bandScore: 6.5,
@@ -1613,125 +1555,205 @@ app.post("/api/writing/evaluate", async (req, res) => {
     overallSummary: "You have demonstrated strong academic writing capability across both tasks. Your Task 2 response is particularly strong, showing natural control over abstract academic vocabulary. Review the word-for-word mistakes list to tighten your grammatical accuracy and push toward a Band 8.0!"
   };
 
-  if (!ai) {
-    console.log("No Gemini API key available. Serving high-fidelity dynamic fallback evaluation.");
-    return res.json(postProcessResult(generateDynamicFallbackResponse(task1Text, task2Text, selectedTestId)));
-  }
-
   try {
     let prompt = "";
     if (task1PromptText && task2PromptText) {
       prompt = `
-        Please grade the following candidate's IELTS Academic Writing submissions.
-        
-        -------------------------
-        TASK 1 PROMPT:
-        ${task1PromptText}
-        
-        CANDIDATE TASK 1 SUBMISSION:
-        """
-        ${task1Text}
-        """
-        -------------------------
-        
-        -------------------------
-        TASK 2 PROMPT:
-        ${task2PromptText}
-        
-        CANDIDATE TASK 2 SUBMISSION:
-        """
-        ${task2Text}
-        """
-        -------------------------
+Please evaluate the candidate's IELTS Academic Writing submissions strictly according to the Official Cambridge IELTS Band Descriptors.
+
+-------------------------
+TASK 1 PROMPT:
+${task1PromptText}
+
+CANDIDATE TASK 1 SUBMISSION:
+"""
+${task1Text}
+"""
+-------------------------
+
+-------------------------
+TASK 2 PROMPT:
+${task2PromptText}
+
+CANDIDATE TASK 2 SUBMISSION:
+"""
+${task2Text}
+"""
+-------------------------
       `;
     } else {
       prompt = selectedTestId === 2 ? `
-        Please grade the following candidate's IELTS Academic Writing submissions.
-        
-        -------------------------
-        TASK 1 PROMPT:
-        - Topic: Global Water Consumption by Sector from 1900 to 2020.
-        - Data points: 
-          1900: Agriculture (500 km³), Industrial (100 km³), Domestic (50 km³)
-          1940: Agriculture (1000 km³), Industrial (250 km³), Domestic (100 km³)
-          1980: Agriculture (2000 km³), Industrial (600 km³), Domestic (200 km³)
-          2020: Agriculture (3000 km³), Industrial (1200 km³), Domestic (400 km³)
-        - Task Instruction: Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.
-        
-        CANDIDATE TASK 1 SUBMISSION:
-        """
-        ${task1Text}
-        """
-        -------------------------
-        
-        -------------------------
-        TASK 2 PROMPT:
-        - Topic: The Free University Education Debate.
-        - Statement: "Some people believe that university education should be free for all students, as it benefits society as a whole. Others disagree and think that students should pay for their own higher education because it benefits them personally."
-        - Task Instruction: Discuss both views and give your opinion. Give reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 250 words.
-        
-        CANDIDATE TASK 2 SUBMISSION:
-        """
-        ${task2Text}
-        """
-        -------------------------
+Please evaluate the candidate's IELTS Academic Writing submissions strictly according to the Official Cambridge IELTS Band Descriptors.
+
+-------------------------
+TASK 1 PROMPT:
+- Topic: Global Water Consumption by Sector from 1900 to 2020.
+- Data points: 
+  1900: Agriculture (500 km³), Industrial (100 km³), Domestic (50 km³)
+  1940: Agriculture (1000 km³), Industrial (250 km³), Domestic (100 km³)
+  1980: Agriculture (2000 km³), Industrial (600 km³), Domestic (200 km³)
+  2020: Agriculture (3000 km³), Industrial (1200 km³), Domestic (400 km³)
+- Task Instruction: Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.
+
+CANDIDATE TASK 1 SUBMISSION:
+"""
+${task1Text}
+"""
+-------------------------
+
+-------------------------
+TASK 2 PROMPT:
+- Topic: The Free University Education Debate.
+- Statement: "Some people believe that university education should be free for all students, as it benefits society as a whole. Others disagree and think that students should pay for their own higher education because it benefits them personally."
+- Task Instruction: Discuss both views and give your opinion. Give reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 250 words.
+
+CANDIDATE TASK 2 SUBMISSION:
+"""
+${task2Text}
+"""
+-------------------------
       ` : `
-        Please grade the following candidate's IELTS Academic Writing submissions.
-        
-        -------------------------
-        TASK 1 PROMPT:
-        - Topic: Global Renewable Energy Uptake Share (% of grid output) from 2016 to 2026.
-        - Data points: 
-          Solar: 2016 (5%), 2021 (20%), 2026 (45%)
-          Wind: 2016 (20%), 2021 (20%), 2026 (30%)
-          Hydroelectric: 2016 (40%), 2021 (35%), 2026 (25%)
-        - Task Instruction: Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.
-        
-        CANDIDATE TASK 1 SUBMISSION:
-        """
-        ${task1Text}
-        """
-        -------------------------
-        
-        -------------------------
-        TASK 2 PROMPT:
-        - Topic: AI and Modern Professional Workforce Dynamics.
-        - Statement: "Many scientists believe that artificial intelligence will surpass human cognitive and professional intelligence across most administrative, creative, and technical workflows. Many believe this will render human careers obsolete."
-        - Task Instruction: To what extent do you agree or disagree with this statement? Give reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 250 words.
-        
-        CANDIDATE TASK 2 SUBMISSION:
-        """
-        ${task2Text}
-        """
-        -------------------------
+Please evaluate the candidate's IELTS Academic Writing submissions strictly according to the Official Cambridge IELTS Band Descriptors.
+
+-------------------------
+TASK 1 PROMPT:
+- Topic: Global Renewable Energy Uptake Share (% of grid output) from 2016 to 2026.
+- Data points: 
+  Solar: 2016 (5%), 2021 (20%), 2026 (45%)
+  Wind: 2016 (20%), 2021 (20%), 2026 (30%)
+  Hydroelectric: 2016 (40%), 2021 (35%), 2026 (25%)
+- Task Instruction: Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.
+
+CANDIDATE TASK 1 SUBMISSION:
+"""
+${task1Text}
+"""
+-------------------------
+
+-------------------------
+TASK 2 PROMPT:
+- Topic: AI and Modern Professional Workforce Dynamics.
+- Statement: "Many scientists believe that artificial intelligence will surpass human cognitive and professional intelligence across most administrative, creative, and technical workflows. Many believe this will render human careers obsolete."
+- Task Instruction: To what extent do you agree or disagree with this statement? Give reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 250 words.
+
+CANDIDATE TASK 2 SUBMISSION:
+"""
+${task2Text}
+"""
+-------------------------
       `;
     }
 
-    const writingSystemPrompt = `You are a certified British Council & IDP Senior IELTS Writing Examiner with 15+ years of experience conducting official Cambridge IELTS assessments.
+    const writingSystemPrompt = `You are a certified British Council & Cambridge Senior IELTS Writing Examiner with over 15 years of official assessment experience.
+Evaluate the candidate's writing submissions with utmost rigor, precision, and adherence to the OFFICIAL IELTS WRITING BAND DESCRIPTORS.
 
-Your grading must be EXTREMELY STRICT, METICULOUS, and 100% FAITHFUL to the official British Council / Cambridge IELTS Writing Band Descriptors.
+===================================================================
+OFFICIAL IELTS WRITING BAND DESCRIPTORS:
+===================================================================
 
-CRITICAL EXAMINER DIRECTIVE - ABSOLUTELY NO SCORE INFLATION:
-- Do NOT be generous. Check every single sentence and phrase word-to-word.
-- Band 5.0 - 5.5 Benchmark: If the candidate uses repetitive simple vocabulary, has subject-verb agreement errors, incorrect prepositions, awkward collocations, mechanical/repetitive linking words ("firstly, secondly, moreover"), or underdeveloped arguments, you MUST strictly award Band 5.0 or 5.5.
-- Band 6.0 - 6.5 Benchmark: Awarded only when the candidate clearly addresses all parts of the prompt, uses adequate paragraphing, produces a mix of simple and complex sentences, and maintains mostly clear communication despite occasional grammar slips.
-- Band 7.0+ Benchmark: Reserved strictly for essays with a wide range of sophisticated academic vocabulary (precise collocations, uncommon idiomatic academic phrasing), frequent error-free complex sentences, and fully developed logical progression.
-- If an essay is typical student writing with multiple grammatical inaccuracies, awarding a 7.0 is a severe examiner error. Grade strictly.
+--- TASK 1 BAND DESCRIPTORS ---
+TASK ACHIEVEMENT (TA):
+- Band 9: Fully satisfies all requirements; provides a comprehensive, insightful overview and detailed key features.
+- Band 8: Covers all requirements sufficiently; clearly presents key features with accurate data selection and clear comparisons.
+- Band 7: Covers requirements; presents a clear overview with main trends, stages, or differences clearly identified and supported.
+- Band 6: Addresses requirements; presents an overview with information appropriately selected; some key features may be missing or inaccurate.
+- Band 5: Generally addresses the task; lacks a clear overview; key features inadequate, unclear, or mechanical; detail may be irrelevant.
+- Band 4 or below: Fails to address the task; contains little or no relevant data; completely inadequate overview.
 
-CRITICAL INSTRUCTION: All feedback, mistake explanations, criteria evaluations, and summaries MUST be written strictly in English.
+COHERENCE AND COHESION (CC):
+- Band 9: Cohesion used in such a way that it attracts no attention; skillfully manages paragraphing.
+- Band 8: Sequences information and ideas logically; manages all aspects of cohesion well; paragraphing is sufficient and appropriate.
+- Band 7: Logically organizes information and ideas; clear progression throughout; uses a variety of cohesive devices appropriately though may have slight over-/under-use.
+- Band 6: Arranges information coherently; clear overall progression; effective cohesive devices though faulty or mechanical cohesion may occur; paragraphing may lack balance.
+- Band 5: Presents information with some organization; lacks overall progression; inaccurate, repetitive, or deficient cohesive devices; deficient paragraphing.
 
-Evaluation Workflow:
-1. Determine exact word count for Task 1 and Task 2. Apply length penalties if under 150 words (Task 1) or under 250 words (Task 2).
-2. Word-by-word & Sentence-by-sentence proofread: Identify exact spelling, punctuation, article (a/an/the), preposition, tense, and subject-verb agreement errors.
-3. List up to 10 specific errors in the "mistakes" list with original snippet, exact correction, grammar rule reason, and severity (High/Medium/Low).
-4. Score all 4 criteria rigorously (0.0 to 9.0 in half-bands: 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0):
-   - Task Achievement / Task Response (TA/TR)
-   - Coherence and Cohesion (CC)
-   - Lexical Resource (LR)
-   - Grammatical Range and Accuracy (GRA)
-5. Calculate Combined Writing Band Score: (Task 1 Band * 1/3) + (Task 2 Band * 2/3), rounded to nearest half-band.`;
+LEXICAL RESOURCE (LR):
+- Band 9: Uses a wide range of vocabulary with very natural and sophisticated control of lexical features; rare minor slips.
+- Band 8: Uses a wide range of vocabulary fluently and flexibly to convey precise meanings; skillful use of uncommon lexical items with occasional slips.
+- Band 7: Uses a sufficient range of vocabulary to allow flexibility and precision; uses less common lexical items with some awareness of style and collocation; occasional errors in word choice.
+- Band 6: Uses an adequate range of vocabulary for the task; attempts less common words with some inaccuracy; errors in spelling and/or word formation do not impede communication.
+- Band 5: Uses a limited range of vocabulary; noticeable errors in spelling and word formation that may cause some difficulty for the reader.
 
-    // Priority 1: Try OpenRouter API if key is present
+GRAMMATICAL RANGE AND ACCURACY (GRA):
+- Band 9: Uses a wide range of structures with full flexibility and accuracy; rare minor slips.
+- Band 8: Uses a wide range of structures; the majority of sentences are error-free; makes only very occasional errors.
+- Band 7: Uses a variety of complex structures; produces frequent error-free sentences; has good control of grammar and punctuation though a few errors persist.
+- Band 6: Uses a mix of simple and complex sentence forms; makes some errors in grammar and punctuation but they rarely reduce communication.
+- Band 5: Uses only a limited range of structures; attempts complex sentences but these tend to be less accurate than simple sentences; frequent grammatical errors that can cause difficulty.
+
+--- TASK 2 BAND DESCRIPTORS ---
+TASK RESPONSE (TR):
+- Band 9: Fully addresses all parts of the prompt; presents a fully developed position answering the question with well-supported ideas.
+- Band 8: Sufficiently addresses all parts of the task; well-developed response with relevant, extended, and supported ideas.
+- Band 7: Addresses all parts of the task; presents a clear position throughout; main ideas extended and supported though may have minor over-generalizations.
+- Band 6: Addresses all parts of the task though some parts may be more fully covered than others; presents a relevant position though conclusions may be unclear or repetitive.
+- Band 5: Addresses the task only partially; expressed position is not clear; ideas are limited or not sufficiently developed.
+
+COHERENCE & COHESION (CC), LEXICAL RESOURCE (LR), GRAMMATICAL RANGE & ACCURACY (GRA):
+- Same rigorous standards applied to discursive academic essays and argument structures.
+
+===================================================================
+EXAMINER DIRECTIVES:
+===================================================================
+1. MANDATORY QUOTING DIRECTIVE:
+In your feedback for EVERY individual criterion (taskAchievement, coherenceCohesion, lexicalResource, grammaticalRange) and in both task summaries and overallSummary, you MUST explicitly quote and refer directly to the candidate's actual written sentences and clauses. For example:
+- "When you wrote: '...', this effectively highlighted the trend..."
+- "However, in your sentence: '...', there is a subject-verb agreement error..."
+2. MISTAKES ANALYSIS:
+In the 'mistakes' array, identify up to 10 specific errors from the essay. Each item must contain:
+- "original": The exact verbatim substring from the candidate's submission.
+- "correction": The corrected academic alternative.
+- "reason": Precise grammatical, lexical, or punctuation rule explaining why the original is erroneous.
+- "severity": "High", "Medium", or "Low".
+3. STRICT HALF-BAND SCORING:
+Score each criterion and overall band from 0.0 to 9.0 in half-bands (e.g., 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0). Do NOT inflate scores.
+4. LANGUAGE:
+All feedback, explanations, and advice must be written in formal academic English.
+
+Return output strictly in JSON format matching this schema:
+{
+  "task1": {
+    "bandScore": 6.5,
+    "wordCount": 165,
+    "mistakes": [
+      {
+        "original": "exact quote from candidate Task 1",
+        "correction": "corrected version",
+        "reason": "grammatical explanation",
+        "severity": "High"
+      }
+    ],
+    "criteria": {
+      "taskAchievement": { "score": 6.5, "feedback": "Detailed critique quoting candidate sentences" },
+      "coherenceCohesion": { "score": 6.0, "feedback": "Detailed critique quoting candidate sentences" },
+      "lexicalResource": { "score": 6.5, "feedback": "Detailed critique quoting candidate sentences" },
+      "grammaticalRange": { "score": 6.5, "feedback": "Detailed critique quoting candidate sentences" }
+    },
+    "summary": "Overall Task 1 summary quoting candidate text"
+  },
+  "task2": {
+    "bandScore": 6.5,
+    "wordCount": 275,
+    "mistakes": [
+      {
+        "original": "exact quote from candidate Task 2",
+        "correction": "corrected version",
+        "reason": "grammatical explanation",
+        "severity": "Medium"
+      }
+    ],
+    "criteria": {
+      "taskAchievement": { "score": 6.5, "feedback": "Detailed critique quoting candidate sentences" },
+      "coherenceCohesion": { "score": 6.5, "feedback": "Detailed critique quoting candidate sentences" },
+      "lexicalResource": { "score": 6.5, "feedback": "Detailed critique quoting candidate sentences" },
+      "grammaticalRange": { "score": 6.5, "feedback": "Detailed critique quoting candidate sentences" }
+    },
+    "summary": "Overall Task 2 summary quoting candidate text"
+  },
+  "overallBandScore": 6.5,
+  "overallSummary": "Comprehensive summary evaluating candidate performance"
+}`;
+
     if (process.env.OPENROUTER_API_KEY) {
       const keyLen = process.env.OPENROUTER_API_KEY.trim().length;
       console.log(`OPENROUTER_API_KEY detected (length=${keyLen}). Requesting writing evaluation from OpenRouter API...`);
@@ -1741,167 +1763,20 @@ Evaluation Workflow:
           console.log("Writing evaluation successfully produced by OpenRouter API.");
           return res.json(postProcessResult(openRouterResult));
         }
-        console.error("OPENROUTER_ERROR:", "OpenRouter writing evaluation returned empty or missing task1/task2 payload", 500);
+        console.error("OPENROUTER_ERROR:", 500, "OpenRouter writing evaluation returned empty or missing task1/task2 payload", JSON.stringify(openRouterResult || {}).slice(0, 300));
       } catch (err: any) {
-        console.error("OPENROUTER_ERROR:", err?.message || String(err), err?.status || err?.statusCode || 500);
+        console.error("OPENROUTER_ERROR:", err?.status || err?.statusCode || 500, err?.message || String(err), String(err).slice(0, 300));
       }
-      console.warn("OpenRouter API evaluation did not succeed. Falling back to Gemini / Local engine...");
     } else {
-      console.warn("OPENROUTER_KEY_PRESENT=false during /api/writing/evaluate. Falling back to Gemini / Local engine.");
+      console.error("OPENROUTER_ERROR:", 401, "OPENROUTER_KEY_PRESENT=false during /api/writing/evaluate", "No key");
     }
 
-    if (!ai) {
-      console.log("No Gemini API key available. Serving high-fidelity dynamic fallback evaluation.");
-      return res.json(postProcessResult(generateDynamicFallbackResponse(task1Text, task2Text, selectedTestId)));
-    }
-
-    console.log("Requesting evaluation from Gemini API...");
-    const response = await generateContentWithFallback(ai, {
-      contents: prompt,
-      config: {
-        systemInstruction: writingSystemPrompt,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            task1: {
-              type: Type.OBJECT,
-              properties: {
-                bandScore: { type: Type.NUMBER, description: "Detailed band score (0-9) with half-band values allowed like 6.5, 7.0, etc." },
-                wordCount: { type: Type.INTEGER },
-                mistakes: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      original: { type: Type.STRING, description: "The incorrect or sub-optimal word/phrase found in the essay" },
-                      correction: { type: Type.STRING, description: "The corrected or more academic alternative" },
-                      reason: { type: Type.STRING, description: "Detailed grammatical/stylistic reason for correction" },
-                      severity: { type: Type.STRING, description: "High, Medium, or Low" }
-                    },
-                    required: ["original", "correction", "reason", "severity"]
-                  }
-                },
-                criteria: {
-                  type: Type.OBJECT,
-                  properties: {
-                    taskAchievement: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER, description: "Exact sub-criterion band score (0-9)" },
-                        feedback: { type: Type.STRING, description: "Rigorous critique for Task Achievement (TA)" }
-                      },
-                      required: ["score", "feedback"]
-                    },
-                    coherenceCohesion: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER, description: "Exact sub-criterion band score (0-9)" },
-                        feedback: { type: Type.STRING, description: "Rigorous critique for Coherence and Cohesion (CC)" }
-                      },
-                      required: ["score", "feedback"]
-                    },
-                    lexicalResource: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER, description: "Exact sub-criterion band score (0-9)" },
-                        feedback: { type: Type.STRING, description: "Rigorous critique for Lexical Resource (LR)" }
-                      },
-                      required: ["score", "feedback"]
-                    },
-                    grammaticalRange: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER, description: "Exact sub-criterion band score (0-9)" },
-                        feedback: { type: Type.STRING, description: "Rigorous critique for Grammatical Range and Accuracy (GRA)" }
-                      },
-                      required: ["score", "feedback"]
-                    }
-                  },
-                  required: ["taskAchievement", "coherenceCohesion", "lexicalResource", "grammaticalRange"]
-                },
-                summary: { type: Type.STRING, description: "Overall summary feedback for Task 1" }
-              },
-              required: ["bandScore", "wordCount", "mistakes", "criteria", "summary"]
-            },
-            task2: {
-              type: Type.OBJECT,
-              properties: {
-                bandScore: { type: Type.NUMBER, description: "Detailed band score (0-9) with half-band values allowed like 6.5, 7.0, etc." },
-                wordCount: { type: Type.INTEGER },
-                mistakes: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      original: { type: Type.STRING, description: "The incorrect or sub-optimal word/phrase found in the essay" },
-                      correction: { type: Type.STRING, description: "The corrected or more academic alternative" },
-                      reason: { type: Type.STRING, description: "Detailed grammatical/stylistic reason for correction" },
-                      severity: { type: Type.STRING, description: "High, Medium, or Low" }
-                    },
-                    required: ["original", "correction", "reason", "severity"]
-                  }
-                },
-                criteria: {
-                  type: Type.OBJECT,
-                  properties: {
-                    taskAchievement: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER, description: "Exact sub-criterion band score (0-9)" },
-                        feedback: { type: Type.STRING, description: "Rigorous critique for Task Response (TR)" }
-                      },
-                      required: ["score", "feedback"]
-                    },
-                    coherenceCohesion: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER, description: "Exact sub-criterion band score (0-9)" },
-                        feedback: { type: Type.STRING, description: "Rigorous critique for Coherence and Cohesion (CC)" }
-                      },
-                      required: ["score", "feedback"]
-                    },
-                    lexicalResource: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER, description: "Exact sub-criterion band score (0-9)" },
-                        feedback: { type: Type.STRING, description: "Rigorous critique for Lexical Resource (LR)" }
-                      },
-                      required: ["score", "feedback"]
-                    },
-                    grammaticalRange: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER, description: "Exact sub-criterion band score (0-9)" },
-                        feedback: { type: Type.STRING, description: "Rigorous critique for Grammatical Range and Accuracy (GRA)" }
-                      },
-                      required: ["score", "feedback"]
-                    }
-                  },
-                  required: ["taskAchievement", "coherenceCohesion", "lexicalResource", "grammaticalRange"]
-                },
-                summary: { type: Type.STRING, description: "Overall summary feedback for Task 2" }
-              },
-              required: ["bandScore", "wordCount", "mistakes", "criteria", "summary"]
-            },
-            overallBandScore: { type: Type.NUMBER, description: "Combined writing band score calculated using IELTS criteria (typically (Task 1 * 1/3) + (Task 2 * 2/3), rounded to nearest half-band)." },
-            overallSummary: { type: Type.STRING, description: "Concluding remarks and overall strategy." }
-          },
-          required: ["task1", "task2", "overallBandScore", "overallSummary"]
-        }
-      }
-    });
-
-    const text = response.text;
-    if (!text) {
-      throw new Error("Empty response received from Gemini.");
-    }
-
-    const evaluationResult = JSON.parse(text.trim());
-    return res.json(postProcessResult(evaluationResult));
+    // Only after ALL OpenRouter models fail, fall back to the local scorer
+    console.error("AI_FALLBACK_USED");
+    return res.json(postProcessResult(generateDynamicFallbackResponse(task1Text, task2Text, selectedTestId)));
 
   } catch (error: any) {
-    console.error("Gemini writing evaluation failed, sending high-fidelity dynamic fallback:", error);
+    console.error("AI_FALLBACK_USED", error?.message || error);
     return res.json(postProcessResult(generateDynamicFallbackResponse(task1Text, task2Text, selectedTestId)));
   }
 });
@@ -1948,7 +1823,7 @@ User Message/Question:
 ${message}
 `;
 
-  // Priority 1: OpenRouter API check
+  // OpenRouter API check
   if (process.env.OPENROUTER_API_KEY) {
     console.log("OPENROUTER_API_KEY detected. Requesting instructor chat response from OpenRouter API...");
     const openRouterChatText = await callOpenRouterText(prompt, systemInstruction);
@@ -1956,50 +1831,22 @@ ${message}
       console.log("Instructor chat response successfully generated by OpenRouter API.");
       return res.json({ text: openRouterChatText });
     }
-    console.warn("OpenRouter chat request failed. Falling back to Gemini / Local logic...");
+    console.warn("OpenRouter chat request failed. Serving offline Cambridge IELTS guidance.");
   }
 
-  if (!ai) {
-    // Highly convincing static fallback responses depending on keywords in user message
-    const msgLower = (message || "").toLowerCase();
-    let reply = "I am ready to guide you on your IELTS Writing! To get fully dynamic AI feedback, please configure your GEMINI_API_KEY in the Secrets panel.";
-    if (msgLower.includes("outline") || msgLower.includes("structure")) {
-      reply = taskType === 1 
-        ? "Here is an expert Cambridge IELTS structure for Task 1:\n\n1. **Introduction (1-2 sentences):** Paraphrase the prompt (e.g., 'The line graph details the proportion of power generated by solar, wind, and hydroelectric sources globally from 2016 to 2026').\n2. **Overview (2 sentences):** Describe the dominant trends without citing data (e.g., 'Hydro decreased, wind grew slowly, but solar experienced exponential growth to overtake both').\n3. **Detailed Body Paragraph 1:** Focus on Hydro and Wind data (2016 vs 2026 values).\n4. **Detailed Body Paragraph 2:** Focus on Solar's dramatic rise (from 5% in 2016 to 45% in 2026)."
-        : "Here is an expert Cambridge IELTS 4-paragraph essay outline for Task 2:\n\n1. **Introduction:** Hook/Context + Paraphrase of statement + Clear Thesis stating to what extent you agree/disagree.\n2. **Body Paragraph 1 (Concession/Counter-argument):** Discuss the potential for automation and structural displacement. Provide examples of white-collar tasks AI handles.\n3. **Body Paragraph 2 (Core Argument):** Explain why AI serves as a powerful synergistic tool, elevating human roles into supervisor/creative spheres rather than replacing them.\n4. **Conclusion:** Summarize key arguments and restate thesis in refreshed wording.";
-    } else if (msgLower.includes("vocabulary") || msgLower.includes("words") || msgLower.includes("synonym")) {
-      reply = "To improve your **Lexical Resource** score, try replacing common terms with high-tier synonyms:\n\n- Replace *'show'* with *'illustrate'*, *'depict'*, or *'render'*.\n- Replace *'went up'* with *'surged'*, *'climbed rapidly'*, or *'registered an upward trend'*.\n- Replace *'big'* with *'substantial'*, *'exponential'*, or *'pronounced'*.\n- Replace *'bad'* with *'adverse'*, *'hazardous'*, or *'detrimental'*.";
-    } else if (msgLower.includes("grammar") || msgLower.includes("check") || msgLower.includes("mistake") || msgLower.includes("review")) {
-      reply = "Your current drafting structure looks grammatically promising. Ensure you maintain correct subject-verb agreement (e.g., 'AI *helps* humans', not 'AI *help* humans') and use subordination correctly to build complex, band 7.0+ sentences. For example, use *'Although automation presents risks, ...'* instead of two simple sentences.";
-    }
-    return res.json({ text: reply });
+  // Highly convincing offline textbook responses depending on keywords in user message
+  const msgLower = (message || "").toLowerCase();
+  let reply = "I am ready to guide you on your IELTS Writing! Focus on clear paragraph progression, task achievement, and cohesive transition markers.";
+  if (msgLower.includes("outline") || msgLower.includes("structure")) {
+    reply = taskType === 1 
+      ? "Here is an expert Cambridge IELTS structure for Task 1:\n\n1. **Introduction (1-2 sentences):** Paraphrase the prompt (e.g., 'The line graph details the proportion of power generated by solar, wind, and hydroelectric sources globally from 2016 to 2026').\n2. **Overview (2 sentences):** Describe the dominant trends without citing data (e.g., 'Hydro decreased, wind grew slowly, but solar experienced exponential growth to overtake both').\n3. **Detailed Body Paragraph 1:** Focus on Hydro and Wind data (2016 vs 2026 values).\n4. **Detailed Body Paragraph 2:** Focus on Solar's dramatic rise (from 5% in 2016 to 45% in 2026)."
+      : "Here is an expert Cambridge IELTS 4-paragraph essay outline for Task 2:\n\n1. **Introduction:** Hook/Context + Paraphrase of statement + Clear Thesis stating to what extent you agree/disagree.\n2. **Body Paragraph 1 (Concession/Counter-argument):** Discuss the potential for automation and structural displacement. Provide examples of white-collar tasks AI handles.\n3. **Body Paragraph 2 (Core Argument):** Explain why AI serves as a powerful synergistic tool, elevating human roles into supervisor/creative spheres rather than replacing them.\n4. **Conclusion:** Summarize key arguments and restate thesis in refreshed wording.";
+  } else if (msgLower.includes("vocabulary") || msgLower.includes("words") || msgLower.includes("synonym")) {
+    reply = "To improve your **Lexical Resource** score, try replacing common terms with high-tier synonyms:\n\n- Replace *'show'* with *'illustrate'*, *'depict'*, or *'render'*.\n- Replace *'went up'* with *'surged'*, *'climbed rapidly'*, or *'registered an upward trend'*.\n- Replace *'big'* with *'substantial'*, *'exponential'*, or *'pronounced'*.\n- Replace *'bad'* with *'adverse'*, *'hazardous'*, or *'detrimental'*.";
+  } else if (msgLower.includes("grammar") || msgLower.includes("check") || msgLower.includes("mistake") || msgLower.includes("review")) {
+    reply = "Your current drafting structure looks grammatically promising. Ensure you maintain correct subject-verb agreement (e.g., 'AI *helps* humans', not 'AI *help* humans') and use subordination correctly to build complex, band 7.0+ sentences. For example, use *'Although automation presents risks, ...'* instead of two simple sentences.";
   }
-
-  try {
-    const response = await generateContentWithFallback(ai, {
-      contents: prompt,
-      config: {
-        systemInstruction,
-        temperature: 0.7,
-      }
-    });
-
-    return res.json({ text: response.text || "I was unable to analyze your query. Try rephrasing." });
-  } catch (err: any) {
-    console.error("IELTS Instructor chat failed, returning offline support response:", err);
-    const msgLower = (message || "").toLowerCase();
-    let reply = "I am ready to guide you on your IELTS Writing! Note: The online AI engine is currently rate-limited, but I can still offer textbook offline guidance.";
-    if (msgLower.includes("outline") || msgLower.includes("structure")) {
-      reply = taskType === 1 
-        ? "Here is an expert Cambridge IELTS structure for Task 1:\n\n1. **Introduction (1-2 sentences):** Paraphrase the prompt (e.g., 'The line graph details the proportion of power generated by solar, wind, and hydroelectric sources globally from 2016 to 2026').\n2. **Overview (2 sentences):** Describe the dominant trends without citing data (e.g., 'Hydro decreased, wind grew slowly, but solar experienced exponential growth to overtake both').\n3. **Detailed Body Paragraph 1:** Focus on Hydro and Wind data (2016 vs 2026 values).\n4. **Detailed Body Paragraph 2:** Focus on Solar's dramatic rise (from 5% in 2016 to 45% in 2026)."
-        : "Here is an expert Cambridge IELTS 4-paragraph essay outline for Task 2:\n\n1. **Introduction:** Hook/Context + Paraphrase of statement + Clear Thesis stating to what extent you agree/disagree.\n2. **Body Paragraph 1 (Concession/Counter-argument):** Discuss the potential for automation and structural displacement. Provide examples of white-collar tasks AI handles.\n3. **Body Paragraph 2 (Core Argument):** Explain why AI serves as a powerful synergistic tool, elevating human roles into supervisor/creative spheres rather than replacing them.\n4. **Conclusion:** Summarize key arguments and restate thesis in refreshed wording.";
-    } else if (msgLower.includes("vocabulary") || msgLower.includes("words") || msgLower.includes("synonym")) {
-      reply = "To improve your **Lexical Resource** score, try replacing common terms with high-tier synonyms:\n\n- Replace *'show'* with *'illustrate'*, *'depict'*, or *'render'*.\n- Replace *'went up'* with *'surged'*, *'climbed rapidly'*, or *'registered an upward trend'*.\n- Replace *'big'* with *'substantial'*, *'exponential'*, or *'pronounced'*.\n- Replace *'bad'* with *'adverse'*, *'hazardous'*, or *'detrimental'*.";
-    } else if (msgLower.includes("grammar") || msgLower.includes("check") || msgLower.includes("mistake") || msgLower.includes("review")) {
-      reply = "Your current drafting structure looks grammatically promising. Ensure you maintain correct subject-verb agreement (e.g., 'AI *helps* humans', not 'AI *help* humans') and use subordination correctly to build complex, band 7.0+ sentences. For example, use *'Although automation presents risks, ...'* instead of two simple sentences.";
-    }
-    return res.json({ text: reply });
-  }
+  return res.json({ text: reply });
 });
 
 // 4. API Endpoint: Generate Dynamic Speaking Script
@@ -2028,13 +1875,9 @@ app.post("/api/speaking/generate-script", async (req, res) => {
     ]
   };
 
-  if (!ai) {
-    console.log("No Gemini API key available. Serving high-fidelity fallback speaking script.");
-    return res.json(fallbackScript);
-  }
-
-  try {
-    const prompt = `Generate a complete, highly realistic IELTS Academic Speaking Test script.
+  if (process.env.OPENROUTER_API_KEY) {
+    try {
+      const prompt = `Generate a complete, highly realistic IELTS Academic Speaking Test script.
 Select a standard, engaging IELTS topic (such as 'Environmental Protection', 'Technology in Education', 'Art and Culture', 'Work-Life Balance', 'Transportation and Urban Design', 'Travel and Tourism', 'Health and Sports').
 
 Provide the output strictly in JSON format matching this schema:
@@ -2065,48 +1908,16 @@ Provide the output strictly in JSON format matching this schema:
 
 Ensure the questions are challenging, academic, and formatted exactly as standard Cambridge IELTS questions.`;
 
-    const response = await generateContentWithFallback(ai, {
-      contents: prompt,
-      config: {
-        systemInstruction: "You are an expert Cambridge IELTS Speaking Test Designer. Your task is to generate realistic, academic IELTS Speaking test scripts in valid JSON.",
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            topic: { type: Type.STRING },
-            part1: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            },
-            part2: {
-              type: Type.OBJECT,
-              properties: {
-                topic: { type: Type.STRING },
-                points: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING }
-                }
-              },
-              required: ["topic", "points"]
-            },
-            part3: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            }
-          },
-          required: ["topic", "part1", "part2", "part3"]
-        }
+      const result = await callOpenRouterJSON(prompt, "You are an expert Cambridge IELTS Speaking Test Designer. Your task is to generate realistic, academic IELTS Speaking test scripts in valid JSON.");
+      if (result && result.topic && Array.isArray(result.part1) && result.part2 && Array.isArray(result.part3)) {
+        return res.json(result);
       }
-    });
-
-    const text = response.text;
-    if (!text) throw new Error("Empty script response from Gemini");
-    return res.json(JSON.parse(text.trim()));
-
-  } catch (error) {
-    console.error("Gemini speaking script generation failed, sending fallback:", error);
-    return res.json(fallbackScript);
+    } catch (error) {
+      console.error("OpenRouter speaking script generation failed, sending fallback:", error);
+    }
   }
+
+  return res.json(fallbackScript);
 });
 
 // 5. API Endpoint: Evaluate Spoken Responses
@@ -2154,58 +1965,52 @@ app.post("/api/speaking/evaluate", async (req, res) => {
     examinerSummary: "A highly capable speaking attempt! You addressed all prompts clearly and maintained a consistent pace. Focus on tightening subject-verb agreement and expanding your lexical resource with academic synonyms to elevate your score to Band 8.0."
   };
 
-  // Priority 1: OpenRouter API check
+  // OpenRouter API Evaluation
   if (process.env.OPENROUTER_API_KEY) {
     const keyLen = process.env.OPENROUTER_API_KEY.trim().length;
     console.log(`OPENROUTER_API_KEY detected (length=${keyLen}). Requesting speaking evaluation from OpenRouter API...`);
     try {
-      const speakingSystemPrompt = "You are a certified British Council & IDP Senior IELTS Speaking Examiner. Evaluate candidates strictly, meticulously, and without score inflation according to official Cambridge Speaking band descriptors. Assign whole integer scores (1-9) for each subscore. Check transcripts word-to-word.";
-      const prompt = `Grade the candidate's performance on this simulated IELTS Speaking Test with strict British Council standards.
-Script topic: ${script?.topic || "Unknown Topic"}
-Script structure:
+      const speakingSystemPrompt = `You are a Senior British Council and IDP certified IELTS Speaking Examiner.
+Evaluate the candidate's spoken responses strictly according to the Official Cambridge IELTS Speaking Band Descriptors:
+1. Fluency and Coherence (FC): Speech rate, continuity, hesitations, repetition, self-correction, flexible use of discourse markers and connectives.
+2. Lexical Resource (LR): Breadth of vocabulary, natural collocations, idiomatic expressions, precision of word choice, and paraphrasing ability.
+3. Grammatical Range and Accuracy (GRA): Proportion of error-free sentences, range of complex structures (conditionals, relative clauses, passive voice, modal verbs), and grammatical accuracy.
+4. Pronunciation (P): Phonetic clarity, syllable and word stress, sentence rhythm, intonation patterns, and intelligibility.
+
+MANDATORY CRITERIA:
+- Assign whole integer scores (1-9) for fluencyScore, lexicalScore, grammarScore, pronunciationScore.
+- In EVERY feedback category (fluencyFeedback, lexicalFeedback, grammarFeedback, pronunciationFeedback), you MUST explicitly QUOTE and reference the candidate's actual spoken phrases in quotation marks to justify your rating.
+- Extract up to 8 real corrections from the student's speech with original phrase, academic correction, concise grammar rule, and severity level ("High", "Medium", "Low").
+- Do NOT inflate scores. Return valid JSON only.`;
+
+      const prompt = `Conduct a formal IELTS Speaking examination assessment for the candidate whose spoken responses were transcribed below.
+
+Test Topic: "${script?.topic || "IELTS Speaking Interview"}"
+Speaking Test Structure & Questions:
 ${JSON.stringify(script, null, 2)}
 
-Candidate Transcribed Answers:
+Candidate's Spoken Responses (Transcribed):
 ${JSON.stringify(answers, null, 2)}
 
-CRITICAL EXAMINER DIRECTIVE - STRICT GRADING & NO SCORE INFLATION:
-1. Fluency & Coherence (FC):
-   - Band 5: Slow speech with frequent repetition, self-correction, or hesitation. Simple connectives.
-   - Band 6: Speaks at length with occasional loss of coherence. Mixed connectives.
-   - Band 7: Speaks at length effortlessly, minimal hesitation, flexible discourse markers.
-2. Lexical Resource (LR):
-   - Band 5: Talks about topics with limited flexibility; noticeable inaccuracies in word choice.
-   - Band 6: Adequate vocabulary to express ideas; some inaccuracies or basic repetitive terms.
-   - Band 7: Flexibly uses less common and idiomatic vocabulary with accurate style.
-3. Grammatical Range & Accuracy (GRA):
-   - Band 5: Basic sentence forms; complex structures contain frequent errors.
-   - Band 6: Mix of simple and complex structures with limited flexibility; mistakes in complex sentences.
-   - Band 7: Variety of complex structures with frequent error-free sentences.
-4. Pronunciation (P):
-   - Estimate based on transcribed phrasing, pause patterns, rhythm, and clarity.
-
-Conduct a rigorous word-by-word analysis of all transcripts. Identify up to 8 exact mistakes with corrections and clear explanations.
-Assign whole integer sub-scores (1-9) for fluencyScore, lexicalScore, grammarScore, pronunciationScore. Do NOT inflate scores.
-
-Return the evaluation in JSON format matching this schema:
+Produce the evaluation strictly in JSON format matching this schema:
 {
-  "fluencyScore": 5,
-  "fluencyFeedback": "Detailed fluency feedback",
-  "lexicalScore": 5,
-  "lexicalFeedback": "Detailed lexical feedback",
-  "grammarScore": 5,
-  "grammarFeedback": "Detailed grammar feedback",
-  "pronunciationScore": 5,
-  "pronunciationFeedback": "Detailed pronunciation feedback",
+  "fluencyScore": 6,
+  "fluencyFeedback": "Detailed feedback quoting candidate phrases (e.g. \\"when I said...\\") and analyzing pauses and connectives.",
+  "lexicalScore": 6,
+  "lexicalFeedback": "Detailed feedback quoting candidate word choices and suggesting higher-level academic synonyms.",
+  "grammarScore": 6,
+  "grammarFeedback": "Detailed feedback quoting candidate grammar structures and pointing out specific errors.",
+  "pronunciationScore": 6,
+  "pronunciationFeedback": "Detailed feedback analyzing rhythm, stress, and articulation based on phrasing patterns.",
   "corrections": [
     {
-      "original": "The spoken snippet with errors",
-      "correction": "The corrected academic alternative",
-      "reason": "Detailed grammar rule explanation",
-      "severity": "High, Medium, or Low"
+      "original": "exact error phrase from candidate response",
+      "correction": "corrected natural English phrase",
+      "reason": "precise explanation of grammar rule or collocation",
+      "severity": "High"
     }
   ],
-  "examinerSummary": "Constructive British Council examiner summary with targeted advice."
+  "examinerSummary": "Comprehensive British Council examiner summary detailing current band profile and actionable steps to reach Band 8.0+."
 }`;
 
       const openRouterResult = await callOpenRouterJSON(prompt, speakingSystemPrompt);
@@ -2236,163 +2041,20 @@ Return the evaluation in JSON format matching this schema:
         openRouterResult.overallBand = Number(overall.toFixed(1));
         return res.json(openRouterResult);
       }
-      console.error("OPENROUTER_ERROR:", "OpenRouter speaking evaluation returned empty or invalid structure", 500);
+      console.error("OPENROUTER_ERROR:", 500, "OpenRouter speaking evaluation returned empty or invalid structure", "<empty response>");
     } catch (err: any) {
-      console.error("OPENROUTER_ERROR:", err?.message || String(err), err?.status || err?.statusCode || 500);
+      console.error("OPENROUTER_ERROR:", err?.status || err?.statusCode || 500, err?.message || String(err));
     }
-    console.warn("OpenRouter API speaking evaluation did not succeed. Falling back to Gemini / Local logic...");
   } else {
-    console.warn("OPENROUTER_KEY_PRESENT=false during /api/speaking/evaluate. Falling back to Gemini / Local logic.");
+    console.warn("OPENROUTER_KEY_PRESENT=false during /api/speaking/evaluate.");
   }
 
-  if (!ai) {
-    console.log("No Gemini API key available. Serving high-fidelity dynamic fallback speaking evaluation.");
-    return res.json(generateDynamicFallbackSpeakingResponse(script, answers));
-  }
-
-  try {
-    const prompt = `Grade the candidate's performance on this simulated IELTS Speaking Test according to strict British Council and Cambridge criteria.
-Script topic: ${script?.topic || "Unknown Topic"}
-Script structure:
-${JSON.stringify(script, null, 2)}
-
-Candidate Transcribed Answers:
-${JSON.stringify(answers, null, 2)}
-
-CRITICAL EXAMINER DIRECTIVE - ABSOLUTELY NO SCORE INFLATION:
-1. Fluency & Coherence:
-   - Band 5: Slow, noticeable repetition, simple connectives.
-   - Band 6: Speaks at length with some loss of coherence or repetition.
-   - Band 7: Speaks at length with ease, rare hesitation, flexible cohesive markers.
-2. Lexical Resource:
-   - Band 5: Talks with limited flexibility; frequent word choice errors.
-   - Band 6: Wide enough vocabulary with some errors or basic phrasing.
-   - Band 7: Flexibly uses less common/idiomatic words with appropriate style.
-3. Grammatical Range & Accuracy:
-   - Band 5: Basic sentence forms; complex structures contain frequent errors.
-   - Band 6: Mix of simple and complex structures with limited flexibility; mistakes in complex sentences.
-   - Band 7: Variety of complex structures with frequent error-free sentences.
-4. Pronunciation:
-   - Based on transcribed flow, pauses, and syntax.
-
-Conduct a rigorous word-by-word analysis. Extract up to 8 exact mistakes with corrections and clear explanations.
-Assign each sub-score (fluencyScore, lexicalScore, grammarScore, pronunciationScore) as a WHOLE INTEGER from 1 to 9.
-
-Return the evaluation in JSON format matching this schema:
-{
-  "fluencyScore": 5,
-  "fluencyFeedback": "Detailed fluency feedback",
-  "lexicalScore": 5,
-  "lexicalFeedback": "Detailed lexical feedback",
-  "grammarScore": 5,
-  "grammarFeedback": "Detailed grammar feedback",
-  "pronunciationScore": 5,
-  "pronunciationFeedback": "Detailed pronunciation feedback",
-  "corrections": [
-    {
-      "original": "The spoken snippet with errors",
-      "correction": "The corrected academic alternative",
-      "reason": "Detailed grammar rule explanation",
-      "severity": "High, Medium, or Low"
-    }
-  ],
-  "examinerSummary": "Constructive British Council examiner summary with targeted advice."
-}`;
-
-    const response = await generateContentWithFallback(ai, {
-      contents: prompt,
-      config: {
-        systemInstruction: "You are a certified British Council & IDP Senior IELTS Speaking Examiner. Evaluate candidates strictly, meticulously, and without score inflation according to official Cambridge Speaking band descriptors. Assign whole integer scores (1-9) for each subscore. Check transcripts word-to-word.",
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            fluencyScore: { type: Type.INTEGER },
-            fluencyFeedback: { type: Type.STRING },
-            lexicalScore: { type: Type.INTEGER },
-            lexicalFeedback: { type: Type.STRING },
-            grammarScore: { type: Type.INTEGER },
-            grammarFeedback: { type: Type.STRING },
-            pronunciationScore: { type: Type.INTEGER },
-            pronunciationFeedback: { type: Type.STRING },
-            corrections: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  original: { type: Type.STRING },
-                  correction: { type: Type.STRING },
-                  reason: { type: Type.STRING },
-                  severity: { type: Type.STRING }
-                },
-                required: ["original", "correction", "reason", "severity"]
-              }
-            },
-            examinerSummary: { type: Type.STRING }
-          },
-          required: [
-            "fluencyScore",
-            "fluencyFeedback",
-            "lexicalScore",
-            "lexicalFeedback",
-            "grammarScore",
-            "grammarFeedback",
-            "pronunciationScore",
-            "pronunciationFeedback",
-            "corrections",
-            "examinerSummary"
-          ]
-        }
-      }
-    });
-
-    const text = response.text;
-    if (!text) throw new Error("Empty evaluation response from Gemini");
-    
-    const result = JSON.parse(text.trim());
-
-    // Rigorous & Precise Programmatic Calculation of IELTS Overall Band
-    const fScore = Math.min(9, Math.max(1, Math.round(Number(result.fluencyScore) || 5)));
-    const lScore = Math.min(9, Math.max(1, Math.round(Number(result.lexicalScore) || 5)));
-    const gScore = Math.min(9, Math.max(1, Math.round(Number(result.grammarScore) || 5)));
-    const pScore = Math.min(9, Math.max(1, Math.round(Number(result.pronunciationScore) || 5)));
-
-    const avg = (fScore + lScore + gScore + pScore) / 4;
-    let overall = avg;
-    const frac = avg - Math.floor(avg);
-
-    // Official IELTS rounding guidelines:
-    // If the average ends in .25, it rounds UP to the next half band (e.g. 6.25 -> 6.5)
-    // If the average ends in .75, it rounds UP to the next whole band (e.g. 6.75 -> 7.0)
-    // If it ends in .5, it stays .5 (e.g. 6.5 -> 6.5)
-    // If it ends in .0, it stays .0
-    if (Math.abs(frac - 0.25) < 0.01) {
-      overall = Math.floor(avg) + 0.5;
-    } else if (Math.abs(frac - 0.75) < 0.01) {
-      overall = Math.floor(avg) + 1.0;
-    } else if (Math.abs(frac - 0.5) < 0.01) {
-      overall = Math.floor(avg) + 0.5;
-    } else {
-      overall = Math.floor(avg);
-    }
-
-    result.fluencyScore = fScore;
-    result.lexicalScore = lScore;
-    result.grammarScore = gScore;
-    result.pronunciationScore = pScore;
-    result.overallBand = Number(overall.toFixed(1));
-
-    console.log(`Evaluated Scores: Fluency=${fScore}, Lexical=${lScore}, Grammar=${gScore}, Pronunciation=${pScore} | Raw Avg=${avg} | IELTS Rounded Band=${result.overallBand}`);
-
-    return res.json(result);
-
-  } catch (error) {
-    console.error("Gemini speaking evaluation failed, sending high-fidelity dynamic fallback:", error);
-    return res.json(generateDynamicFallbackSpeakingResponse(script, answers));
-  }
+  // Fallback: Local heuristic scorer
+  console.error("AI_FALLBACK_USED");
+  return res.json(generateDynamicFallbackSpeakingResponse(script, answers));
 });
 
-// 6. API Endpoint: Enhance Student Spoken Transcription with Gemini
+// 6. API Endpoint: Enhance Student Spoken Transcription with OpenRouter
 app.post("/api/speaking/enhance-transcript", async (req, res) => {
   const { rawText, questionText } = req.body;
 
@@ -2400,43 +2062,27 @@ app.post("/api/speaking/enhance-transcript", async (req, res) => {
     return res.json({ enhancedText: "" });
   }
 
-  if (!ai) {
-    console.log("No Gemini API key available. Serving unenhanced raw text.");
-    return res.json({ enhancedText: rawText });
-  }
+  if (process.env.OPENROUTER_API_KEY) {
+    try {
+      const prompt = `You are a professional Speech-to-Text post-processing engine specializing in correcting non-native English accents for the IELTS speaking exam.
+The candidate was asked the following question: "${questionText || "General IELTS Speaking Question"}"
 
-  try {
-    const prompt = `You are a professional, high-precision Speech-to-Text post-processing engine specializing in correcting non-native English accents for the IELTS speaking exam.
-The candidate was asked the following question by an IELTS examiner:
-"${questionText || "General IELTS Speaking Question"}"
-
-The browser Speech-to-Text API captured the candidate's response, but it contains phonetic errors, missing punctuation, homophones, slight grammatical errors, or missing small prepositions.
-
-Raw candidate transcript:
+The speech-to-text transcription contains phonetic typos or punctuation issues:
 "${rawText}"
 
-Please reconstruct exactly what the candidate was trying to say. Correct the transcription errors to make it natural, grammatically correct, and fully punctuated.
-CRITICAL RULES:
-1. Do NOT rewrite the candidate's response to be highly advanced, elegant, or completely different from their words. Keep their actual ideas, vocabulary, and basic structures.
-2. Only correct obvious pronunciation/speech-to-text mismatches (e.g. "i am study" -> "I am studying", "read book" -> "read books", "to home town" -> "to my hometown", "i like reading book because it give me knowledge" -> "I like reading books because they give me knowledge").
-3. Ensure proper capitalization, punctuation, and readability.
-4. Output ONLY the corrected text. Do NOT include any explanations, surrounding quotes, or preamble. Return the plain corrected text.`;
+Please correct the transcription errors to make it natural and properly punctuated while keeping the candidate's actual vocabulary and sentence ideas intact.
+Output ONLY the clean corrected plain text. Do not add explanations.`;
 
-    const response = await generateContentWithFallback(ai, {
-      contents: prompt,
-      config: {
-        systemInstruction: "You are an expert IELTS speech transcription cleanup tool. Output ONLY clean, corrected plain text.",
-        temperature: 0.1, // very low temperature for strict deterministic cleanup
+      const enhanced = await callOpenRouterText(prompt, "You are an expert IELTS speech transcription cleanup tool. Output ONLY clean, corrected plain text.");
+      if (enhanced && enhanced.trim().length > 0) {
+        return res.json({ enhancedText: enhanced.trim() });
       }
-    });
-
-    const enhancedText = response.text || rawText;
-    console.log(`Original transcript: "${rawText}" | Enhanced transcript: "${enhancedText.trim()}"`);
-    return res.json({ enhancedText: enhancedText.trim() });
-  } catch (error) {
-    console.error("Gemini speaking transcription enhancement failed, sending raw:", error);
-    return res.json({ enhancedText: rawText });
+    } catch (error) {
+      console.error("OpenRouter transcript enhancement failed, sending raw:", error);
+    }
   }
+
+  return res.json({ enhancedText: rawText });
 });
 
 // ==========================================
