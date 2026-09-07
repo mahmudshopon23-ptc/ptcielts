@@ -1303,6 +1303,8 @@ export default function App() {
           setHistoricalScores={setHistoricalScores}
           candidateName={candidateName}
           onGoBack={handleGoBackToMenu}
+          onOpenPricing={handleGoBackToMenu}
+          onSelectTestId={(id) => setSelectedTestId(id)}
           isFullMockMode={isFullMockMode}
           onProceedToReading={(scores) => {
             const nextFull = {

@@ -6,6 +6,8 @@ import { createServer as createViteServer } from "vite";
 import nodemailer from "nodemailer";
 import dotenv from "dotenv";
 import { isSupabaseConfigured, getSupabase } from "./src/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+import { syncSupabaseListeningStorage } from "./scripts/sync-supabase-listening-storage";
 
 dotenv.config();
 
@@ -604,618 +606,22 @@ app.get("/api/audio-proxy", async (req, res) => {
   }
 });
 
-// Proxy route to render Supabase HTML files as proper HTML instead of plain text
+// Proxy route to forward listening tests to secure /api/listening-test/:id endpoint
 app.get("/api/listening-html", async (req, res) => {
-  try {
-    const { url, testId } = req.query;
-    const urlStr = typeof url === "string" ? url : "";
-    let htmlText = "";
-
-    const protocol = (req.headers["x-forwarded-proto"] as string) || req.protocol || "http";
-    const host = (req.headers["x-forwarded-host"] as string) || req.get("host") || "localhost:3000";
-    const appOrigin = `${protocol}://${host}`;
-
-    let testNum = 1;
-    if (testId) {
-      const parsed = Number(testId);
-      if (parsed === 100 || parsed === 10) testNum = 10;
-      else if (parsed > 0) testNum = parsed > 10 ? (parsed % 10 || 10) : parsed;
-    } else if (urlStr) {
-      const match = urlStr.match(/Test-?0?(\d+)/i) || urlStr.match(/TEST-?0?(\d+)/i);
-      if (match) testNum = Number(match[1]) > 10 ? (Number(match[1]) % 10 || 10) : Number(match[1]);
-    }
-
-    // 1. Try local clean listening_test${testNum}.html file first (contains local audio assets)
-    const localFileName = `listening_test${testNum}.html`;
-    const localPath = path.join(process.cwd(), "public", localFileName);
-    if (fs.existsSync(localPath)) {
-      try {
-        htmlText = fs.readFileSync(localPath, "utf-8");
-        console.log(`[Listening Route] Successfully loaded local clean listening file: ${localFileName}`);
-      } catch (e) {
-        console.error(`Failed to read local listening file ${localPath}:`, e);
-      }
-    }
-
-    // 2. Remote fallback if local file is missing
-    if (!htmlText && urlStr) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6000);
-        const fetchResponse = await fetch(urlStr, { signal: controller.signal });
-        clearTimeout(timeoutId);
-        if (fetchResponse.ok) {
-          htmlText = await fetchResponse.text();
-        }
-      } catch (err: any) {
-        console.warn("Remote fetch for listening html failed:", err?.message || err);
-      }
-    }
-
-    if (!htmlText) {
-      return res.status(404).send("Listening test content not found.");
-    }
-
-    // Proxy third-party audio URLs through our robust /api/audio-proxy endpoint
-    htmlText = htmlText.replace(/https?:\/\/ieltstrainingonline\.com\/[^\s'"]+/gi, (match) => {
-      return `${appOrigin}/api/audio-proxy?url=${encodeURIComponent(match)}`;
-    });
-
-    // Replace leading slash /assets/ with full appOrigin /assets/ so srcDoc iframe resolves audio reliably
-    htmlText = htmlText.replace(/(['"])\/assets\//gi, `$1${appOrigin}/assets/`);
-    htmlText = htmlText.replace(/(['"])assets\//gi, `$1${appOrigin}/assets/`);
-
-    // Derive base tag pointing to app origin so audio/images load reliably
-    const baseTag = `<base href="${appOrigin}/">`;
-
-    // Prevent top/parent window navigation/redirects
-    htmlText = htmlText.replace(/top\.location\b/gi, "window._disabled_top_loc");
-    htmlText = htmlText.replace(/parent\.location\b/gi, "window._disabled_parent_loc");
-
-    // Clean Cambridge IELTS source tags/labels as requested by the user
-    htmlText = htmlText.replace(/<span class="source-tag">[\s\S]*?<\/span>/gi, "");
-
-    // Inject <base> tag into <head>
-    const lowerHead = htmlText.toLowerCase();
-    const headIdx = lowerHead.indexOf("<head>");
-    if (headIdx !== -1) {
-      const insertPos = headIdx + 6;
-      htmlText = htmlText.substring(0, insertPos) + `\n  ${baseTag}\n` + htmlText.substring(insertPos);
-    } else {
-      htmlText = `<!DOCTYPE html>\n<html>\n<head>\n  ${baseTag}\n</head>\n` + htmlText;
-    }
-
-    // Inject custom highlighting styles and scripts before </body>
-    const scriptToInject = `
-<style>
-  #play-overlay, [id*="play-overlay"] {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
+  const { url, testId } = req.query;
+  let testNum = 1;
+  if (testId) {
+    const parsed = Number(testId);
+    if (parsed === 100 || parsed === 10) testNum = 10;
+    else if (parsed > 0) testNum = parsed > 10 ? (parsed % 10 || 10) : parsed;
+  } else if (typeof url === "string") {
+    const match = url.match(/Test-?0?(\d+)/i) || url.match(/TEST-?0?(\d+)/i);
+    if (match) testNum = Number(match[1]) > 10 ? (Number(match[1]) % 10 || 10) : Number(match[1]);
   }
-  .custom-highlight-yellow {
-    background-color: #fef08a !important;
-    color: #1c1917 !important;
-    border-bottom: 2px solid #eab308;
-    cursor: pointer;
-  }
-  .selection-float-menu {
-    position: absolute;
-    z-index: 2147483647 !important;
-    display: none;
-    align-items: center;
-    background-color: #1e1d1b !important;
-    color: #ffffff !important;
-    border-radius: 8px !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
-    font-size: 13px !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
-    border: 1px solid #2a2a2a !important;
-    overflow: hidden;
-    padding: 0 !important;
-    height: 36px !important;
-  }
-  .selection-float-menu button {
-    background: none !important;
-    border: none !important;
-    color: #ffffff !important;
-    padding: 0 16px !important;
-    height: 100% !important;
-    font-weight: 600 !important;
-    font-size: 13px !important;
-    cursor: pointer !important;
-    transition: background-color 0.15s !important;
-    outline: none !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  .selection-float-menu button:hover {
-    background-color: #2a2a2a !important;
-  }
-  .selection-float-menu .divider {
-    width: 1px !important;
-    height: 20px !important;
-    background-color: #333333 !important;
-  }
-  .note-popover {
-    position: absolute;
-    z-index: 10001;
-    display: none;
-    width: 260px;
-    background-color: #fffdee;
-    border: 1px solid #f59e0b;
-    border-radius: 12px;
-    padding: 12px;
-    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
-    font-family: system-ui, -apple-system, sans-serif;
-    color: #1c1917;
-  }
-  .note-popover textarea {
-    width: 100%;
-    height: 70px;
-    font-size: 11px;
-    margin-top: 6px;
-    margin-bottom: 6px;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    padding: 6px;
-    box-sizing: border-box;
-    font-family: serif;
-  }
-  .note-popover .popover-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 10px;
-    font-weight: bold;
-    color: #b45309;
-    border-bottom: 1px solid #fef3c7;
-    padding-bottom: 6px;
-  }
-  .note-popover .popover-actions {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 8px;
-  }
-  .note-popover button {
-    font-size: 11px;
-    font-weight: bold;
-    border: none;
-    border-radius: 4px;
-    padding: 6px 10px;
-    cursor: pointer;
-  }
-  .note-popover .btn-save {
-    background-color: #002147;
-    color: white;
-  }
-  .note-popover .btn-delete {
-    background-color: #fee2e2;
-    color: #dc2626;
-  }
-  .note-badge {
-    display: inline-block;
-    margin-left: 3px;
-    font-size: 10px;
-    background-color: #002147;
-    color: white;
-    width: 13px;
-    height: 13px;
-    line-height: 13px;
-    text-align: center;
-    border-radius: 50%;
-    vertical-align: middle;
-  }
-  /* Hide native Check Answer / deliver button and native result modals */
-  #deliver-button, .footer__deliverButton___3FM07,
-  #result-modal, .modal-overlay, .modal-content {
-    display: none !important;
-  }
-</style>
-
-<script>
-(function() {
-  function ensurePlayButton() {
-    let playBtn = document.getElementById('play-pause-btn');
-    if (playBtn) {
-      playBtn.style.setProperty('display', 'inline-flex', 'important');
-      playBtn.style.setProperty('visibility', 'visible', 'important');
-      playBtn.style.setProperty('opacity', '1', 'important');
-      playBtn.style.setProperty('cursor', 'pointer', 'important');
-    }
-  }
-
-  function tryDirectPlayAudio() {
-    ensurePlayButton();
-    const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
-    if (audioPlayer) {
-      audioPlayer.volume = 1;
-      if (audioPlayer.paused && audioPlayer.src) {
-        audioPlayer.play().catch(function(err) {
-          console.log("[Direct audio play awaiting user interaction]:", err);
-        });
-      }
-    }
-  }
-
-  window.showPlayButton = tryDirectPlayAudio;
-  window.showPlayOverlay = tryDirectPlayAudio;
-
-  // Attempt auto-play immediately and on load
-  tryDirectPlayAudio();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', tryDirectPlayAudio);
-  } else {
-    tryDirectPlayAudio();
-  }
-  window.addEventListener('load', tryDirectPlayAudio);
-
-  // Unblock audio silently on any user gesture anywhere inside the frame
-  const gestureEvents = ['pointerdown', 'click', 'keydown', 'touchstart', 'scroll', 'focus', 'mousemove'];
-  function onGesture() {
-    const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
-    if (audioPlayer && audioPlayer.paused && audioPlayer.src) {
-      audioPlayer.play().catch(function() {});
-    }
-  }
-  gestureEvents.forEach(function(evt) {
-    document.addEventListener(evt, onGesture, { passive: true });
-  });
-
-  // Ensure header playPauseBtn toggles play/pause
-  document.addEventListener('DOMContentLoaded', function() {
-    ensurePlayButton();
-    const playBtn = document.getElementById('play-pause-btn');
-    const audioPlayer = document.getElementById('global-audio-player') || document.querySelector('audio');
-    if (playBtn && audioPlayer) {
-      playBtn.onclick = function(e) {
-        e.stopPropagation();
-        if (audioPlayer.paused) {
-          audioPlayer.play().catch(function() {});
-        } else {
-          audioPlayer.pause();
-        }
-      };
-    }
-  });
-
-  const urlParams = new URLSearchParams(window.location.search);
-  const testUrl = urlParams.get('url') || '';
-  const storageKey = 'ielts_listening_hl_' + encodeURIComponent(testUrl);
-  
-  let listeningHighlights = [];
-  let currentRange = null;
-
-  // Create Float Menu
-  const floatMenu = document.createElement("div");
-  floatMenu.className = "selection-float-menu";
-  floatMenu.innerHTML = '<button id="btn-add-note">Add Note</button><div class="divider"></div><button id="btn-highlight">Highlight</button>';
-  document.body.appendChild(floatMenu);
-
-  // Create Note Popover
-  const notePopover = document.createElement("div");
-  notePopover.className = "note-popover";
-  notePopover.innerHTML = '<div class="popover-header"><span>HIGHLIGHT NOTE</span><button id="popover-close" style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:12px;">✕</button></div><textarea id="popover-textarea" placeholder="Type your translation, hint, or study note..."></textarea><div class="popover-actions"><button id="popover-delete" class="btn-delete">Delete</button><button id="popover-save" class="btn-save">Save Note</button></div>';
-  document.body.appendChild(notePopover);
-
-  let activeHighlightTag = null;
-
-  // Helpers for Range path calculations
-  function getPathTo(node) {
-    const path = [];
-    let current = node;
-    while (current && current !== document.body) {
-      const parent = current.parentNode;
-      if (!parent) break;
-      const index = Array.prototype.indexOf.call(parent.childNodes, current);
-      path.unshift(index);
-      current = parent;
-    }
-    return path;
-  }
-
-  function getElementByPath(path) {
-    let current = document.body;
-    for (const index of path) {
-      if (current && current.childNodes[index]) {
-        current = current.childNodes[index];
-      } else {
-        return null;
-      }
-    }
-    return current;
-  }
-
-  // Handle selections
-  document.addEventListener("mouseup", function(e) {
-    const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || selection.toString().trim().length < 2) {
-      return;
-    }
-    if (e.target.closest(".selection-float-menu") || e.target.closest(".note-popover")) {
-      return;
-    }
-
-    currentRange = selection.getRangeAt(0).cloneRange();
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    
-    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-    const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
-
-    const menuWidth = floatMenu.offsetWidth || 180;
-    floatMenu.style.left = Math.max(10, rect.left + scrollLeft + (rect.width / 2) - (menuWidth / 2)) + "px";
-    floatMenu.style.top = (rect.top + scrollTop - 46) + "px";
-    floatMenu.style.display = "flex";
-  });
-
-  document.addEventListener("mousedown", function(e) {
-    if (!e.target.closest(".selection-float-menu") && !e.target.closest(".note-popover")) {
-      floatMenu.style.display = "none";
-      notePopover.style.display = "none";
-    }
-  });
-
-  document.getElementById("btn-highlight").addEventListener("click", function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!currentRange) return;
-
-    const hlId = Date.now().toString();
-    const hl = {
-      id: hlId,
-      text: currentRange.toString(),
-      startPath: getPathTo(currentRange.startContainer),
-      startOffset: currentRange.startOffset,
-      endPath: getPathTo(currentRange.endContainer),
-      endOffset: currentRange.endOffset,
-      color: "yellow",
-      note: ""
-    };
-
-    listeningHighlights.push(hl);
-    restoreHighlight(hl);
-    saveHighlights();
-
-    floatMenu.style.display = "none";
-    window.getSelection().removeAllRanges();
-  });
-
-  document.getElementById("btn-add-note").addEventListener("click", function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!currentRange) return;
-
-    const hlId = Date.now().toString();
-    const hl = {
-      id: hlId,
-      text: currentRange.toString(),
-      startPath: getPathTo(currentRange.startContainer),
-      startOffset: currentRange.startOffset,
-      endPath: getPathTo(currentRange.endContainer),
-      endOffset: currentRange.endOffset,
-      color: "yellow",
-      note: ""
-    };
-
-    listeningHighlights.push(hl);
-    restoreHighlight(hl);
-    saveHighlights();
-
-    floatMenu.style.display = "none";
-    
-    // Find the newly created highlight tag
-    const mark = document.querySelector('[data-highlight-id="' + hlId + '"]');
-    if (mark) {
-      showNotePopoverForHighlight(mark);
-    }
-    window.getSelection().removeAllRanges();
-  });
-
-  document.getElementById("popover-close").addEventListener("click", function() {
-    notePopover.style.display = "none";
-  });
-
-  document.getElementById("popover-save").addEventListener("click", function() {
-    if (!activeHighlightTag) return;
-    const noteVal = document.getElementById("popover-textarea").value;
-    const hlId = activeHighlightTag.dataset.highlightId;
-    
-    // Update data attribute
-    activeHighlightTag.dataset.note = noteVal;
-
-    // Update memory & storage
-    const hl = listeningHighlights.find(h => h.id === hlId);
-    if (hl) {
-      hl.note = noteVal;
-    }
-
-    // Refresh badge
-    let badge = activeHighlightTag.querySelector(".note-badge");
-    if (noteVal) {
-      if (!badge) {
-        badge = document.createElement("span");
-        badge.className = "note-badge";
-        badge.innerText = "✎";
-        activeHighlightTag.appendChild(badge);
-      }
-      badge.title = noteVal;
-    } else if (badge) {
-      badge.remove();
-    }
-
-    saveHighlights();
-    notePopover.style.display = "none";
-  });
-
-  document.getElementById("popover-delete").addEventListener("click", function() {
-    if (!activeHighlightTag) return;
-    const hlId = activeHighlightTag.dataset.highlightId;
-
-    // Remove from DOM (unwrap)
-    const parent = activeHighlightTag.parentNode;
-    while (activeHighlightTag.firstChild) {
-      if (activeHighlightTag.firstChild.className !== "note-badge") {
-        parent.insertBefore(activeHighlightTag.firstChild, activeHighlightTag);
-      } else {
-        activeHighlightTag.removeChild(activeHighlightTag.firstChild);
-      }
-    }
-    parent.removeChild(activeHighlightTag);
-
-    // Remove from storage
-    listeningHighlights = listeningHighlights.filter(h => h.id !== hlId);
-    saveHighlights();
-
-    notePopover.style.display = "none";
-  });
-
-  function showNotePopoverForHighlight(mark, clientX, clientY) {
-    activeHighlightTag = mark;
-    document.getElementById("popover-textarea").value = mark.dataset.note || "";
-    
-    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-    const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
-    
-    const rect = mark.getBoundingClientRect();
-    let x = clientX || (rect.left + rect.width / 2);
-    let y = clientY || rect.bottom;
-    
-    notePopover.style.left = Math.max(10, x + scrollLeft - 130) + "px";
-    notePopover.style.top = (y + scrollTop + 8) + "px";
-    notePopover.style.display = "block";
-  }
-
-  function restoreHighlight(hl) {
-    const startNode = getElementByPath(hl.startPath);
-    const endNode = getElementByPath(hl.endPath);
-    if (!startNode || !endNode) return;
-
-    try {
-      const range = document.createRange();
-      range.setStart(startNode, hl.startOffset);
-      range.setEnd(endNode, hl.endOffset);
-
-      const colorClass = "custom-highlight-" + hl.color;
-      const mark = document.createElement("mark");
-      mark.className = colorClass + " custom-highlight-tag";
-      mark.dataset.highlightId = hl.id;
-      mark.dataset.color = hl.color;
-      mark.dataset.note = hl.note || "";
-      mark.style.cursor = "pointer";
-
-      range.surroundContents(mark);
-
-      if (hl.note) {
-        const badge = document.createElement("span");
-        badge.className = "note-badge";
-        badge.innerText = "✎";
-        badge.title = hl.note;
-        mark.appendChild(badge);
-      }
-
-      mark.addEventListener("click", function(ev) {
-        ev.stopPropagation();
-        showNotePopoverForHighlight(mark, ev.clientX, ev.clientY);
-      });
-    } catch (err) {
-      console.warn("Restoring range failed:", err);
-    }
-  }
-
-  function saveHighlights() {
-    localStorage.setItem(storageKey, JSON.stringify(listeningHighlights));
-    
-    // Message parent frame
-    try {
-      window.parent.postMessage({
-        type: "IELTS_LISTENING_HIGHLIGHTS_UPDATED",
-        highlights: listeningHighlights,
-        testUrl: testUrl
-      }, "*");
-    } catch (e) {}
-  }
-
-  // Window listeners for toggling visibility
-  window.addEventListener("message", function(e) {
-    if (!e.data || typeof e.data !== "object") return;
-    
-    if (e.data.type === "TOGGLE_HIGHLIGHTS_VISIBILITY") {
-      let styleTag = document.getElementById("toggle-hl-style");
-      if (!styleTag) {
-        styleTag = document.createElement("style");
-        styleTag.id = "toggle-hl-style";
-        document.head.appendChild(styleTag);
-      }
-      if (e.data.visible) {
-        styleTag.innerHTML = "";
-      } else {
-        styleTag.innerHTML = ".custom-highlight-tag { background-color: transparent !important; border-bottom: none !important; }";
-      }
-    } else if (e.data.type === "TOGGLE_NOTES_VISIBILITY") {
-      let styleTag = document.getElementById("toggle-notes-style");
-      if (!styleTag) {
-        styleTag = document.createElement("style");
-        styleTag.id = "toggle-notes-style";
-        document.head.appendChild(styleTag);
-      }
-      if (e.data.visible) {
-        styleTag.innerHTML = "";
-      } else {
-        styleTag.innerHTML = ".note-badge { display: none !important; }";
-      }
-    }
-  });
-
-  // Load saved highlights
-  setTimeout(function() {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      try {
-        listeningHighlights = JSON.parse(saved);
-        // Sort from end to beginning to preserve range offsets when inserting wraps
-        const sorted = [...listeningHighlights].sort((a, b) => {
-          const len = Math.min(a.startPath.length, b.startPath.length);
-          for (let i = 0; i < len; i++) {
-            if (a.startPath[i] !== b.startPath[i]) {
-              return b.startPath[i] - a.startPath[i];
-            }
-          }
-          return b.startOffset - a.startOffset;
-        });
-        
-        sorted.forEach(hl => {
-          restoreHighlight(hl);
-        });
-      } catch (e) {
-        console.warn("Failed to restore saved highlights:", e);
-      }
-    }
-  }, 500);
-})();
-</script>
-`;
-    const lowerHtml = htmlText.toLowerCase();
-    let bodyIndex = lowerHtml.lastIndexOf("</body>");
-    if (bodyIndex !== -1) {
-      htmlText = htmlText.substring(0, bodyIndex) + scriptToInject + htmlText.substring(bodyIndex);
-    } else {
-      let htmlIndex = lowerHtml.lastIndexOf("</html>");
-      if (htmlIndex !== -1) {
-        htmlText = htmlText.substring(0, htmlIndex) + scriptToInject + htmlText.substring(htmlIndex);
-      } else {
-        htmlText = htmlText + scriptToInject;
-      }
-    }
-
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    return res.send(htmlText);
-  } catch (error: any) {
-    console.error("Error proxying HTML content:", error);
-    return res.status(500).send(`Error fetching and rendering test content: ${error.message}`);
-  }
+  return res.redirect(307, `/api/listening-test/${testNum}`);
 });
+
+
 
 // Proxy route to fetch raw Markdown/text files from Supabase (e.g., Reading Test 7) without CORS issues
 app.get("/api/reading-md", async (req, res) => {
@@ -4647,44 +4053,224 @@ app.post("/api/payments/manual-reject", async (req, res) => {
   res.json({ success: true, message: "Payment request successfully rejected." });
 });
 
-// Proxy route for 10 IELTS Listening CBT tests from official Supabase storage
-const listeningTestUrls: Record<string, string> = {
-  "1": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-01.html",
-  "2": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-02.html",
-  "3": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-03.html",
-  "4": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-04.html",
-  "5": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-05.html",
-  "6": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-06.html",
-  "7": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-07.html",
-  "8": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-08.html",
-  "9": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/TEST-9.html",
-  "10": "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/TEST-10.html"
-};
+// Server-side entitlement check and private storage retrieval for 10 IELTS Listening CBT tests
+async function verifyListeningEntitlement(req: express.Request, requestedTestNum: number): Promise<{
+  entitled: boolean;
+  status: number;
+  error?: string;
+  reason?: string;
+}> {
+  // Free Test 1 is always available to free/guest users (do not lock test 1)
+  if (requestedTestNum === 1) {
+    return { entitled: true, status: 200, reason: "Test 1 is free" };
+  }
+
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const headerUserId = (req.headers["x-user-id"] as string) || "";
+
+  if (!token) {
+    return {
+      entitled: false,
+      status: 403,
+      error: "Upgrade required",
+      reason: "Missing authentication token"
+    };
+  }
+
+  const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtoZ2xybnhyanJlZ3Jxamxjd2liIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM4NTU2MzEsImV4cCI6MjA5OTQzMTYzMX0.F-nxLy6VL_WbpmOslsBb5yTd0RxGGeOxoPOMEtUvOes";
+
+  try {
+    // Pass through user's own token so RLS allows reading their profile
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      }
+    });
+
+    // 1. Verify user session via token
+    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+    if (userError || !userData?.user) {
+      console.warn("[Listening Security] Invalid token:", userError?.message);
+      return { entitled: false, status: 403, error: "Upgrade required", reason: "Invalid token" };
+    }
+
+    const user = userData.user;
+    const userId = user.id || headerUserId;
+    const userEmail = (user.email || "").toLowerCase();
+
+    // Check platform admin emails
+    const adminEmails = (process.env.ADMIN_EMAILS || "ieltsptcofficial@gmail.com,mahmudshoponbd@gmail.com")
+      .split(",")
+      .map(e => e.trim().toLowerCase())
+      .filter(Boolean);
+
+    if (adminEmails.includes(userEmail)) {
+      return { entitled: true, status: 200, reason: "Admin email entitlement" };
+    }
+
+    // 2. Query profile for the user
+    let profile: any = null;
+    const { data: profData } = await userClient
+      .from("profiles")
+      .select("id, role, subscription_status, plan, unlocked_test_id")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profData) {
+      profile = profData;
+    } else if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      // Service role fallback if RLS policy on profiles table restricts direct client select
+      const adminClient = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false }
+      });
+      const { data: adminProf } = await adminClient
+        .from("profiles")
+        .select("id, role, subscription_status, plan, unlocked_test_id")
+        .eq("id", userId)
+        .maybeSingle();
+      if (adminProf) profile = adminProf;
+    }
+
+    if (!profile) {
+      return { entitled: false, status: 403, error: "Upgrade required", reason: "No profile found" };
+    }
+
+    const role = (profile.role || "").toLowerCase();
+    const status = (profile.subscription_status || "").toLowerCase();
+    const plan = (profile.plan || "").toLowerCase();
+    const unlockedId = profile.unlocked_test_id ? Number(profile.unlocked_test_id) : 0;
+
+    // Strict entitlement check rule:
+    // allow ONLY if role='admin' OR subscription_status='active' OR plan != 'Free' OR unlocked_test_id >= requested test id
+    const isAdmin = role === "admin";
+    const isActive = status === "active";
+    const isPaidPlan = plan !== "" && plan !== "free";
+    const isTestUnlocked = unlockedId >= requestedTestNum;
+
+    if (isAdmin || isActive || isPaidPlan || isTestUnlocked) {
+      return {
+        entitled: true,
+        status: 200,
+        reason: `Allowed (admin: ${isAdmin}, active: ${isActive}, paidPlan: ${isPaidPlan}, unlockedId: ${unlockedId})`
+      };
+    }
+
+    return {
+      entitled: false,
+      status: 403,
+      error: "Upgrade required",
+      reason: `Denied (role: ${role}, status: ${status}, plan: ${plan}, unlockedId: ${unlockedId})`
+    };
+  } catch (err: any) {
+    console.error("[Listening Security] Entitlement verification error:", err);
+    return {
+      entitled: false,
+      status: 403,
+      error: "Upgrade required",
+      reason: err?.message || "Internal error"
+    };
+  }
+}
+
+async function loadPrivateListeningTestHtml(testNum: number): Promise<string | null> {
+  const padNum = testNum < 10 ? `0${testNum}` : `${testNum}`;
+  const possibleNames = [
+    `Test-${padNum}.html`,
+    `TEST-${testNum}.html`,
+    `Test-${testNum}.html`
+  ];
+
+  // 1. Try Supabase Storage private bucket 'ptc-listening' with service role key
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+      const adminClient = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      for (const fn of possibleNames) {
+        const { data, error } = await adminClient.storage.from("ptc-listening").download(fn);
+        if (!error && data) {
+          const text = await data.text();
+          if (text) return text;
+        }
+      }
+    } catch (storageErr) {
+      console.warn("[Listening Storage] Supabase private bucket read notice:", storageErr);
+    }
+  }
+
+  // 2. Server-side private directory fallback (files are NOT inside public/ or dist/)
+  const secureDir = path.join(process.cwd(), "secure_storage", "listening");
+  for (const fn of possibleNames) {
+    const filePath = path.join(secureDir, fn);
+    if (fs.existsSync(filePath)) {
+      try {
+        return fs.readFileSync(filePath, "utf-8");
+      } catch (readErr) {
+        console.error(`[Listening Storage] Failed reading secure file ${filePath}:`, readErr);
+      }
+    }
+  }
+
+  return null;
+}
 
 app.get("/api/listening-test/:id", async (req, res) => {
-  const id = req.params.id;
-  const targetUrl = listeningTestUrls[id];
-  if (!targetUrl) {
-    return res.status(404).json({ error: `Listening test ${id} not found.` });
+  const rawId = req.params.id;
+  const testNum = parseInt(rawId, 10);
+
+  if (isNaN(testNum) || testNum < 1 || testNum > 10) {
+    return res.status(404).json({ error: `Listening test ${rawId} not found.` });
   }
-  try {
-    const upstream = await fetch(targetUrl);
-    if (!upstream.ok) {
-      throw new Error(`Upstream Supabase returned ${upstream.status}`);
-    }
-    const html = await upstream.text();
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.send(html);
-  } catch (err: any) {
-    console.error(`Error fetching listening test ${id} from Supabase:`, err);
-    res.status(502).json({ error: "Failed to fetch listening test from Supabase." });
+
+  // Verify entitlement before returning content
+  const entitlement = await verifyListeningEntitlement(req, testNum);
+  if (!entitlement.entitled) {
+    return res.status(403).json({ error: "Upgrade required" });
   }
+
+  const html = await loadPrivateListeningTestHtml(testNum);
+  if (!html) {
+    return res.status(404).json({ error: `Listening test ${testNum} content not found.` });
+  }
+
+  // Stream HTML back server-side (private URLs are never sent to browser)
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+  return res.send(html);
 });
+
+// Admin endpoint to sync private listening tests to Supabase Storage
+app.post("/api/admin/sync-listening-storage", async (req, res) => {
+  const result = await syncSupabaseListeningStorage();
+  res.json(result);
+});
+
+// Auto-sync storage on startup if service role key is present
+if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  syncSupabaseListeningStorage().catch(err => {
+    console.warn("[Startup] Notice during Supabase listening storage sync:", err);
+  });
+}
+
 
 
 // Explicit 404 handler for unmatched /api routes to prevent returning SPA HTML
 app.all("/api/*", (req, res) => {
   res.status(404).json({ error: `API endpoint ${req.path} not found` });
+});
+
+// Explicitly return 404 for removed static listening test files so direct URLs return 404
+app.get(/^\/listening_test.*\.html$/i, (req, res) => {
+  res.status(404).send("404 Not Found: Listening test static file has been removed.");
 });
 
 // Serve frontend assets & media files

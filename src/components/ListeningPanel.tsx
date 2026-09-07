@@ -24,12 +24,17 @@ import {
   Volume2,
   VolumeX,
   Play,
-  Pause
+  Pause,
+  Lock,
+  Crown,
+  Sparkles,
+  ArrowRight
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { getListeningTestDuration, listeningQuestions } from "../data/listeningData";
 import { checkQuestionAnswer } from "./QuestionPanel";
 import Navbar from "./Navbar";
+import { supabase } from "../lib/supabase";
 
 interface ListeningPanelProps {
   darkMode: boolean;
@@ -51,6 +56,8 @@ interface ListeningPanelProps {
   onProceedToReading?: (score: { correct: number; total: number; band: string; perc: number }) => void;
   onProceedToWriting?: (score: { correct: number; total: number; band: string; perc: number }) => void;
   onViewResults?: () => void;
+  onOpenPricing?: () => void;
+  onSelectTestId?: (id: number) => void;
 }
 
 interface QuestionResult {
@@ -94,7 +101,9 @@ export default function ListeningPanel({
   isFullMockMode = false,
   onProceedToReading,
   onProceedToWriting,
-  onViewResults
+  onViewResults,
+  onOpenPricing,
+  onSelectTestId
 }: ListeningPanelProps) {
   
   const [showSubmitConfirm, setShowSubmitConfirm] = React.useState(false);
@@ -189,31 +198,12 @@ export default function ListeningPanel({
     return new Date().toLocaleDateString('en-GB', options);
   };
 
-  // Storage key for highlights based on active test url
-  const rawUrl = testIdNum === 100 || testIdNum === 10
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/TEST-10.html"
-    : testIdNum === 90 || testIdNum === 9
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/TEST-9.html"
-    : testIdNum === 80 || testIdNum === 8
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-08.html"
-    : testIdNum === 70 || testIdNum === 7
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-07.html"
-    : testIdNum === 60 || testIdNum === 6
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-06.html"
-    : testIdNum === 50 || testIdNum === 5
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-05.html"
-    : testIdNum === 40 || testIdNum === 4
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-04.html"
-    : testIdNum === 30 || testIdNum === 3
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-03.html"
-    : testIdNum === 20 || testIdNum === 2 
-    ? "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-02.html" 
-    : "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/ADV%20LISTENING/Test-01.html";
-
   const testNumStr = getTestNumStr();
+  const storageKey = `ielts_listening_hl_${testNumStr}`;
 
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
   const [isLoadingHtml, setIsLoadingHtml] = useState<boolean>(true);
+  const [isUpgradeRequired, setIsUpgradeRequired] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isAudioPlaying, setIsAudioPlaying] = useState<boolean>(false);
 
@@ -1140,65 +1130,57 @@ export default function ListeningPanel({
     return html;
   };
 
-  const loadListeningTest = useCallback(async (testNum: string, supabaseUrl: string) => {
+  const loadListeningTest = useCallback(async (testNum: string) => {
     setIsLoadingHtml(true);
+    setIsUpgradeRequired(false);
     setFetchError(null);
 
-    // 1. Direct fetch from the exact Supabase storage URL provided for the test
     try {
-      const res = await fetch(supabaseUrl);
-      if (!res.ok) {
-        throw new Error(`Direct Supabase fetch HTTP ${res.status}`);
+      // Get current Supabase session token to verify entitlement server-side
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token || "";
+      const userId = sessionData?.session?.user?.id || "";
+
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
       }
-      const text = await res.text();
-      if (text && (text.includes('question-part') || text.includes('global-audio-player') || text.includes('part-1'))) {
-        setHtmlContent(prepareListeningHtmlForIframe(text, testNum));
+      if (userId) {
+        headers["x-user-id"] = userId;
+      }
+
+      // Fetch securely through our server proxy with entitlement verification
+      const res = await fetch(`/api/listening-test/${testNum}`, { headers });
+
+      if (res.status === 403) {
+        console.warn(`[Listening] Test ${testNum} requires active subscription or entitlement.`);
+        setIsUpgradeRequired(true);
         setIsLoadingHtml(false);
         return;
       }
-    } catch (directErr: any) {
-      console.warn(`Direct Supabase fetch for Test ${testNum} encountered notice, trying server proxy:`, directErr);
-    }
 
-    // 2. Fallback to server-side proxy route (/api/listening-test/:id)
-    try {
-      const proxyRes = await fetch(`/api/listening-test/${testNum}`);
-      if (proxyRes.ok) {
-        const proxyText = await proxyRes.text();
-        if (proxyText && (proxyText.includes('question-part') || proxyText.includes('global-audio-player') || proxyText.includes('part-1'))) {
-          setHtmlContent(prepareListeningHtmlForIframe(proxyText, testNum));
-          setIsLoadingHtml(false);
-          return;
-        }
-      }
-    } catch (proxyErr: any) {
-      console.warn(`Proxy fetch for Test ${testNum} encountered notice, trying local static fallback:`, proxyErr);
-    }
-
-    // 3. Fallback to local static file (/listening_test:id.html)
-    try {
-      const staticRes = await fetch(`/listening_test${testNum}.html`);
-      if (!staticRes.ok) {
-        throw new Error(`Static file HTTP ${staticRes.status}`);
-      }
-      const staticText = await staticRes.text();
-      const isSpaFallback = staticText.includes('<div id="root">') && !staticText.includes('global-audio-player') && !staticText.includes('question-part');
-      if (isSpaFallback) {
-        throw new Error(`Static file was intercepted by SPA fallback`);
+      if (!res.ok) {
+        throw new Error(`Server returned HTTP ${res.status}`);
       }
 
-      setHtmlContent(prepareListeningHtmlForIframe(staticText, testNum));
-      setIsLoadingHtml(false);
-    } catch (fallbackErr: any) {
-      console.error("Listening HTML load failed completely:", fallbackErr);
+      const text = await res.text();
+      if (text && (text.includes('question-part') || text.includes('global-audio-player') || text.includes('part-1') || text.includes('cbt-container'))) {
+        setHtmlContent(prepareListeningHtmlForIframe(text, testNum));
+        setIsLoadingHtml(false);
+        setIsUpgradeRequired(false);
+      } else {
+        throw new Error("Received invalid HTML payload from listening endpoint");
+      }
+    } catch (err: any) {
+      console.error(`[Listening Load] Error loading test ${testNum}:`, err);
       setFetchError(`Could not load listening test (Test ${testNum}). Please check your connection and retry.`);
       setIsLoadingHtml(false);
     }
   }, []);
 
   useEffect(() => {
-    loadListeningTest(testNumStr, rawUrl);
-  }, [loadListeningTest, testNumStr, rawUrl]);
+    loadListeningTest(testNumStr);
+  }, [loadListeningTest, testNumStr]);
 
   // Local band score calculator matching official IELTS Academic Listening descriptors
   const getListeningBandScore = (score: number, total: number = 40) => {
@@ -1841,6 +1823,57 @@ export default function ListeningPanel({
                 </p>
               </div>
             </div>
+          ) : isUpgradeRequired ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-stone-900/80 backdrop-blur-sm z-20 p-6">
+              <div className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 text-center shadow-2xl">
+                <div className="w-16 h-16 bg-amber-500/10 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-amber-500/20 shadow-inner">
+                  <Lock className="w-8 h-8" />
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-semibold mb-3">
+                  <Crown className="w-3.5 h-3.5" /> Premium Mock Test
+                </div>
+                <h3 className="text-xl font-bold text-stone-900 dark:text-white mb-2">
+                  Unlock Listening Test {getTestNumStr()}
+                </h3>
+                <p className="text-sm text-stone-600 dark:text-stone-400 mb-6 leading-relaxed">
+                  Tests 2 to 10 include full Cambridge IELTS audio simulation, instant AI grading, and detailed band score breakdowns. Upgrade your plan to gain unlimited access.
+                </p>
+                <div className="space-y-3">
+                  <button
+                    onClick={() => {
+                      if (onOpenPricing) {
+                        onOpenPricing();
+                      } else {
+                        onGoBack();
+                      }
+                    }}
+                    className="w-full py-3 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>View Pricing & Upgrade</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (onSelectTestId) {
+                        onSelectTestId(1);
+                      } else {
+                        onGoBack();
+                      }
+                    }}
+                    className="w-full py-2.5 px-4 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-medium rounded-xl transition cursor-pointer"
+                  >
+                    Switch to Free Test 1
+                  </button>
+                  <button
+                    onClick={onGoBack}
+                    className="text-xs text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 transition py-1 cursor-pointer"
+                  >
+                    Go Back to Dashboard
+                  </button>
+                </div>
+              </div>
+            </div>
           ) : fetchError ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-stone-50 dark:bg-stone-900 z-10 p-6 space-y-4">
               <div className="p-3 bg-red-100 text-red-600 rounded-full dark:bg-red-950 dark:text-red-400">
@@ -1849,7 +1882,7 @@ export default function ListeningPanel({
               <p className="text-sm font-semibold text-red-600 dark:text-red-400 text-center">{fetchError}</p>
               <button
                 onClick={() => {
-                  loadListeningTest(testNumStr, rawUrl);
+                  loadListeningTest(testNumStr);
                 }}
                 className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-mono text-xs font-bold rounded-xl uppercase tracking-wider transition shadow-md cursor-pointer"
               >
