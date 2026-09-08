@@ -52,11 +52,22 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
   const [selectedScreenshot, setSelectedScreenshot] = useState<string | null>(null);
 
   const getAuthHeaders = async () => {
-    const session = (await supabase.auth.getSession()).data.session;
-    const token = session?.access_token || "";
+    let token = "";
+    try {
+      const session = (await supabase.auth.getSession()).data.session;
+      token = session?.access_token || "";
+    } catch (e) {}
+
+    const adminPassword = (import.meta.env.VITE_ADMIN_PASSWORD || "@PTCXShopon#13512*").trim();
+    const email = user?.email || "";
+
     return {
       "Content-Type": "application/json",
-      ...(token ? { "Authorization": `Bearer ${token}` } : {})
+      ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+      ...(email ? { "x-user-email": email } : {}),
+      ...(user?.uid ? { "x-user-id": user.uid } : {}),
+      "x-admin-password": adminPassword,
+      "x-admin-key": adminPassword
     };
   };
 

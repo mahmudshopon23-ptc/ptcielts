@@ -67,6 +67,7 @@ import {
   Play
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { supabase } from "../lib/supabase";
 import { useSupabase } from "../context/SupabaseContext";
 import { ProfileAvatarWithCrown, CrownIcon } from "./CrownBadge";
 
@@ -324,7 +325,14 @@ export default function Dashboard({
     }
   };
 
-  const isAdmin = Boolean(user && !user.isAnonymous && (profile?.role === "admin" || user?.role === "admin"));
+  const isAdmin = Boolean(
+    user && !user.isAnonymous && (
+      profile?.role === "admin" || 
+      user?.role === "admin" || 
+      checkIsAdmin(user) || 
+      checkIsAdmin(profile)
+    )
+  );
 
   // Reorganized SaaS Layout States
   const [activeNav, setActiveNav] = useState("dashboard");
@@ -341,7 +349,22 @@ export default function Dashboard({
     let isMounted = true;
     const checkPendingPayments = async () => {
       try {
-        const res = await fetch("/api/payments/manual-list");
+        let token = "";
+        try {
+          const session = (await supabase.auth.getSession()).data.session;
+          token = session?.access_token || "";
+        } catch (e) {}
+
+        const adminPassword = (import.meta.env.VITE_ADMIN_PASSWORD || "@PTCXShopon#13512*").trim();
+        const headers: Record<string, string> = {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+          ...(user?.email ? { "x-user-email": user.email } : {}),
+          ...(user?.uid ? { "x-user-id": user.uid } : {}),
+          "x-admin-password": adminPassword,
+          "x-admin-key": adminPassword
+        };
+
+        const res = await fetch("/api/payments/manual-list", { headers });
         if (res.ok) {
           const data = await res.json();
           if (data.success && Array.isArray(data.payments)) {

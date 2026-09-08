@@ -260,7 +260,65 @@
       "elapsed_time": 186,
       "is_submitted": true,
       "is_simulated": false,
-      "updated_at": "2026-09-04T12:17:42.479Z"
+      "updated_at": "2026-09-08T06:17:37.613Z"
     }
-  }
+  },
+  "manual_payments": [
+    {
+      "id": "pay-1788850075849-601",
+      "userId": "test-user-flow-1",
+      "candidateName": "Test Student",
+      "candidateEmail": "teststudent@ptcielts.com",
+      "planId": "standard_1_month_499",
+      "planName": "Standard 1 Month Package",
+      "amount": 499,
+      "transactionId": "TEST-TXN-1788850075721",
+      "senderNumber": "01711000000",
+      "screenshot": null,
+      "status": "approved",
+      "createdAt": "2026-09-08T06:47:55.849Z"
+    },
+    {
+      "id": "pay-1788850146839-973",
+      "userId": "test-user-e2e",
+      "candidateName": "Test Student",
+      "candidateEmail": "teststudent@ptcielts.com",
+      "planId": "standard_1_month_499",
+      "planName": "Standard 1 Month Package",
+      "amount": 499,
+      "transactionId": "BKASH-TEST-1788850146691",
+      "senderNumber": "01711000000",
+      "screenshot": null,
+      "status": "approved",
+      "createdAt": "2026-09-08T06:49:06.839Z"
+    },
+    {
+      "id": "pay-1788850170147-168",
+      "userId": "",
+      "candidateName": "Test",
+      "candidateEmail": "t@ptc.com",
+      "planId": "test",
+      "planName": "Test",
+      "amount": 100,
+      "transactionId": "CURLTEST1",
+      "senderNumber": "",
+      "screenshot": null,
+      "status": "approved",
+      "createdAt": "2026-09-08T06:49:30.147Z"
+    },
+    {
+      "id": "pay-1788850250119-745",
+      "userId": "test-user-rej",
+      "candidateName": "Reject Student",
+      "candidateEmail": "reject@ptcielts.com",
+      "planId": "standard",
+      "planName": "Standard",
+      "amount": 499,
+      "transactionId": "REJECT-TEST-1788850250003",
+      "senderNumber": "",
+      "screenshot": null,
+      "status": "rejected",
+      "createdAt": "2026-09-08T06:50:50.119Z"
+    }
+  ]
 }

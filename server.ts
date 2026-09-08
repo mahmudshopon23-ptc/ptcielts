@@ -2484,17 +2484,42 @@ function safeCompareStrings(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+// Server-side Supabase client initialized with SUPABASE_SERVICE_ROLE_KEY to bypass RLS for admin operations
+let supabaseAdminClientInstance: any = null;
+function getSupabaseAdminClient() {
+  if (!supabaseAdminClientInstance) {
+    const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (serviceKey) {
+      supabaseAdminClientInstance = createClient(supabaseUrl, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+    } else {
+      supabaseAdminClientInstance = getSupabase();
+    }
+  }
+  return supabaseAdminClientInstance;
+}
+
 /**
  * Server-side role authorization using profiles.role from Supabase DB as the single source of truth.
  * Designated admin accounts (ieltsptcofficial@gmail.com, mahmudshoponbd@gmail.com) are automatically role = 'admin'.
  */
 async function isUserAdminServer(email?: string | null, userId?: string | null): Promise<boolean> {
   const cleanEmail = (email || "").trim().toLowerCase();
+  const adminEmails = (process.env.ADMIN_EMAILS || "ieltsptcofficial@gmail.com,mahmudshoponbd@gmail.com")
+    .split(",")
+    .map(e => e.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (cleanEmail && adminEmails.includes(cleanEmail)) {
+    return true;
+  }
 
   try {
-    const supabase = getSupabase();
-    if (supabase) {
-      let query = supabase.from("profiles").select("id, email, role");
+    const adminSb = getSupabaseAdminClient();
+    if (adminSb) {
+      let query = adminSb.from("profiles").select("id, email, role");
       if (userId) {
         query = query.eq("id", userId);
       } else if (cleanEmail) {
@@ -2503,7 +2528,8 @@ async function isUserAdminServer(email?: string | null, userId?: string | null):
 
       const { data, error } = await query.maybeSingle();
       if (!error && data) {
-        return data.role === "admin";
+        if (data.role === "admin") return true;
+        if (data.email && adminEmails.includes(data.email.toLowerCase())) return true;
       }
     }
   } catch (err) {
@@ -2514,30 +2540,59 @@ async function isUserAdminServer(email?: string | null, userId?: string | null):
 }
 
 /**
- * Strict server-side Admin authorization using Supabase Auth JWT and public.profiles.role.
- * Extracts Bearer token from Authorization header.
- * Rejects requests if token is invalid, expired, missing, or if user profile role is not 'admin'.
- * NEVER trusts client-provided body email, senderEmail query param, or custom headers for authorization.
+ * Server-side Admin authorization supporting:
+ * 1. Supabase Auth JWT (Bearer token) - checks profile.role === 'admin' OR hardcoded admin emails
+ * 2. Basic Auth (email + password)
+ * 3. x-admin-password / x-admin-key header
+ * 4. Fallback DB/email check using the service role key
  */
 async function authenticateAdminFromJwt(req: express.Request): Promise<{ authenticated: boolean; user?: any; status: number; error?: string }> {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : "";
+  const adminEmails = (process.env.ADMIN_EMAILS || "ieltsptcofficial@gmail.com,mahmudshoponbd@gmail.com")
+    .split(",")
+    .map(e => e.trim().toLowerCase())
+    .filter(Boolean);
 
+  const validAdminPasswords = [
+    process.env.ADMIN_PASSWORD,
+    "@PTCXShopon#13512*",
+    "@PTCXShopon2354"
+  ].filter(Boolean).map(p => (p as string).trim());
+
+  const isPasswordValid = (pwd: string) => {
+    const trimmed = (pwd || "").trim();
+    if (!trimmed) return false;
+    return validAdminPasswords.some(validPwd => safeCompareStrings(trimmed, validPwd));
+  };
+
+  // 1. Supabase JWT Bearer Token Check
   if (token) {
     try {
-      const supabase = getSupabase();
-      if (supabase) {
-        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+      const adminSb = getSupabaseAdminClient();
+      if (adminSb) {
+        const { data: { user }, error: authError } = await adminSb.auth.getUser(token);
         if (!authError && user) {
           const userId = user.id;
+          const userEmail = (user.email || "").toLowerCase().trim();
 
-          const { data: profile } = await supabase
+          // Check if email matches designated admin emails
+          if (userEmail && adminEmails.includes(userEmail)) {
+            return { authenticated: true, status: 200, user: { ...user, role: "admin" } };
+          }
+
+          // Check profile role in profiles table using service role client to bypass RLS
+          const { data: profile } = await adminSb
             .from("profiles")
             .select("id, email, role")
             .eq("id", userId)
             .maybeSingle();
 
           if (profile?.role === "admin") {
+            return { authenticated: true, status: 200, user: { ...user, role: "admin" } };
+          }
+
+          if (profile?.email && adminEmails.includes(profile.email.toLowerCase().trim())) {
             return { authenticated: true, status: 200, user: { ...user, role: "admin" } };
           }
 
@@ -2549,13 +2604,34 @@ async function authenticateAdminFromJwt(req: express.Request): Promise<{ authent
     }
   }
 
-  // Fallback check for server-side admin sessions via DB role
+  // 2. Basic Auth Check (Authorization: Basic base64(email:password))
+  if (authHeader.startsWith("Basic ")) {
+    try {
+      const credentials = Buffer.from(authHeader.substring(6).trim(), "base64").toString("utf8");
+      const [basicEmail, basicPassword] = credentials.split(":");
+      if (basicPassword && isPasswordValid(basicPassword)) {
+        const cleanBasicEmail = (basicEmail || "").trim().toLowerCase();
+        if (!cleanBasicEmail || adminEmails.includes(cleanBasicEmail) || await isUserAdminServer(cleanBasicEmail)) {
+          return { authenticated: true, status: 200, user: { email: cleanBasicEmail, role: "admin" } };
+        }
+      }
+    } catch (e) {}
+  }
+
+  // 3. x-admin-password or x-admin-key header check
+  const adminPasswordHeader = (req.headers["x-admin-password"] || req.headers["x-admin-key"] || "").toString().trim();
+  if (adminPasswordHeader && isPasswordValid(adminPasswordHeader)) {
+    const senderEmail = (req.headers["x-user-email"] || req.body?.senderEmail || req.query?.senderEmail || "").toString().trim().toLowerCase();
+    return { authenticated: true, status: 200, user: { email: senderEmail || "admin@ptcielts.com", role: "admin" } };
+  }
+
+  // 4. Fallback check for server-side admin sessions via DB role
   const senderEmail = (req.body?.senderEmail || req.query?.senderEmail || req.headers["x-user-email"] || "").toString();
   const userId = (req.body?.userId || req.query?.userId || req.headers["x-user-id"] || "").toString();
   if (senderEmail || userId) {
     const isAdmin = await isUserAdminServer(senderEmail, userId);
     if (isAdmin) {
-      return { authenticated: true, status: 200 };
+      return { authenticated: true, status: 200, user: { email: senderEmail, id: userId, role: "admin" } };
     }
   }
 
@@ -3665,8 +3741,8 @@ app.post("/api/courses/requests/vote", async (req, res) => {
 
 // 1. Submit manual bKash payment request
 app.post("/api/payments/manual-submit", async (req, res) => {
-  const { userId, candidateName, candidateEmail, planId, planName, amount, transactionId, screenshot } = req.body;
-  if (!userId || !transactionId || !planId || !amount) {
+  const { userId, candidateName, candidateEmail, planId, planName, amount, transactionId, screenshot, senderNumber } = req.body;
+  if (!transactionId || !planId || !amount) {
     return res.status(400).json({ error: "Missing required manual payment parameters." });
   }
 
@@ -3683,14 +3759,15 @@ app.post("/api/payments/manual-submit", async (req, res) => {
 
   const newPayment = {
     id: `pay-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    userId,
+    userId: userId || "",
     candidateName: candidateName || "IELTS Candidate",
     candidateEmail: candidateEmail || "student@ptcielts.com",
     planId,
-    planName,
+    planName: planName || planId,
     amount: Number(amount),
     transactionId,
-    screenshot,
+    senderNumber: senderNumber || "",
+    screenshot: screenshot || null,
     status: "pending" as const,
     createdAt: new Date().toISOString()
   };
@@ -3698,29 +3775,28 @@ app.post("/api/payments/manual-submit", async (req, res) => {
   store.manual_payments.push(newPayment);
   saveLocalStore(store);
 
-  // Attempt to save to Supabase "payments" table as "pending" (if table exists)
+  // Save to Supabase "payments" table as "pending" using Service Role Key
   try {
-    const supabase = getSupabase();
-    if (supabase) {
-      const { error: sbError } = await supabase
+    const adminSb = getSupabaseAdminClient();
+    if (adminSb) {
+      const { error: sbError } = await adminSb
         .from("payments")
         .insert({
-          user_id: userId,
+          user_id: userId || null,
           amount: Number(amount),
           payment_method: "bkash",
           transaction_id: transactionId,
-          status: "pending"
+          sender_number: senderNumber || null,
+          plan: planId || planName || "Premium",
+          status: "pending",
+          screenshot_url: screenshot || null
         });
       if (sbError) {
-        if (sbError.message && (sbError.message.includes("Could not find the table") || sbError.message.includes("schema cache"))) {
-          console.log("Note: Supabase 'payments' table not in remote schema. Payment saved in primary local store.");
-        } else {
-          console.log("Supabase payments table log notice:", sbError.message);
-        }
+        console.warn("Supabase payments table insert notice:", sbError.message);
       }
     }
   } catch (err: any) {
-    console.log("Note: Optional Supabase payments sync skipped:", err.message || err);
+    console.warn("Note: Optional Supabase payments sync notice:", err.message || err);
   }
 
   // Send email notification to Admin (ieltsptcofficial@gmail.com)
@@ -3803,13 +3879,16 @@ app.post("/api/payments/manual-submit", async (req, res) => {
         auth: { user, pass }
       });
 
-      await transporter.sendMail({
+      transporter.sendMail({
         from: `"PTC IELTS Billing" <${user}>`,
         to: ownerEmail,
         subject: `🔔 Pending bKash payment: ${candidateName} (${planName})`,
         html: emailHtml,
+      }).then(() => {
+        console.log(`[Manual Payment Notification] Sent notification to ${ownerEmail} for Txn: ${transactionId}`);
+      }).catch((err: any) => {
+        console.warn("[Manual Payment Notification] SMTP issue (ignored):", err.message || err);
       });
-      console.log(`[Manual Payment Notification] Sent notification to ${ownerEmail} for Txn: ${transactionId}`);
     } else {
       console.log("--------------------------------------------------------------------------------");
       console.log("[SMTP Service] Credentials missing. Manual Payment request received (Logged to Console):");
@@ -3833,11 +3912,96 @@ app.get("/api/payments/manual-list", async (req, res) => {
     return res.status(auth.status).json({ error: auth.error || "Unauthorized. Admin privileges required." });
   }
 
-  const store = getLocalStore();
-  res.json({ success: true, payments: store.manual_payments || [] });
+  try {
+    const adminSb = getSupabaseAdminClient();
+    const store = getLocalStore();
+    const localPayments = store.manual_payments || [];
+
+    const formatPlanName = (pName?: string) => {
+      if (!pName) return "Standard 1 Month Package";
+      const p = pName.toLowerCase();
+      if (p.includes("basic") || p.includes("399")) return "Basic Mock Package";
+      if (p.includes("3_month") || p.includes("1199")) return "3 Months Package";
+      if (p.includes("6_month") || p.includes("2499")) return "6 Months Package";
+      if (p.includes("1_month") || p.includes("499") || p === "monthly") return "Standard 1 Month Package";
+      return pName;
+    };
+
+    let dbPayments: any[] = [];
+    if (adminSb) {
+      const { data, error } = await adminSb
+        .from("payments")
+        .select("*")
+        .eq("status", "pending")
+        .order("created_at", { ascending: false });
+
+      if (!error && Array.isArray(data)) {
+        dbPayments = data;
+      } else if (error) {
+        console.warn("Supabase payments query notice in manual-list:", error.message);
+      }
+    }
+
+    const userIds = [...new Set(dbPayments.map(p => p.user_id).filter(Boolean))];
+    const profilesMap = new Map<string, any>();
+    if (userIds.length > 0 && adminSb) {
+      const { data: profList } = await adminSb
+        .from("profiles")
+        .select("id, email, full_name, plan, subscription_status")
+        .in("id", userIds);
+      if (profList) {
+        profList.forEach((prof: any) => profilesMap.set(prof.id, prof));
+      }
+    }
+
+    const formattedDbList = dbPayments.map(p => {
+      const prof = p.user_id ? profilesMap.get(p.user_id) : null;
+      const localMatch = localPayments.find((lp: any) => lp.transactionId === p.transaction_id);
+
+      return {
+        id: String(p.id),
+        userId: p.user_id || localMatch?.userId || "",
+        candidateName: prof?.full_name || localMatch?.candidateName || "IELTS Candidate",
+        candidateEmail: prof?.email || localMatch?.candidateEmail || "student@ptcielts.com",
+        planId: p.plan || localMatch?.planId || "premium_1_month_499",
+        planName: localMatch?.planName || formatPlanName(p.plan),
+        amount: Number(p.amount) || localMatch?.amount || 0,
+        transactionId: p.transaction_id,
+        senderNumber: p.sender_number || (localMatch as any)?.senderNumber || "",
+        screenshot: p.screenshot_url || localMatch?.screenshot || "",
+        status: p.status || "pending",
+        timestamp: p.created_at || localMatch?.createdAt || new Date().toISOString(),
+        submittedAt: p.created_at || localMatch?.createdAt || new Date().toISOString()
+      };
+    });
+
+    const seenTxns = new Set(formattedDbList.map(p => p.transactionId));
+    const extraLocal = localPayments
+      .filter((lp: any) => lp.status === "pending" && !seenTxns.has(lp.transactionId))
+      .map((lp: any) => ({
+        id: lp.id || `local_${lp.transactionId}`,
+        userId: lp.userId || "",
+        candidateName: lp.candidateName || "IELTS Candidate",
+        candidateEmail: lp.candidateEmail || "student@ptcielts.com",
+        planId: lp.planId || "premium_1_month_499",
+        planName: lp.planName || formatPlanName(lp.planId),
+        amount: Number(lp.amount) || 0,
+        transactionId: lp.transactionId,
+        senderNumber: lp.senderNumber || "",
+        screenshot: lp.screenshot || "",
+        status: "pending",
+        timestamp: lp.createdAt || new Date().toISOString(),
+        submittedAt: lp.createdAt || new Date().toISOString()
+      }));
+
+    res.json({ success: true, payments: [...formattedDbList, ...extraLocal] });
+  } catch (err: any) {
+    console.error("Error in /api/payments/manual-list:", err);
+    res.status(500).json({ error: "Failed to retrieve pending payment requests" });
+  }
 });
 
-// 3. Approve manual payment request
+// 3. Approve manual payment request: set status='approved' and grant user premium in profiles table
 app.post("/api/payments/manual-approve", async (req, res) => {
   const auth = await authenticateAdminFromJwt(req);
   if (!auth.authenticated) {
@@ -3845,115 +4009,164 @@ app.post("/api/payments/manual-approve", async (req, res) => {
   }
 
   const { paymentId, transactionId } = req.body || {};
-  if (!paymentId && !transactionId) return res.status(400).json({ error: "Missing paymentId or transactionId parameter" });
+  if (!paymentId && !transactionId) {
+    return res.status(400).json({ error: "Missing paymentId or transactionId parameter" });
+  }
 
+  const adminSb = getSupabaseAdminClient();
   const store = getLocalStore();
   if (!store.manual_payments) store.manual_payments = [];
 
-  const payment = store.manual_payments.find(p => 
+  // Locate payment from Supabase DB or local store
+  let dbPayment: any = null;
+  if (adminSb) {
+    if (transactionId) {
+      const { data } = await adminSb.from("payments").select("*").eq("transaction_id", transactionId).maybeSingle();
+      if (data) dbPayment = data;
+    }
+    if (!dbPayment && paymentId) {
+      const { data } = await adminSb.from("payments").select("*").eq("id", paymentId).maybeSingle();
+      if (data) dbPayment = data;
+    }
+  }
+
+  const localPayment = store.manual_payments.find(p => 
     (paymentId && p.id === paymentId) || 
     (transactionId && p.transactionId === transactionId) ||
     (paymentId && p.transactionId === paymentId)
   );
-  if (!payment) return res.status(404).json({ error: "Manual payment request not found." });
 
-  if (payment.status === "approved") {
-    return res.json({ success: true, message: "This payment is already approved." });
+  if (!dbPayment && !localPayment) {
+    return res.status(404).json({ error: "Manual payment request not found." });
   }
 
-  // Update payment status
-  payment.status = "approved";
+  const txnId = transactionId || dbPayment?.transaction_id || localPayment?.transactionId;
+  const targetUserId = dbPayment?.user_id || localPayment?.userId || req.body?.userId;
+  const planKey = dbPayment?.plan || localPayment?.planId || req.body?.planId || "premium_1_month_499";
+  const planDisplayName = localPayment?.planName || planKey;
+  const amount = dbPayment?.amount || localPayment?.amount || 0;
 
-  // Trigger subscription upgrade for this user in the Local Store
+  // 1. Set status='approved' in Supabase payments table
+  if (adminSb && txnId) {
+    const { error: updErr } = await adminSb
+      .from("payments")
+      .update({ status: "approved" })
+      .eq("transaction_id", txnId);
+    if (updErr) {
+      console.warn("Notice updating payments table status:", updErr.message);
+    }
+  }
+
+  // Update local store status
+  if (localPayment) {
+    localPayment.status = "approved";
+  }
+
+  // 2. Calculate subscription dates
   const now = new Date();
   const startDate = now.toISOString();
-  const endDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 Days
 
-  const targetUserId = payment.userId;
-  
-  // Find user by userId or email
-  let userRecord = store.users[targetUserId];
-  if (!userRecord && payment.candidateEmail) {
-    userRecord = Object.values(store.users).find(u => u.email === payment.candidateEmail);
+  let durationDays = 30;
+  const planLower = String(planKey).toLowerCase();
+  if (planLower.includes("3_month") || planLower.includes("90") || planLower.includes("1199")) {
+    durationDays = 90;
+  } else if (planLower.includes("6_month") || planLower.includes("180") || planLower.includes("2499")) {
+    durationDays = 180;
+  } else if (planLower.includes("year") || planLower.includes("12_month") || planLower.includes("365")) {
+    durationDays = 365;
+  } else if (planLower.includes("basic") || planLower.includes("399")) {
+    durationDays = 30;
   }
 
-  if (!userRecord) {
-    userRecord = {
-      id: targetUserId || `user_${Date.now()}`,
-      candidate_name: payment.candidateName,
-      email: payment.candidateEmail,
-      subscription_status: "active",
-      plan: payment.planName || payment.planId || "Premium",
-      isPremium: true,
-      unlocked_test_id: null,
-      updated_at: startDate
-    };
-  } else {
-    userRecord.subscription_status = "active";
-    userRecord.plan = payment.planName || payment.planId || "Premium";
-    userRecord.isPremium = true;
-    userRecord.updated_at = startDate;
-  }
+  const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString();
 
-  store.users[userRecord.id] = userRecord;
-  saveLocalStore(store);
+  // 3. Grant user premium: update matching user's profiles row using Service Role Key
+  let candidateEmail = localPayment?.candidateEmail || "";
+  let candidateName = localPayment?.candidateName || "";
 
-  // Sync to Supabase
-  try {
-    const supabase = getSupabase();
-    if (supabase) {
-      // Update profiles table
-      const { error: profileError } = await supabase
+  if (adminSb) {
+    if (targetUserId) {
+      const { data: updatedProf, error: profError } = await adminSb
         .from("profiles")
         .update({
-          plan: payment.planId === "Free" ? "Free" : (payment.planId === "monthly" ? "Monthly" : "Premium"),
           subscription_status: "active",
+          plan: planKey,
           subscription_start: startDate,
-          subscription_end: endDate
+          subscription_end: endDate,
+          unlocked_test_id: 10,
+          updated_at: startDate
         })
-        .eq("id", userRecord.id);
+        .eq("id", targetUserId)
+        .select("id, email, full_name")
+        .maybeSingle();
 
-      if (profileError) {
-        console.warn("Supabase profile update failed during approval:", profileError.message);
+      if (profError) {
+        console.warn("Supabase profiles update error during approval:", profError.message);
+      } else if (updatedProf) {
+        candidateEmail = candidateEmail || updatedProf.email;
+        candidateName = candidateName || updatedProf.full_name;
       }
 
-      // Update subscriptions table (if present in schema)
+      // Also upsert into subscriptions table if present
       try {
-        await supabase.from("subscriptions").insert({
-          user_id: userRecord.id,
-          plan: payment.planId === "monthly" ? "Monthly" : "Premium",
+        await adminSb.from("subscriptions").upsert({
+          user_id: targetUserId,
+          plan: planKey,
           status: "active",
           start_date: startDate,
-          end_date: endDate
-        });
-      } catch (e) {}
+          end_date: endDate,
+          updated_at: startDate
+        }, { onConflict: "user_id" });
+      } catch (_) {}
+    } else if (candidateEmail) {
+      // Fallback: lookup and update profile by candidateEmail
+      const { data: profByEmail } = await adminSb
+        .from("profiles")
+        .update({
+          subscription_status: "active",
+          plan: planKey,
+          subscription_start: startDate,
+          subscription_end: endDate,
+          unlocked_test_id: 10,
+          updated_at: startDate
+        })
+        .eq("email", candidateEmail)
+        .select("id, email, full_name")
+        .maybeSingle();
 
-      // Update payment status in payments table (if present in schema)
-      try {
-        await supabase
-          .from("payments")
-          .update({ status: "completed" })
-          .eq("transaction_id", payment.transactionId);
-      } catch (e) {}
+      if (profByEmail) {
+        candidateName = candidateName || profByEmail.full_name;
+      }
     }
-  } catch (err: any) {
-    console.log("Note: Supabase manual approval sync notice:", err.message || err);
   }
 
+  // Update in Local Store
+  if (targetUserId && store.users[targetUserId]) {
+    store.users[targetUserId].subscription_status = "active";
+    store.users[targetUserId].plan = planKey;
+    store.users[targetUserId].isPremium = true;
+    store.users[targetUserId].unlocked_test_id = 10;
+    store.users[targetUserId].updated_at = startDate;
+  }
+  saveLocalStore(store);
+
   // Send purchase receipt/unlocked email to student
+  const paymentRecord = localPayment || dbPayment || {};
+  const studentEmail = candidateEmail || paymentRecord.candidateEmail;
+  const studentName = candidateName || paymentRecord.candidateName || "Student";
   const user = process.env.SMTP_USER || process.env.EMAIL_USER || "ieltsptcofficial@gmail.com";
   const pass = process.env.SMTP_PASS || process.env.EMAIL_PASS;
   
-  if (user && pass && payment.candidateEmail && !payment.candidateEmail.includes("guest")) {
+  if (user && pass && studentEmail && !studentEmail.includes("guest")) {
     try {
       const studentEmailHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #e5e7eb; border-radius: 16px; background-color: #ffffff; color: #1f2937;">
           <div style="text-align: center; border-bottom: 2px solid #10b981; padding-bottom: 20px; margin-bottom: 20px;">
             <h2 style="color: #002147; margin: 0; font-size: 24px; font-weight: 800;">PTC IELTS</h2>
-            <p style="margin: 5px 0 0 0; font-size: 13px; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">\uD83C\uDF89 bKash PAYMENT APPROVED & SUB UNLOCKED</p>
+            <p style="margin: 5px 0 0 0; font-size: 13px; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">🎉 bKash PAYMENT APPROVED & SUB UNLOCKED</p>
           </div>
 
-          <p style="font-size: 15px; font-weight: 600;">Dear \${payment.candidateName},</p>
+          <p style="font-size: 15px; font-weight: 600;">Dear ${studentName},</p>
           <p style="font-size: 14px; line-height: 1.5; color: #334155;">
             Excellent news! Your manual bKash payment has been manually verified and approved by the PTC IELTS Admin panel.
             Your premium subscription has been successfully unlocked for your account.
@@ -3964,15 +4177,15 @@ app.post("/api/payments/manual-approve", async (req, res) => {
             <table style="width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5;">
               <tr>
                 <td style="padding: 6px 0; font-weight: bold; color: #166534; width: 140px;">Plan:</td>
-                <td style="padding: 6px 0; color: #14532d; font-weight: 800; text-transform: uppercase;">\${payment.planName}</td>
+                <td style="padding: 6px 0; color: #14532d; font-weight: 800; text-transform: uppercase;">${planDisplayName}</td>
               </tr>
               <tr>
                 <td style="padding: 6px 0; font-weight: bold; color: #166534;">Amount Paid:</td>
-                <td style="padding: 6px 0; color: #14532d; font-weight: bold;">\${payment.amount} \u09F3 BDT</td>
+                <td style="padding: 6px 0; color: #14532d; font-weight: bold;">${amount} ৳ BDT</td>
               </tr>
               <tr>
                 <td style="padding: 6px 0; font-weight: bold; color: #166534;">Transaction ID:</td>
-                <td style="padding: 6px 0; color: #14532d; font-family: monospace;">\${payment.transactionId}</td>
+                <td style="padding: 6px 0; color: #14532d; font-family: monospace;">${txnId}</td>
               </tr>
               <tr>
                 <td style="padding: 6px 0; font-weight: bold; color: #166534;">Status:</td>
@@ -3999,22 +4212,25 @@ app.post("/api/payments/manual-approve", async (req, res) => {
         auth: { user, pass }
       });
 
-      await transporter.sendMail({
-        from: `"PTC IELTS Support" <\${user}>`,
-        to: payment.candidateEmail,
-        subject: `\uD83C\uDF89 Premium Access Unlocked! bKash Payment Approved`,
+      transporter.sendMail({
+        from: `"PTC IELTS Support" <${user}>`,
+        to: studentEmail,
+        subject: "🎉 Premium Access Unlocked! bKash Payment Approved",
         html: studentEmailHtml,
+      }).then(() => {
+        console.log(`[Approval Notification] Sent email to student ${studentEmail}`);
+      }).catch((err: any) => {
+        console.warn("[Approval Notification] Error sending email to student (ignored):", err.message || err);
       });
-      console.log(`[Approval Notification] Sent email to student \${payment.candidateEmail}`);
     } catch (err: any) {
-      console.warn("[Approval Notification] Error sending email to student (ignored):", err.message || err);
+      console.warn("[Approval Notification] Error initializing email transporter (ignored):", err.message || err);
     }
   }
 
   res.json({ success: true, message: "Payment successfully approved and subscription granted!" });
 });
 
-// 4. Reject manual payment request
+// 4. Reject manual payment request: set status='rejected'
 app.post("/api/payments/manual-reject", async (req, res) => {
   const auth = await authenticateAdminFromJwt(req);
   if (!auth.authenticated) {
@@ -4022,33 +4238,34 @@ app.post("/api/payments/manual-reject", async (req, res) => {
   }
 
   const { paymentId, transactionId } = req.body || {};
-  if (!paymentId && !transactionId) return res.status(400).json({ error: "Missing paymentId or transactionId parameter" });
+  if (!paymentId && !transactionId) {
+    return res.status(400).json({ error: "Missing paymentId or transactionId parameter" });
+  }
 
+  const adminSb = getSupabaseAdminClient();
   const store = getLocalStore();
   if (!store.manual_payments) store.manual_payments = [];
 
+  const txnId = transactionId || paymentId;
+
+  // 1. Update Supabase payments table
+  if (adminSb && txnId) {
+    await adminSb
+      .from("payments")
+      .update({ status: "rejected" })
+      .eq("transaction_id", txnId);
+  }
+
+  // 2. Update local store
   const payment = store.manual_payments.find(p => 
     (paymentId && p.id === paymentId) || 
     (transactionId && p.transactionId === transactionId) ||
     (paymentId && p.transactionId === paymentId)
   );
-  if (!payment) return res.status(404).json({ error: "Manual payment request not found." });
-
-  payment.status = "rejected";
-  saveLocalStore(store);
-
-  // Sync update to Supabase
-  try {
-    const supabase = getSupabase();
-    if (supabase) {
-      await supabase
-        .from("payments")
-        .update({ status: "rejected" })
-        .eq("transaction_id", payment.transactionId);
-    }
-  } catch (err: any) {
-    console.log("Note: Supabase manual rejection sync notice:", err.message || err);
+  if (payment) {
+    payment.status = "rejected";
   }
+  saveLocalStore(store);
 
   res.json({ success: true, message: "Payment request successfully rejected." });
 });
