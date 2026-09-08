@@ -2540,102 +2540,53 @@ async function isUserAdminServer(email?: string | null, userId?: string | null):
 }
 
 /**
- * Server-side Admin authorization supporting:
- * 1. Supabase Auth JWT (Bearer token) - checks profile.role === 'admin' OR hardcoded admin emails
- * 2. Basic Auth (email + password)
- * 3. x-admin-password / x-admin-key header
- * 4. Fallback DB/email check using the service role key
+ * Server-side Admin authorization:
+ * Authenticates ONLY by verifying the Bearer JWT against Supabase Auth,
+ * and checking the user's profile.role == 'admin' in the database.
+ * No hardcoded passwords, fallback headers, or unauthenticated email bypasses.
+ * Missing/invalid token => 401 Unauthorized
+ * Non-admin user => 403 Forbidden
  */
 async function authenticateAdminFromJwt(req: express.Request): Promise<{ authenticated: boolean; user?: any; status: number; error?: string }> {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : "";
-  const adminEmails = (process.env.ADMIN_EMAILS || "ieltsptcofficial@gmail.com,mahmudshoponbd@gmail.com")
-    .split(",")
-    .map(e => e.trim().toLowerCase())
-    .filter(Boolean);
 
-  const validAdminPasswords = [
-    process.env.ADMIN_PASSWORD,
-    "@PTCXShopon#13512*",
-    "@PTCXShopon2354"
-  ].filter(Boolean).map(p => (p as string).trim());
+  if (!token) {
+    return { authenticated: false, status: 401, error: "Unauthorized. Valid Supabase session Bearer token required." };
+  }
 
-  const isPasswordValid = (pwd: string) => {
-    const trimmed = (pwd || "").trim();
-    if (!trimmed) return false;
-    return validAdminPasswords.some(validPwd => safeCompareStrings(trimmed, validPwd));
-  };
-
-  // 1. Supabase JWT Bearer Token Check
-  if (token) {
-    try {
-      const adminSb = getSupabaseAdminClient();
-      if (adminSb) {
-        const { data: { user }, error: authError } = await adminSb.auth.getUser(token);
-        if (!authError && user) {
-          const userId = user.id;
-          const userEmail = (user.email || "").toLowerCase().trim();
-
-          // Check if email matches designated admin emails
-          if (userEmail && adminEmails.includes(userEmail)) {
-            return { authenticated: true, status: 200, user: { ...user, role: "admin" } };
-          }
-
-          // Check profile role in profiles table using service role client to bypass RLS
-          const { data: profile } = await adminSb
-            .from("profiles")
-            .select("id, email, role")
-            .eq("id", userId)
-            .maybeSingle();
-
-          if (profile?.role === "admin") {
-            return { authenticated: true, status: 200, user: { ...user, role: "admin" } };
-          }
-
-          if (profile?.email && adminEmails.includes(profile.email.toLowerCase().trim())) {
-            return { authenticated: true, status: 200, user: { ...user, role: "admin" } };
-          }
-
-          return { authenticated: false, status: 403, error: "Forbidden. Admin privileges required." };
-        }
-      }
-    } catch (err: any) {
-      console.warn("JWT verification notice:", err.message);
+  try {
+    const adminSb = getSupabaseAdminClient();
+    if (!adminSb) {
+      return { authenticated: false, status: 500, error: "Server configuration error: Database client not available." };
     }
-  }
 
-  // 2. Basic Auth Check (Authorization: Basic base64(email:password))
-  if (authHeader.startsWith("Basic ")) {
-    try {
-      const credentials = Buffer.from(authHeader.substring(6).trim(), "base64").toString("utf8");
-      const [basicEmail, basicPassword] = credentials.split(":");
-      if (basicPassword && isPasswordValid(basicPassword)) {
-        const cleanBasicEmail = (basicEmail || "").trim().toLowerCase();
-        if (!cleanBasicEmail || adminEmails.includes(cleanBasicEmail) || await isUserAdminServer(cleanBasicEmail)) {
-          return { authenticated: true, status: 200, user: { email: cleanBasicEmail, role: "admin" } };
-        }
-      }
-    } catch (e) {}
-  }
-
-  // 3. x-admin-password or x-admin-key header check
-  const adminPasswordHeader = (req.headers["x-admin-password"] || req.headers["x-admin-key"] || "").toString().trim();
-  if (adminPasswordHeader && isPasswordValid(adminPasswordHeader)) {
-    const senderEmail = (req.headers["x-user-email"] || req.body?.senderEmail || req.query?.senderEmail || "").toString().trim().toLowerCase();
-    return { authenticated: true, status: 200, user: { email: senderEmail || "admin@ptcielts.com", role: "admin" } };
-  }
-
-  // 4. Fallback check for server-side admin sessions via DB role
-  const senderEmail = (req.body?.senderEmail || req.query?.senderEmail || req.headers["x-user-email"] || "").toString();
-  const userId = (req.body?.userId || req.query?.userId || req.headers["x-user-id"] || "").toString();
-  if (senderEmail || userId) {
-    const isAdmin = await isUserAdminServer(senderEmail, userId);
-    if (isAdmin) {
-      return { authenticated: true, status: 200, user: { email: senderEmail, id: userId, role: "admin" } };
+    // 1. Verify Bearer JWT against Supabase Auth
+    const { data: { user }, error: authError } = await adminSb.auth.getUser(token);
+    if (authError || !user) {
+      return { authenticated: false, status: 401, error: "Unauthorized. Invalid or expired session token." };
     }
-  }
 
-  return { authenticated: false, status: 401, error: "Unauthorized. Admin credentials or valid session token required." };
+    // 2. Query user's profile from database to verify role === 'admin'
+    const { data: profile, error: profileError } = await adminSb
+      .from("profiles")
+      .select("id, email, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      return { authenticated: false, status: 403, error: "Forbidden. User profile not found in database." };
+    }
+
+    if (profile.role !== "admin") {
+      return { authenticated: false, status: 403, error: "Forbidden. Admin privileges required." };
+    }
+
+    return { authenticated: true, status: 200, user: { ...user, role: "admin", profile } };
+  } catch (err: any) {
+    console.warn("JWT verification error:", err.message || err);
+    return { authenticated: false, status: 401, error: "Unauthorized. Session verification failed." };
+  }
 }
 
 const isUserAdmin = async (email: string, userId?: string) => {
@@ -2679,11 +2630,11 @@ app.post("/api/auth/verify-admin", async (req, res) => {
 
   const cleanEmail = String(email).trim().toLowerCase();
   const isAdmin = await isUserAdminServer(cleanEmail);
-  const serverAdminPassword = (process.env.ADMIN_PASSWORD || "@PTCXShopon2354").trim();
+  const serverAdminPassword = (process.env.ADMIN_PASSWORD || "").trim();
   const inputPassword = password !== undefined && password !== null ? String(password).trim() : "";
 
   // Perform constant-time password comparison
-  const isPasswordValid = inputPassword.length > 0 && safeCompareStrings(inputPassword, serverAdminPassword);
+  const isPasswordValid = Boolean(serverAdminPassword && inputPassword && safeCompareStrings(inputPassword, serverAdminPassword));
 
   if (!isAdmin || !isPasswordValid) {
     // Increment failed rate limit count

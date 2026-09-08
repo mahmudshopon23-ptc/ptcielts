@@ -58,16 +58,13 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
       token = session?.access_token || "";
     } catch (e) {}
 
-    const adminPassword = (import.meta.env.VITE_ADMIN_PASSWORD || "@PTCXShopon#13512*").trim();
     const email = user?.email || "";
 
     return {
       "Content-Type": "application/json",
       ...(token ? { "Authorization": `Bearer ${token}` } : {}),
-      ...(email ? { "x-user-email": email } : {}),
       ...(user?.uid ? { "x-user-id": user.uid } : {}),
-      "x-admin-password": adminPassword,
-      "x-admin-key": adminPassword
+      ...(email ? { "x-user-email": email } : {})
     };
   };
 

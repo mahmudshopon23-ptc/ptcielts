@@ -355,13 +355,10 @@ export default function Dashboard({
           token = session?.access_token || "";
         } catch (e) {}
 
-        const adminPassword = (import.meta.env.VITE_ADMIN_PASSWORD || "@PTCXShopon#13512*").trim();
         const headers: Record<string, string> = {
           ...(token ? { "Authorization": `Bearer ${token}` } : {}),
-          ...(user?.email ? { "x-user-email": user.email } : {}),
           ...(user?.uid ? { "x-user-id": user.uid } : {}),
-          "x-admin-password": adminPassword,
-          "x-admin-key": adminPassword
+          ...(user?.email ? { "x-user-email": user.email } : {})
         };
 
         const res = await fetch("/api/payments/manual-list", { headers });
