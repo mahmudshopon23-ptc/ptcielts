@@ -33,6 +33,7 @@ import {
   FileText
 } from "lucide-react";
 import { useSupabase } from "../context/SupabaseContext";
+import { supabase } from "../lib/supabase";
 
 // Interface for examiner character profiles
 interface Examiner {
@@ -456,10 +457,17 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
   // Fetch or generate dynamic Speaking Script from server on start
   const fetchSpeakingScript = async () => {
     try {
+      let sessionToken = "";
+      try {
+        const session = (await supabase.auth.getSession()).data.session;
+        sessionToken = session?.access_token || "";
+      } catch (_) {}
+
       const response = await fetch("/api/speaking/generate-script", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
+          ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {}),
           "x-user-id": user?.uid || "",
           "x-user-email": user?.email || ""
         },
@@ -720,9 +728,20 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
   const enhanceAnswerIfPossible = async (key: string, rawAnswer: string) => {
     if (!rawAnswer || rawAnswer === "[No response recorded]" || rawAnswer.trim().length === 0) return;
     try {
+      let sessionToken = "";
+      try {
+        const session = (await supabase.auth.getSession()).data.session;
+        sessionToken = session?.access_token || "";
+      } catch (_) {}
+
       const response = await fetch("/api/speaking/enhance-transcript", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {}),
+          "x-user-id": user?.uid || "",
+          "x-user-email": user?.email || ""
+        },
         body: JSON.stringify({ rawText: rawAnswer, questionText: currentQuestionTextRef.current })
       });
       if (response.ok) {
@@ -985,10 +1004,17 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
     try {
       let result: any = null;
       try {
+        let sessionToken = "";
+        try {
+          const session = (await supabase.auth.getSession()).data.session;
+          sessionToken = session?.access_token || "";
+        } catch (_) {}
+
         const response = await fetch("/api/speaking/evaluate", {
           method: "POST",
           headers: { 
             "Content-Type": "application/json",
+            ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {}),
             "x-user-id": user?.uid || "",
             "x-user-email": user?.email || ""
           },

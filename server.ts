@@ -753,11 +753,114 @@ async function verifySubscriptionServer(userId?: string, userEmail?: string): Pr
   return { isPremium: false, reason: "No active premium subscription found." };
 }
 
+// Server-side Supabase client initialized with SUPABASE_SERVICE_ROLE_KEY to bypass RLS
+let supabaseAdminClientInstance: any = null;
+function getSupabaseAdminClient() {
+  if (!supabaseAdminClientInstance) {
+    const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (serviceKey) {
+      supabaseAdminClientInstance = createClient(supabaseUrl, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+    } else {
+      supabaseAdminClientInstance = getSupabase();
+    }
+  }
+  return supabaseAdminClientInstance;
+}
+
+/**
+ * Server-side authentication for AI endpoints:
+ * Validates Supabase Bearer session token.
+ * Rejects missing or invalid JWTs with 401 Unauthorized.
+ */
+async function authenticateUserFromJwt(req: express.Request): Promise<{ authenticated: boolean; user?: any; status: number; error?: string }> {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : "";
+
+  if (!token) {
+    return { authenticated: false, status: 401, error: "Unauthorized. Valid Supabase Bearer session token required." };
+  }
+
+  try {
+    const adminSb = getSupabaseAdminClient();
+    if (!adminSb) {
+      return { authenticated: false, status: 500, error: "Server configuration error: Database client not available." };
+    }
+
+    const { data: { user }, error: authError } = await adminSb.auth.getUser(token);
+    if (authError || !user) {
+      return { authenticated: false, status: 401, error: "Unauthorized. Invalid or expired session token." };
+    }
+
+    return { authenticated: true, status: 200, user };
+  } catch (err: any) {
+    console.warn("[AI Auth] JWT verification error:", err.message || err);
+    return { authenticated: false, status: 401, error: "Unauthorized. Session verification failed." };
+  }
+}
+
+/**
+ * In-memory sliding window rate limiter:
+ * Limits each authenticated user to 20 requests per hour (3,600,000 ms).
+ * Automatically prunes timestamps older than 1 hour.
+ */
+const userAiRequestTimestamps = new Map<string, number[]>();
+const AI_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+const AI_RATE_LIMIT_MAX_REQUESTS = 20;
+
+function checkAiRateLimit(userId: string): { allowed: boolean; retryAfterSeconds?: number; currentCount?: number } {
+  const now = Date.now();
+  const timestamps = (userAiRequestTimestamps.get(userId) || []).filter(ts => now - ts < AI_RATE_LIMIT_WINDOW_MS);
+
+  if (timestamps.length >= AI_RATE_LIMIT_MAX_REQUESTS) {
+    const oldest = timestamps[0];
+    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + AI_RATE_LIMIT_WINDOW_MS - now) / 1000));
+    userAiRequestTimestamps.set(userId, timestamps);
+    return { allowed: false, retryAfterSeconds, currentCount: timestamps.length };
+  }
+
+  timestamps.push(now);
+  userAiRequestTimestamps.set(userId, timestamps);
+  return { allowed: true, currentCount: timestamps.length };
+}
+
+// Periodic cleanup of stale rate limiter entries (every 15 minutes)
+setInterval(() => {
+  const now = Date.now();
+  for (const [uid, timestamps] of userAiRequestTimestamps.entries()) {
+    const active = timestamps.filter(ts => now - ts < AI_RATE_LIMIT_WINDOW_MS);
+    if (active.length === 0) {
+      userAiRequestTimestamps.delete(uid);
+    } else {
+      userAiRequestTimestamps.set(uid, active);
+    }
+  }
+}, 15 * 60 * 1000).unref();
+
 // 2. API Endpoint: IELTS writing evaluation
 app.post("/api/writing/evaluate", async (req, res) => {
+  // 1. Authenticate user via Supabase Bearer JWT
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
+  }
+
+  // 2. Rate limit: 20 requests per hour per authenticated user
+  const rateLimit = checkAiRateLimit(auth.user.id);
+  if (!rateLimit.allowed) {
+    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
+    return res.status(429).json({
+      success: false,
+      error: `Rate limit exceeded. You can perform up to 20 evaluation requests per hour. Please try again in ${rateLimit.retryAfterSeconds} seconds.`,
+      retryAfterSeconds: rateLimit.retryAfterSeconds
+    });
+  }
+
   const { task1Text, task2Text, selectedTestId, task1PromptText, task2PromptText, userId, userEmail: bodyEmail } = req.body;
-  const reqUserId = userId || (req.headers["x-user-id"] as string);
-  const reqUserEmail = bodyEmail || (req.headers["x-user-email"] as string);
+  const reqUserId = auth.user.id || userId || (req.headers["x-user-id"] as string);
+  const reqUserEmail = auth.user.email || bodyEmail || (req.headers["x-user-email"] as string);
 
   // Verify premium subscription access server-side (allow practice evaluation for all candidates)
   const subCheck = await verifySubscriptionServer(reqUserId, reqUserEmail);
@@ -1258,6 +1361,23 @@ ${message}
 
 // 4. API Endpoint: Generate Dynamic Speaking Script
 app.post("/api/speaking/generate-script", async (req, res) => {
+  // 1. Authenticate user via Supabase Bearer JWT
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
+  }
+
+  // 2. Rate limit: 20 requests per hour per authenticated user
+  const rateLimit = checkAiRateLimit(auth.user.id);
+  if (!rateLimit.allowed) {
+    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
+    return res.status(429).json({
+      success: false,
+      error: `Rate limit exceeded. You can perform up to 20 evaluation requests per hour. Please try again in ${rateLimit.retryAfterSeconds} seconds.`,
+      retryAfterSeconds: rateLimit.retryAfterSeconds
+    });
+  }
+
   const fallbackScript = {
     topic: "Digital Communication & Social Media Platforms",
     part1: [
@@ -1329,9 +1449,26 @@ Ensure the questions are challenging, academic, and formatted exactly as standar
 
 // 5. API Endpoint: Evaluate Spoken Responses
 app.post("/api/speaking/evaluate", async (req, res) => {
+  // 1. Authenticate user via Supabase Bearer JWT
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
+  }
+
+  // 2. Rate limit: 20 requests per hour per authenticated user
+  const rateLimit = checkAiRateLimit(auth.user.id);
+  if (!rateLimit.allowed) {
+    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
+    return res.status(429).json({
+      success: false,
+      error: `Rate limit exceeded. You can perform up to 20 evaluation requests per hour. Please try again in ${rateLimit.retryAfterSeconds} seconds.`,
+      retryAfterSeconds: rateLimit.retryAfterSeconds
+    });
+  }
+
   const { script, answers, userId, userEmail: bodyEmail } = req.body;
-  const reqUserId = userId || (req.headers["x-user-id"] as string);
-  const reqUserEmail = bodyEmail || (req.headers["x-user-email"] as string);
+  const reqUserId = auth.user.id || userId || (req.headers["x-user-id"] as string);
+  const reqUserEmail = auth.user.email || bodyEmail || (req.headers["x-user-email"] as string);
 
   // Check subscription access server-side (logs user access, allows continuous evaluation)
   const subCheck = await verifySubscriptionServer(reqUserId, reqUserEmail);
@@ -1463,6 +1600,23 @@ Produce the evaluation strictly in JSON format matching this schema:
 
 // 6. API Endpoint: Enhance Student Spoken Transcription with OpenRouter
 app.post("/api/speaking/enhance-transcript", async (req, res) => {
+  // 1. Authenticate user via Supabase Bearer JWT
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
+  }
+
+  // 2. Rate limit: 20 requests per hour per authenticated user
+  const rateLimit = checkAiRateLimit(auth.user.id);
+  if (!rateLimit.allowed) {
+    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
+    return res.status(429).json({
+      success: false,
+      error: `Rate limit exceeded. You can perform up to 20 evaluation requests per hour. Please try again in ${rateLimit.retryAfterSeconds} seconds.`,
+      retryAfterSeconds: rateLimit.retryAfterSeconds
+    });
+  }
+
   const { rawText, questionText } = req.body;
 
   if (!rawText || rawText.trim().length === 0) {
@@ -2485,23 +2639,6 @@ function safeCompareStrings(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-// Server-side Supabase client initialized with SUPABASE_SERVICE_ROLE_KEY to bypass RLS for admin operations
-let supabaseAdminClientInstance: any = null;
-function getSupabaseAdminClient() {
-  if (!supabaseAdminClientInstance) {
-    const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (serviceKey) {
-      supabaseAdminClientInstance = createClient(supabaseUrl, serviceKey, {
-        auth: { persistSession: false, autoRefreshToken: false }
-      });
-    } else {
-      supabaseAdminClientInstance = getSupabase();
-    }
-  }
-  return supabaseAdminClientInstance;
-}
-
 /**
  * Server-side role authorization using profiles.role from Supabase DB as the single source of truth.
  * Designated admin accounts (ieltsptcofficial@gmail.com, mahmudshoponbd@gmail.com) are automatically role = 'admin'.
@@ -2549,11 +2686,9 @@ async function isUserAdminServer(email?: string | null, userId?: string | null):
  * Non-admin user => 403 Forbidden
  */
 async function authenticateAdminFromJwt(req: express.Request): Promise<{ authenticated: boolean; user?: any; status: number; error?: string }> {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : "";
-
-  if (!token) {
-    return { authenticated: false, status: 401, error: "Unauthorized. Valid Supabase session Bearer token required." };
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return { authenticated: false, status: auth.status, error: auth.error };
   }
 
   try {
@@ -2562,17 +2697,11 @@ async function authenticateAdminFromJwt(req: express.Request): Promise<{ authent
       return { authenticated: false, status: 500, error: "Server configuration error: Database client not available." };
     }
 
-    // 1. Verify Bearer JWT against Supabase Auth
-    const { data: { user }, error: authError } = await adminSb.auth.getUser(token);
-    if (authError || !user) {
-      return { authenticated: false, status: 401, error: "Unauthorized. Invalid or expired session token." };
-    }
-
-    // 2. Query user's profile from database to verify role === 'admin'
+    // Query user's profile from database to verify role === 'admin'
     const { data: profile, error: profileError } = await adminSb
       .from("profiles")
       .select("id, email, role")
-      .eq("id", user.id)
+      .eq("id", auth.user.id)
       .maybeSingle();
 
     if (profileError || !profile) {
@@ -2583,9 +2712,9 @@ async function authenticateAdminFromJwt(req: express.Request): Promise<{ authent
       return { authenticated: false, status: 403, error: "Forbidden. Admin privileges required." };
     }
 
-    return { authenticated: true, status: 200, user: { ...user, role: "admin", profile } };
+    return { authenticated: true, status: 200, user: { ...auth.user, role: "admin", profile } };
   } catch (err: any) {
-    console.warn("JWT verification error:", err.message || err);
+    console.warn("JWT verification error in admin check:", err.message || err);
     return { authenticated: false, status: 401, error: "Unauthorized. Session verification failed." };
   }
 }

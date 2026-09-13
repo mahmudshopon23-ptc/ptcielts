@@ -6,13 +6,9 @@ import {
   Send, MessageSquare, Compass, Eye, ClipboardList, BarChart3,
   LineChart, PieChart, Table2, Map, MapPin, LayoutGrid
 } from "lucide-react";
-import { 
-  writingTask1List, 
-  writingTask2List, 
-  WritingTask1, 
-  WritingTask2 
-} from "../data/writingTasks";
+import { writingTask1List, writingTask2List, WritingTask1, WritingTask2 } from "../data/writingTasks";
 import { useSupabase } from "../context/SupabaseContext";
+import { supabase } from "../lib/supabase";
 import Navbar from "./Navbar";
 
 interface WritingPanelProps {
@@ -355,10 +351,17 @@ export default function WritingPanel({
 
       let evalData: any = null;
       try {
+        let sessionToken = "";
+        try {
+          const session = (await supabase.auth.getSession()).data.session;
+          sessionToken = session?.access_token || "";
+        } catch (_) {}
+
         const response = await fetch("/api/writing/evaluate", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {}),
             "x-user-id": user?.uid || "",
             "x-user-email": user?.email || ""
           },
@@ -466,10 +469,17 @@ export default function WritingPanel({
 
       let evalData: any = null;
       try {
+        let sessionToken = "";
+        try {
+          const session = (await supabase.auth.getSession()).data.session;
+          sessionToken = session?.access_token || "";
+        } catch (_) {}
+
         const response = await fetch("/api/writing/evaluate", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {}),
             "x-user-id": user?.uid || "",
             "x-user-email": user?.email || ""
           },
