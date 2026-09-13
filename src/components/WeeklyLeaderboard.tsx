@@ -91,7 +91,44 @@ export default function WeeklyLeaderboard({
       const userMap = new Map<string, DatabaseLeaderboardUser>();
       const now = Date.now();
 
-      // 1. Fetch users, profiles, and score records directly from Supabase
+      // 1. Fetch live community leaderboard directly from server endpoint (built server-side via Supabase Admin / Service Role)
+      try {
+        const res = await fetch("/api/community/weekly-leaderboard");
+        if (res.ok) {
+          const json = await res.json();
+          if (json.leaderboard && Array.isArray(json.leaderboard)) {
+            json.leaderboard.forEach((sp: any) => {
+              if (!sp.email && !sp.id) return;
+              const spName = sp.name || "IELTS Candidate";
+              const spAvatar = sp.avatar || null;
+              const validSpAvatar = (spAvatar && typeof spAvatar === "string" && spAvatar.length > 5 && (spAvatar.startsWith("http") || spAvatar.startsWith("data:") || spAvatar.startsWith("/"))) ? spAvatar : null;
+
+              const isCurrentUser = Boolean(user && (user.uid === sp.id || (user.email && sp.email && user.email.toLowerCase() === sp.email.toLowerCase())));
+
+              userMap.set(sp.id || sp.email, {
+                id: sp.id || sp.email,
+                name: spName,
+                email: sp.email,
+                avatar: validSpAvatar,
+                equippedCrown: sp.equippedCrown || null,
+                targetBand: sp.targetBand || "7.5",
+                weeklyMocksCount: Number(sp.weeklyMocksCount) || 0,
+                weeklyAvgBand: typeof sp.weeklyAvgBand === "number" ? sp.weeklyAvgBand.toFixed(1) : String(sp.weeklyAvgBand || "0.0"),
+                weeklyScore: Number(sp.weeklyScore) || 0,
+                totalMocksCount: Number(sp.totalMocksCount) || 0,
+                overallAvgBand: typeof sp.overallAvgBand === "number" ? sp.overallAvgBand.toFixed(1) : String(sp.overallAvgBand || "0.0"),
+                rawAvg: Number(sp.weeklyAvgBand) > 0 ? Number(sp.weeklyAvgBand) : Number(sp.overallAvgBand) || 0,
+                plan: sp.plan || "Free Candidate",
+                isCurrentUser
+              });
+            });
+          }
+        }
+      } catch (apiErr) {
+        console.warn("Weekly leaderboard API fetch note:", apiErr);
+      }
+
+      // 2. Client-side fallback / augmentation: query Supabase directly for any extra live rows
       try {
         const { data: sbUsers } = await supabase.from("users").select("*");
         const { data: sbProfiles } = await supabase.from("profiles").select("*");
@@ -105,15 +142,13 @@ export default function WeeklyLeaderboard({
           combinedSb.forEach((p) => {
             if (!p.id) return;
             const pName = p.candidate_name || p.full_name || p.name || p.email?.split("@")[0] || "IELTS Candidate";
-
             const pAvatar = p.avatar_url || p.avatar || p.photo_url || p.picture || null;
             const validAvatar = (pAvatar && typeof pAvatar === "string" && pAvatar.length > 5 && (pAvatar.startsWith("http") || pAvatar.startsWith("data:") || pAvatar.startsWith("/"))) ? pAvatar : null;
 
-            const existing = userMap.get(p.id) || Array.from(userMap.values()).find(u => u.email === p.email);
+            const existing = userMap.get(p.id) || Array.from(userMap.values()).find(u => u.email && p.email && u.email.toLowerCase() === p.email.toLowerCase());
             if (!existing) {
               const userScores = allSbScores.filter((r) => r.user_id === p.id || (p.email && r.email === p.email));
               
-              // Filter tests submitted within the current 7-day window
               const weeklyScores = userScores.filter(s => {
                 const t = parseScoreTime(s);
                 return t > 0 && (now - t) <= ONE_WEEK_MS;
@@ -127,7 +162,6 @@ export default function WeeklyLeaderboard({
               const weeklyAvg = weeklyCount > 0 ? (weeklySumBand / weeklyCount).toFixed(1) : "0.0";
               const weeklyPoints = parseFloat((weeklyCount * parseFloat(weeklyAvg)).toFixed(1));
 
-              // Total overall tests
               const totalCount = userScores.length;
               let totalSumBand = 0;
               userScores.forEach((s) => {
@@ -149,11 +183,11 @@ export default function WeeklyLeaderboard({
                 overallAvgBand: totalAvg,
                 rawAvg: weeklyCount > 0 ? parseFloat(weeklyAvg) : parseFloat(totalAvg) || 0,
                 plan: p.plan || p.subscription_status || "Free Candidate",
-                isCurrentUser: Boolean(user && (user.uid === p.id || user.email === p.email))
+                isCurrentUser: Boolean(user && (user.uid === p.id || (user.email && p.email && user.email.toLowerCase() === p.email.toLowerCase())))
               });
             } else {
-              if (validAvatar) existing.avatar = validAvatar;
-              if (p.equipped_crown) existing.equippedCrown = p.equipped_crown;
+              if (validAvatar && !existing.avatar) existing.avatar = validAvatar;
+              if (p.equipped_crown && !existing.equippedCrown) existing.equippedCrown = p.equipped_crown;
             }
           });
         }
@@ -161,54 +195,7 @@ export default function WeeklyLeaderboard({
         console.warn("Supabase leaderboard direct query note:", sbErr);
       }
 
-      // 2. Fetch profiles from backend weekly-leaderboard API endpoint
-      try {
-        const res = await fetch("/api/community/weekly-leaderboard");
-        if (res.ok) {
-          const json = await res.json();
-          if (json.leaderboard && Array.isArray(json.leaderboard)) {
-            json.leaderboard.forEach((sp: any) => {
-              if (!sp.email && !sp.id) return;
-              const spName = sp.name || "IELTS Candidate";
-
-              const spAvatar = sp.avatar || null;
-              const validSpAvatar = (spAvatar && typeof spAvatar === "string" && spAvatar.length > 5 && (spAvatar.startsWith("http") || spAvatar.startsWith("data:") || spAvatar.startsWith("/"))) ? spAvatar : null;
-
-              const existing = Array.from(userMap.values()).find((u) => (sp.email && u.email === sp.email) || u.id === sp.id);
-              if (!existing) {
-                userMap.set(sp.id || sp.email, {
-                  id: sp.id || sp.email,
-                  name: spName,
-                  email: sp.email,
-                  avatar: validSpAvatar,
-                  equippedCrown: sp.equippedCrown || null,
-                  targetBand: sp.targetBand || "7.5",
-                  weeklyMocksCount: sp.weeklyMocksCount || 0,
-                  weeklyAvgBand: sp.weeklyAvgBand || "0.0",
-                  weeklyScore: sp.weeklyScore || 0,
-                  totalMocksCount: sp.totalMocksCount || 0,
-                  overallAvgBand: sp.overallAvgBand || "0.0",
-                  rawAvg: sp.rawAvg || 0,
-                  plan: sp.plan || "Free Candidate",
-                  isCurrentUser: Boolean(user && (user.uid === sp.id || user.email === sp.email))
-                });
-              } else {
-                if (validSpAvatar) existing.avatar = validSpAvatar;
-                if (sp.equippedCrown) existing.equippedCrown = sp.equippedCrown;
-                if (sp.weeklyScore > existing.weeklyScore) {
-                  existing.weeklyScore = sp.weeklyScore;
-                  existing.weeklyMocksCount = sp.weeklyMocksCount;
-                  existing.weeklyAvgBand = sp.weeklyAvgBand;
-                }
-              }
-            });
-          }
-        }
-      } catch (apiErr) {
-        console.warn("Weekly leaderboard API fetch note:", apiErr);
-      }
-
-      // 3. Always ensure current logged-in user is properly calculated with live state
+      // 3. Always ensure current logged-in user is properly calculated with live state & marked as isCurrentUser
       if (user) {
         const currentUserId = user.uid;
         const currentUserEmail = user.email;
@@ -236,14 +223,14 @@ export default function WeeklyLeaderboard({
         const userTotalAvg = totalUserCount > 0 ? (sumTotal / totalUserCount).toFixed(1) : "0.0";
 
         const existingUser = Array.from(userMap.values()).find(
-          (u) => u.id === currentUserId || (currentUserEmail && u.email === currentUserEmail)
+          (u) => u.id === currentUserId || (currentUserEmail && u.email && u.email.toLowerCase() === currentUserEmail.toLowerCase())
         );
 
         if (!existingUser) {
           userMap.set(currentUserId, {
             id: currentUserId,
             name: candidateName || user.displayName || "IELTS Candidate",
-            email: currentUserEmail,
+            email: currentUserEmail || "",
             avatar: candidateAvatar || user.photoURL || null,
             equippedCrown: equippedCrown,
             targetBand: targetBand || "7.5",
@@ -258,14 +245,18 @@ export default function WeeklyLeaderboard({
           });
         } else {
           existingUser.name = candidateName || existingUser.name;
-          existingUser.avatar = candidateAvatar || existingUser.avatar;
-          existingUser.equippedCrown = equippedCrown || existingUser.equippedCrown;
+          if (candidateAvatar) existingUser.avatar = candidateAvatar;
+          if (equippedCrown) existingUser.equippedCrown = equippedCrown;
           existingUser.isCurrentUser = true;
           if (userWeeklyPoints > existingUser.weeklyScore || userWeeklyCount > existingUser.weeklyMocksCount) {
             existingUser.weeklyMocksCount = userWeeklyCount;
             existingUser.weeklyAvgBand = userWeeklyAvg;
             existingUser.weeklyScore = userWeeklyPoints;
             existingUser.rawAvg = parseFloat(userWeeklyAvg) || 0;
+          }
+          if (totalUserCount > existingUser.totalMocksCount) {
+            existingUser.totalMocksCount = totalUserCount;
+            existingUser.overallAvgBand = userTotalAvg;
           }
         }
       }

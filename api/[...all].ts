@@ -4,6 +4,7 @@ import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 
 console.log("OPENROUTER_KEY_PRESENT=" + (!!process.env.OPENROUTER_API_KEY));
+console.log("SERVICE_ROLE_KEY_PRESENT=" + (!!process.env.SUPABASE_SERVICE_ROLE_KEY));
 
 let appInstance: any = null;
 

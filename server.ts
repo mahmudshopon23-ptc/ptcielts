@@ -12,6 +12,7 @@ import { syncSupabaseListeningStorage } from "./scripts/sync-supabase-listening-
 dotenv.config();
 
 console.log("OPENROUTER_KEY_PRESENT=" + (!!process.env.OPENROUTER_API_KEY));
+console.log("SERVICE_ROLE_KEY_PRESENT=" + (!!process.env.SUPABASE_SERVICE_ROLE_KEY));
 
 // Process-level safety guards to prevent container termination on unhandled rejections
 process.on("unhandledRejection", (reason, promise) => {
@@ -3304,112 +3305,195 @@ app.post("/api/community/profiles/update", async (req, res) => {
   res.json({ success: true, user });
 });
 
-// 12. Weekly Leaderboard (Calculated dynamically on request based on Weekly Mocks × Average Band)
+// 12. Weekly Leaderboard (Calculated server-side using Supabase Admin Client bypassing RLS)
 app.get("/api/community/weekly-leaderboard", async (req, res) => {
-  const store = getLocalStore();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey || !serviceKey.trim()) {
+    console.error("[Leaderboard Error] SUPABASE_SERVICE_ROLE_KEY is missing or empty.");
+    return res.status(500).json({
+      success: false,
+      error: "SUPABASE_SERVICE_ROLE_KEY is not configured on the server. Unable to read community leaderboard across all users.",
+      leaderboard: []
+    });
+  }
+
+  const adminSb = getSupabaseAdminClient();
+  if (!adminSb) {
+    console.error("[Leaderboard Error] Failed to initialize Supabase admin client.");
+    return res.status(500).json({
+      success: false,
+      error: "Supabase admin client initialization failed.",
+      leaderboard: []
+    });
+  }
+
   const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
   const now = Date.now();
 
   const parseScoreTime = (s: any): number => {
-    const raw = s.created_at || s.submitted_at || s.date;
+    const raw = s.submitted_at || s.created_at || s.date;
     if (!raw) return 0;
     const t = new Date(raw).getTime();
     return isNaN(t) ? 0 : t;
   };
 
-  // Try to pull fresh profile records from Supabase if connected
   try {
-    const supabase = getSupabase();
-    if (supabase) {
-      const { data: sbUsers } = await supabase.from("users").select("*");
-      const { data: sbProfiles } = await supabase.from("profiles").select("*");
-      const combined = [...(sbUsers || []), ...(sbProfiles || [])];
-      combined.forEach(sbu => {
-        if (!sbu.id) return;
-        const name = sbu.candidate_name || sbu.full_name || sbu.name || "IELTS Candidate";
-        const avatar = sbu.avatar_url || sbu.avatar || sbu.photo_url || null;
-        const crown = sbu.equipped_crown || null;
-        if (!store.users[sbu.id]) {
-          store.users[sbu.id] = {
-            id: sbu.id,
-            candidate_name: name,
-            email: sbu.email || "",
-            avatar_url: avatar,
-            equipped_crown: crown,
-            subscription_status: sbu.subscription_status || "free",
-            plan: sbu.subscription_status === "active" || sbu.subscription_status === "premium" ? "Premium" : "Free Candidate",
-            isPremium: sbu.subscription_status === "active" || sbu.subscription_status === "premium",
-            updated_at: sbu.updated_at || new Date().toISOString()
-          };
-        } else {
-          if (avatar) store.users[sbu.id].avatar_url = avatar;
-          if (crown) store.users[sbu.id].equipped_crown = crown;
-          if (name && name !== "IELTS Candidate") store.users[sbu.id].candidate_name = name;
-        }
+    // 1. Fetch public.profiles, public.users, public.mock_results, public.scores, public.test_attempts with NO RLS restriction
+    const [pRes, uRes, mrRes, scRes, taRes] = await Promise.all([
+      adminSb.from("profiles").select("*"),
+      adminSb.from("users").select("*"),
+      adminSb.from("mock_results").select("*"),
+      adminSb.from("scores").select("*"),
+      adminSb.from("test_attempts").select("*")
+    ]);
+
+    const userMap = new Map<string, any>();
+
+    // Add all public.profiles
+    (pRes.data || []).forEach((p: any) => {
+      if (!p.id) return;
+      const name = p.candidate_name || p.full_name || p.name || (p.email ? p.email.split("@")[0] : "IELTS Candidate");
+      const avatar = p.avatar_url || p.avatar || p.photo_url || null;
+      const crown = p.equipped_crown || null;
+      userMap.set(p.id, {
+        id: p.id,
+        email: p.email || "",
+        name,
+        avatar,
+        equippedCrown: crown,
+        targetBand: p.target_band || "7.5",
+        plan: p.plan || (p.subscription_status === "active" || p.subscription_status === "premium" ? "Premium" : "Free Candidate")
       });
-    }
-  } catch (err: any) {
-    // Non-blocking
-  }
-
-  const profiles = Object.values(store.users);
-
-  const leaderboard = profiles.map(user => {
-    const userScores = store.scores.filter(s => s.user_id === user.id || (user.email && s.email === user.email));
-    
-    // Filter tests taken in the last 7 days
-    const weeklyScores = userScores.filter(s => {
-      const t = parseScoreTime(s);
-      return t > 0 && (now - t) <= ONE_WEEK_MS;
     });
 
-    const weeklyMocksCount = weeklyScores.length;
-    let weeklyAvgBand = 0;
-    if (weeklyMocksCount > 0) {
-      const sum = weeklyScores.reduce((acc, curr) => acc + (parseFloat(curr.band || "0") || 0), 0);
-      weeklyAvgBand = parseFloat((sum / weeklyMocksCount).toFixed(1));
-    }
+    // Merge public.users
+    (uRes.data || []).forEach((u: any) => {
+      if (!u.id) return;
+      const existing = userMap.get(u.id);
+      const name = u.candidate_name || u.full_name || u.name || (u.email ? u.email.split("@")[0] : "IELTS Candidate");
+      const avatar = u.avatar_url || u.avatar || u.photo_url || null;
+      const crown = u.equipped_crown || null;
+      if (existing) {
+        if ((!existing.name || existing.name === "IELTS Candidate") && name) existing.name = name;
+        if (!existing.avatar && avatar) existing.avatar = avatar;
+        if (!existing.equippedCrown && crown) existing.equippedCrown = crown;
+        if (!existing.email && u.email) existing.email = u.email;
+      } else {
+        userMap.set(u.id, {
+          id: u.id,
+          email: u.email || "",
+          name,
+          avatar,
+          equippedCrown: crown,
+          targetBand: u.target_band || "7.5",
+          plan: u.plan || "Free Candidate"
+        });
+      }
+    });
 
-    // Formula: Weekly Score = Weekly Mocks Completed × Average Weekly Band Score
-    const weeklyPoints = parseFloat((weeklyMocksCount * weeklyAvgBand).toFixed(1));
+    // Merge in-memory localStore users if any exist
+    const store = getLocalStore();
+    Object.values(store.users || {}).forEach((lu: any) => {
+      if (!lu.id) return;
+      const existing = userMap.get(lu.id);
+      const name = lu.candidate_name || lu.full_name || lu.name || (lu.email ? lu.email.split("@")[0] : "IELTS Candidate");
+      const avatar = lu.avatar_url || lu.avatar || null;
+      const crown = lu.equipped_crown || null;
+      if (existing) {
+        if ((!existing.name || existing.name === "IELTS Candidate") && name) existing.name = name;
+        if (!existing.avatar && avatar) existing.avatar = avatar;
+        if (!existing.equippedCrown && crown) existing.equippedCrown = crown;
+        if (!existing.email && lu.email) existing.email = lu.email;
+      } else {
+        userMap.set(lu.id, {
+          id: lu.id,
+          email: lu.email || "",
+          name,
+          avatar,
+          equippedCrown: crown,
+          targetBand: lu.target_band || "7.5",
+          plan: lu.plan || (lu.isPremium ? "Premium" : "Free Candidate")
+        });
+      }
+    });
 
-    // Overall total tests fallback stats
-    const totalMocks = userScores.length;
-    let totalAvgBand = 0;
-    if (totalMocks > 0) {
-      const sum = userScores.reduce((acc, curr) => acc + (parseFloat(curr.band || "0") || 0), 0);
-      totalAvgBand = parseFloat((sum / totalMocks).toFixed(1));
-    }
+    // Gather all attempt/score records across tables
+    const coveredAttemptIds = new Set<any>();
+    (mrRes.data || []).forEach((r: any) => {
+      if (r.attempt_id) coveredAttemptIds.add(r.attempt_id);
+    });
 
-    return {
-      id: user.id,
-      name: user.candidate_name,
-      email: user.email,
-      avatar: user.avatar_url || null,
-      equippedCrown: user.equipped_crown || null,
-      targetBand: user.target_band || "7.5",
-      plan: user.plan || (user.isPremium ? "Premium" : "Free Candidate"),
-      weeklyMocksCount,
-      weeklyAvgBand: weeklyMocksCount > 0 ? String(weeklyAvgBand) : "0.0",
-      weeklyScore: weeklyPoints,
-      totalMocksCount: totalMocks,
-      overallAvgBand: totalMocks > 0 ? String(totalAvgBand) : "0.0",
-      rawAvg: weeklyMocksCount > 0 ? weeklyAvgBand : totalAvgBand
-    };
-  })
-  .sort((a, b) => {
-    // 1. Primary: Weekly Points (Weekly Tests × Weekly Avg Band)
-    if (b.weeklyScore !== a.weeklyScore) return b.weeklyScore - a.weeklyScore;
-    // 2. Secondary: Higher Average Band
-    if (b.rawAvg !== a.rawAvg) return b.rawAvg - a.rawAvg;
-    // 3. Tertiary: Weekly Mocks Count
-    if (b.weeklyMocksCount !== a.weeklyMocksCount) return b.weeklyMocksCount - a.weeklyMocksCount;
-    // 4. Quaternary: Total Mocks Count
-    return b.totalMocksCount - a.totalMocksCount;
-  })
-  .map((u, idx) => ({ ...u, rank: idx + 1 }));
+    const allRecords: any[] = [];
+    (mrRes.data || []).forEach((r: any) => allRecords.push(r));
+    (scRes.data || []).forEach((r: any) => allRecords.push(r));
+    (taRes.data || []).forEach((r: any) => {
+      if (r.id && coveredAttemptIds.has(r.id)) return;
+      allRecords.push(r);
+    });
+    (store.scores || []).forEach((r: any) => allRecords.push(r));
 
-  res.json({ success: true, leaderboard });
+    const leaderboard = Array.from(userMap.values()).map((user) => {
+      const userScores = allRecords.filter((s) => s.user_id === user.id || (user.email && s.email === user.email));
+
+      // Filter tests taken in the last 7 days from now
+      const weeklyScores = userScores.filter((s) => {
+        const t = parseScoreTime(s);
+        return t > 0 && (now - t) <= ONE_WEEK_MS;
+      });
+
+      const weeklyMocksCount = weeklyScores.length;
+      let weeklyAvgBand = 0;
+      if (weeklyMocksCount > 0) {
+        const sum = weeklyScores.reduce((acc, curr) => acc + (parseFloat(curr.band_score || curr.band || "0") || 0), 0);
+        weeklyAvgBand = parseFloat((sum / weeklyMocksCount).toFixed(1));
+      }
+
+      // Formula: weeklyScore = weeklyMocksCount * weeklyAvgBand
+      const weeklyScore = parseFloat((weeklyMocksCount * weeklyAvgBand).toFixed(1));
+
+      // Overall stats
+      const totalMocksCount = userScores.length;
+      let overallAvgBand = 0;
+      if (totalMocksCount > 0) {
+        const sum = userScores.reduce((acc, curr) => acc + (parseFloat(curr.band_score || curr.band || "0") || 0), 0);
+        overallAvgBand = parseFloat((sum / totalMocksCount).toFixed(1));
+      }
+
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        avatar: user.avatar,
+        equippedCrown: user.equippedCrown,
+        targetBand: user.targetBand,
+        plan: user.plan,
+        weeklyMocksCount,
+        weeklyAvgBand,
+        weeklyScore,
+        totalMocksCount,
+        overallAvgBand
+      };
+    });
+
+    // 3. Sort by weeklyScore desc, then overallAvgBand desc
+    leaderboard.sort((a, b) => {
+      if (b.weeklyScore !== a.weeklyScore) return b.weeklyScore - a.weeklyScore;
+      if (b.overallAvgBand !== a.overallAvgBand) return b.overallAvgBand - a.overallAvgBand;
+      if (b.weeklyMocksCount !== a.weeklyMocksCount) return b.weeklyMocksCount - a.weeklyMocksCount;
+      return b.totalMocksCount - a.totalMocksCount;
+    });
+
+    const rankedLeaderboard = leaderboard.map((u, idx) => ({ ...u, rank: idx + 1 }));
+
+    res.json({ success: true, leaderboard: rankedLeaderboard });
+  } catch (err: any) {
+    console.error("[Leaderboard Error] Server-side calculation error:", err);
+    res.status(500).json({
+      success: false,
+      error: "Failed to compute weekly leaderboard: " + err.message,
+      leaderboard: []
+    });
+  }
 });
 
 // 12. Weekly Leaderboard (Calculated dynamically on request)
