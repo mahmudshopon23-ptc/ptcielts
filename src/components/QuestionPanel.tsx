@@ -622,14 +622,6 @@ export default function QuestionPanel({
         </div>
       )}
 
-      {/* Sticky Top Header */}
-      <div className="sticky top-0 z-10 border-b border-stone-200/60 p-4 bg-white/80 backdrop-blur-lg dark:bg-stone-900/80 dark:border-stone-800/60 flex items-center justify-between shrink-0">
-        <div>
-          <h2 className="font-serif font-extrabold text-base sm:text-lg text-stone-900 dark:text-stone-100 tracking-tight">
-            Passage {activePassageIdx + 1}
-          </h2>
-        </div>
-      </div>
 
       {/* Scrollable Questions List */}
       <div 
