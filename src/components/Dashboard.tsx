@@ -82,6 +82,8 @@ import CourseSection from "./CourseSection";
 import WeeklyLeaderboard from "./WeeklyLeaderboard";
 import AdminPaymentPortal from "./AdminPaymentPortal";
 import TopNavbar from "./TopNavbar";
+import { PaymentMethodLogo, BkashBadge } from "./BkashBadge";
+import { BKASH_CONFIG } from "../constants/payment";
 import { getListeningShortFormatted } from "../data/listeningData";
 
 const getMockTestTitle = (id: number): string => {
@@ -2359,10 +2361,10 @@ export default function Dashboard({
 
                       <div className="grid grid-cols-2 gap-3">
                         {[
-                          { id: "bkash", name: "bKash Wallet", color: "bg-[#e2126b]/5 border-[#e2126b]/30 text-[#e2126b]", hoverColor: "hover:border-[#e2126b] hover:bg-[#e2126b]/10", logo: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/bkash.png" },
-                          { id: "nagad", name: "Nagad Wallet", color: "bg-[#f57c20]/5 border-[#f57c20]/30 text-[#f57c20]", hoverColor: "hover:border-[#f57c20] hover:bg-[#f57c20]/10", logo: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/nagad.png" },
-                          { id: "rocket", name: "DBBL Rocket", color: "bg-[#8c2e8c]/5 border-[#8c2e8c]/30 text-[#8c2e8c]", hoverColor: "hover:border-[#8c2e8c] hover:bg-[#8c2e8c]/10", logo: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/rocket.png" },
-                          { id: "card", name: "Card / Visa", color: "bg-blue-600/5 border-blue-600/30 text-blue-600", hoverColor: "hover:border-blue-600 hover:bg-blue-600/10", logo: "" }
+                          { id: "bkash", name: "bKash Wallet", color: "bg-[#e2126b]/5 border-[#e2126b]/30 text-[#e2126b]", hoverColor: "hover:border-[#e2126b] hover:bg-[#e2126b]/10" },
+                          { id: "nagad", name: "Nagad Wallet", color: "bg-[#f57c20]/5 border-[#f57c20]/30 text-[#f57c20]", hoverColor: "hover:border-[#f57c20] hover:bg-[#f57c20]/10" },
+                          { id: "rocket", name: "DBBL Rocket", color: "bg-[#8c2e8c]/5 border-[#8c2e8c]/30 text-[#8c2e8c]", hoverColor: "hover:border-[#8c2e8c] hover:bg-[#8c2e8c]/10" },
+                          { id: "card", name: "Card / Visa", color: "bg-blue-600/5 border-blue-600/30 text-blue-600", hoverColor: "hover:border-blue-600 hover:bg-blue-600/10" }
                         ].map((m) => {
                           const isSelected = paymentMethod === m.id;
                           return (
@@ -2379,19 +2381,7 @@ export default function Dashboard({
                               }`}
                             >
                               <div className="flex justify-between items-center w-full">
-                                {m.logo ? (
-                                  <img 
-                                    src={m.logo} 
-                                    alt={m.name} 
-                                    className="h-6 object-contain pointer-events-none filter saturate-100 dark:brightness-95 rounded" 
-                                    referrerPolicy="no-referrer"
-                                    onError={(e) => {
-                                      e.currentTarget.style.display = 'none';
-                                    }}
-                                  />
-                                ) : (
-                                  <CreditCard className="h-6 w-6" />
-                                )}
+                                <PaymentMethodLogo method={m.id} height={26} width={76} />
                                 {isSelected && <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />}
                               </div>
                               <span className="text-[10px] font-sans font-extrabold uppercase mt-2">
@@ -2515,12 +2505,15 @@ export default function Dashboard({
                   {paymentStep === "manual_bkash" && (
                     <div className="space-y-4 text-left">
                       <div className="flex items-center justify-between border-b border-stone-150 dark:border-stone-800 pb-2">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
-                          Manual bKash Payment
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <BkashBadge width={64} height={22} />
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
+                            Manual bKash Payment
+                          </span>
+                        </div>
                         <button
                           onClick={() => setPaymentStep("methods")}
-                          className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold hover:underline"
+                          className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold hover:underline cursor-pointer"
                         >
                           Change Method
                         </button>
@@ -2530,15 +2523,15 @@ export default function Dashboard({
                       <div className="p-3.5 rounded-xl bg-pink-50/50 dark:bg-pink-950/10 border border-pink-100 dark:border-pink-900/30 space-y-2">
                         <h5 className="text-xs font-bold text-[#e2126b] flex items-center gap-1.5">
                           <span className="h-2 w-2 rounded-full bg-[#e2126b] animate-pulse"></span>
-                          Send Money to personal bKash number:
+                          Send Money to {BKASH_CONFIG.ACCOUNT_TYPE.toLowerCase()} bKash number:
                         </h5>
                         <div className="flex items-center justify-between bg-white dark:bg-stone-900 p-2 rounded-lg border border-stone-205 dark:border-stone-800">
                           <span className="text-sm font-mono font-black text-stone-900 dark:text-stone-100 tracking-wider">
-                            01703423364
+                            {BKASH_CONFIG.NUMBER}
                           </span>
                           <button
                             onClick={() => {
-                              navigator.clipboard.writeText("01703423364");
+                              navigator.clipboard.writeText(BKASH_CONFIG.NUMBER);
                               setCopiedSuccess(true);
                               setTimeout(() => setCopiedSuccess(false), 2000);
                             }}
@@ -2550,9 +2543,9 @@ export default function Dashboard({
                         <ul className="text-[10px] space-y-1 text-stone-600 dark:text-stone-400 list-decimal pl-4 leading-relaxed mt-1 font-serif">
                           <li>Open your bKash app or dial *247#</li>
                           <li>Select <strong>Send Money</strong></li>
-                          <li>Enter bKash Number: <strong className="font-sans">01703423364</strong></li>
+                          <li>Enter bKash Number: <strong className="font-sans">{BKASH_CONFIG.NUMBER}</strong></li>
                           <li>Enter amount: <strong className="font-sans text-stone-800 dark:text-stone-200">{selectedPlan.price} ৳</strong></li>
-                          <li>Reference: <strong className="font-mono uppercase text-stone-800 dark:text-stone-200">PTCIELTS</strong></li>
+                          <li>Reference: <strong className="font-mono uppercase text-stone-800 dark:text-stone-200">{BKASH_CONFIG.REFERENCE}</strong></li>
                           <li>Enter your PIN to execute. Note the 10-char <strong className="font-bold">Transaction ID (TxnID)</strong>.</li>
                         </ul>
                       </div>

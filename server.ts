@@ -4069,6 +4069,128 @@ app.post("/api/payments/manual-submit", async (req, res) => {
   res.json({ success: true, message: "Manual payment request submitted successfully as 'Pending'." });
 });
 
+// 1b. Check status of current user's manual payment request
+// Requires valid Supabase Bearer session token (401 without)
+// Returns ONLY the requester's own latest payment status (never exposes other users' data)
+app.get("/api/payments/manual-status", async (req, res) => {
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized. Valid session token required." });
+  }
+
+  const requesterId = auth.user.id;
+  const requesterEmail = (auth.user.email || "").toLowerCase();
+
+  try {
+    const adminSb = getSupabaseAdminClient();
+    const store = getLocalStore();
+    const localPayments = (store.manual_payments || []).filter(
+      p => (p.userId && p.userId === requesterId) || (p.candidateEmail && p.candidateEmail.toLowerCase() === requesterEmail)
+    );
+
+    let latestPayment: any = null;
+
+    // Check Supabase "payments" table first
+    if (adminSb) {
+      try {
+        const { data: dbRows, error: dbErr } = await adminSb
+          .from("payments")
+          .select("id, amount, payment_method, transaction_id, plan, status, created_at")
+          .or(`user_id.eq.${requesterId},candidate_email.ilike.${requesterEmail}`)
+          .order("created_at", { ascending: false })
+          .limit(1);
+
+        if (!dbErr && dbRows && dbRows.length > 0) {
+          latestPayment = dbRows[0];
+        }
+      } catch (err: any) {
+        // Fallback to searching by user_id only if column candidate_email does not exist
+        try {
+          const { data: dbRows2 } = await adminSb
+            .from("payments")
+            .select("id, amount, payment_method, transaction_id, plan, status, created_at")
+            .eq("user_id", requesterId)
+            .order("created_at", { ascending: false })
+            .limit(1);
+          if (dbRows2 && dbRows2.length > 0) {
+            latestPayment = dbRows2[0];
+          }
+        } catch (_) {}
+      }
+    }
+
+    // Compare with local store payments for this user to get the latest
+    if (localPayments.length > 0) {
+      const sortedLocal = [...localPayments].sort(
+        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+      );
+      const latestLocal = sortedLocal[0];
+
+      if (!latestPayment) {
+        latestPayment = {
+          id: latestLocal.id,
+          amount: latestLocal.amount,
+          payment_method: "bkash",
+          transaction_id: latestLocal.transactionId,
+          plan: latestLocal.planName || latestLocal.planId,
+          status: latestLocal.status,
+          created_at: latestLocal.createdAt
+        };
+      } else {
+        // If local is newer or has updated status
+        const localTime = new Date(latestLocal.createdAt || 0).getTime();
+        const dbTime = new Date(latestPayment.created_at || 0).getTime();
+        if (latestLocal.status === "approved" && latestPayment.status !== "approved") {
+          latestPayment.status = "approved";
+        } else if (localTime > dbTime) {
+          latestPayment = {
+            id: latestLocal.id,
+            amount: latestLocal.amount,
+            payment_method: "bkash",
+            transaction_id: latestLocal.transactionId,
+            plan: latestLocal.planName || latestLocal.planId,
+            status: latestLocal.status,
+            created_at: latestLocal.createdAt
+          };
+        }
+      }
+    }
+
+    // Query user profile to determine their current unlocked_test_id and subscription_status
+    let unlocked_test_id = 1;
+    let subscription_status = "inactive";
+
+    if (adminSb) {
+      const { data: profile } = await adminSb
+        .from("profiles")
+        .select("subscription_status, unlocked_test_id")
+        .eq("id", requesterId)
+        .maybeSingle();
+
+      if (profile) {
+        unlocked_test_id = profile.unlocked_test_id ?? (profile.subscription_status === "active" ? 10 : 1);
+        subscription_status = profile.subscription_status || "inactive";
+      }
+    }
+
+    // If subscription_status is active, treat as approved
+    const isApproved = subscription_status === "active" || latestPayment?.status === "approved";
+    const status = isApproved ? "approved" : (latestPayment?.status || "pending");
+
+    return res.json({
+      success: true,
+      hasPayment: Boolean(latestPayment),
+      status,
+      unlocked_test_id: isApproved ? Math.max(unlocked_test_id, 10) : unlocked_test_id,
+      transaction_id: latestPayment?.transaction_id || latestPayment?.transactionId || null,
+      plan: latestPayment?.plan || null
+    });
+  } catch (err: any) {
+    console.error("[Manual Payment Status] Error:", err.message || err);
+    return res.status(500).json({ success: false, error: "Failed to check manual payment status." });
+  }
+});
+
 // 2. Fetch all manual payment requests (for Admin Panel)
 app.get("/api/payments/manual-list", async (req, res) => {
   const auth = await authenticateAdminFromJwt(req);

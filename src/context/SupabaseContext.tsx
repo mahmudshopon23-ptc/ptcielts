@@ -741,7 +741,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         amountStr = "৳ 4,500 BDT";
       }
 
-      const paymentMethodStr = localStorage.getItem("ptc_payment_method") || "bKash / Nagad / Wallet";
+      const paymentMethodStr = localStorage.getItem("ptc_payment_method") || "bKash";
       const walletNumberStr = localStorage.getItem("ptc_wallet_number") || "";
 
       fetch("/api/notify-purchase", {
