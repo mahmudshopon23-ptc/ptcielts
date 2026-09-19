@@ -1,31 +1,19 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { 
-  Folder, 
-  FolderOpen, 
   ArrowLeft, 
-  ChevronRight, 
   Play, 
-  Video, 
-  FileText, 
+  ChevronLeft, 
+  ChevronRight, 
+  CheckCircle2, 
   Maximize2, 
   Minimize2, 
-  ListOrdered, 
-  X, 
-  ChevronLeft,
-  CheckCircle2,
+  Lock, 
   Sparkles,
-  Layers,
-  BookOpen,
-  Headphones,
-  FileCheck,
-  Mic,
-  PenTool,
-  RotateCw,
-  Eye,
-  EyeOff
+  Video,
+  FileText
 } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import { OFFICIAL_COURSE_MODULES, CourseModule, CourseLesson, IELTS_FULL_COURSE_COVER_IMAGE } from "../data/courseData";
+import { motion } from "motion/react";
+import { OFFICIAL_COURSE_MODULES, CourseLesson, IELTS_FULL_COURSE_COVER_IMAGE } from "../data/courseData";
 
 interface CourseSectionProps {
   onBackToDashboard?: () => void;
@@ -34,24 +22,69 @@ interface CourseSectionProps {
   onUpgradeClick?: () => void;
 }
 
-type ViewLevel = "root" | "modules" | "player";
+// Course Topic Interface
+interface CourseTopic {
+  id: string;
+  name: string; // e.g. "Writing", "Speaking", "Reading", "Listening", "Fundamentals"
+  lessons: CourseLesson[];
+}
+
+// Consolidate modules into the 5 core clean topics
+const COURSE_TOPICS: CourseTopic[] = [
+  {
+    id: "writing",
+    name: "Writing",
+    lessons: [
+      // Task 1 Lessons
+      ...OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-writing-task-1")?.lessons.map(l => ({
+        ...l,
+        title: l.title.startsWith("Task") ? l.title : `Task 1 - ${l.title}`
+      })) || [],
+      // Task 2 Lessons
+      ...OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-writing-task-2")?.lessons.map(l => ({
+        ...l,
+        title: l.title.startsWith("Task") ? l.title : `Task 2 - ${l.title}`
+      })) || []
+    ]
+  },
+  {
+    id: "speaking",
+    name: "Speaking",
+    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-speaking")?.lessons || []
+  },
+  {
+    id: "reading",
+    name: "Reading",
+    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-reading")?.lessons || []
+  },
+  {
+    id: "listening",
+    name: "Listening",
+    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-listening")?.lessons || []
+  },
+  {
+    id: "fundamentals",
+    name: "Fundamentals",
+    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-fundamental")?.lessons || []
+  }
+];
+
+type ViewLevel = "cover" | "topics" | "player";
 
 export default function CourseSection({ 
-  onBackToDashboard, 
   candidateName, 
   isPremium = true, 
   onUpgradeClick 
 }: CourseSectionProps) {
-  // Navigation level: 'root' (IELTS Full Course folder) -> 'modules' (6 folders) -> 'player' (Video/Lessons)
-  const [currentLevel, setCurrentLevel] = useState<ViewLevel>("root");
+  // Navigation level: 'cover' -> 'topics' -> 'player'
+  const [currentLevel, setCurrentLevel] = useState<ViewLevel>("cover");
   
-  // Selected Module & Selected Lesson
-  const [selectedModule, setSelectedModule] = useState<CourseModule>(OFFICIAL_COURSE_MODULES[0]);
-  const [selectedLesson, setSelectedLesson] = useState<CourseLesson>(OFFICIAL_COURSE_MODULES[0].lessons[0]);
+  // Selected Topic & Selected Lesson
+  const [selectedTopic, setSelectedTopic] = useState<CourseTopic>(COURSE_TOPICS[0]);
+  const [selectedLesson, setSelectedLesson] = useState<CourseLesson>(COURSE_TOPICS[0].lessons[0]);
   
   // Player state
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [showFloatingPlaylist, setShowFloatingPlaylist] = useState<boolean>(true);
   const [iframeKey, setIframeKey] = useState<number>(0);
 
   // Completed lessons tracking in localStorage
@@ -78,386 +111,199 @@ export default function CourseSection({
     });
   };
 
-  // Select module and go to player
-  const handleOpenModule = (mod: CourseModule) => {
-    setSelectedModule(mod);
-    // Default to the first lesson in this module
-    setSelectedLesson(mod.lessons[0] || OFFICIAL_COURSE_MODULES[0].lessons[0]);
+  // Handle Cover Photo Click
+  const handleCoverClick = () => {
+    if (!isPremium) {
+      onUpgradeClick?.();
+      return;
+    }
+    setCurrentLevel("topics");
+  };
+
+  // Handle Select Topic Click
+  const handleSelectTopic = (topic: CourseTopic) => {
+    if (!isPremium) {
+      onUpgradeClick?.();
+      return;
+    }
+    setSelectedTopic(topic);
+    setSelectedLesson(topic.lessons[0] || COURSE_TOPICS[0].lessons[0]);
     setCurrentLevel("player");
     setIframeKey(prev => prev + 1);
   };
 
-  // Next / Previous navigation within the current module
-  const currentLessonIndex = selectedModule.lessons.findIndex(l => l.id === selectedLesson.id);
-  const prevLesson = currentLessonIndex > 0 ? selectedModule.lessons[currentLessonIndex - 1] : null;
-  const nextLesson = currentLessonIndex < selectedModule.lessons.length - 1 ? selectedModule.lessons[currentLessonIndex + 1] : null;
-
+  // Lesson selection within player
   const handleSelectLesson = (lesson: CourseLesson) => {
     setSelectedLesson(lesson);
     setIframeKey(prev => prev + 1);
   };
 
-  // Module Icon Helper
-  const getModuleIcon = (id: string) => {
-    switch (id) {
-      case "mod-fundamental":
-        return <BookOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />;
-      case "mod-listening":
-        return <Headphones className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />;
-      case "mod-reading":
-        return <FileCheck className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />;
-      case "mod-speaking":
-        return <Mic className="h-6 w-6 text-purple-600 dark:text-purple-400" />;
-      case "mod-writing-task-1":
-        return <PenTool className="h-6 w-6 text-amber-600 dark:text-amber-400" />;
-      case "mod-writing-task-2":
-        return <PenTool className="h-6 w-6 text-rose-600 dark:text-rose-400" />;
-      default:
-        return <Folder className="h-6 w-6 text-blue-600 dark:text-blue-400" />;
-    }
-  };
+  // Next / Previous navigation within the current topic
+  const currentLessonIndex = selectedTopic.lessons.findIndex(l => l.id === selectedLesson.id);
+  const prevLesson = currentLessonIndex > 0 ? selectedTopic.lessons[currentLessonIndex - 1] : null;
+  const nextLesson = currentLessonIndex < selectedTopic.lessons.length - 1 ? selectedTopic.lessons[currentLessonIndex + 1] : null;
 
-  const totalAllLessons = OFFICIAL_COURSE_MODULES.reduce((acc, m) => acc + m.lessons.length, 0);
-  const totalCompletedAll = completedLessons.length;
+  // Non-Premium Lock Gate (if opened directly without premium)
+  if (!isPremium && currentLevel !== "cover") {
+    return (
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 md:p-12 text-center max-w-2xl mx-auto my-12 shadow-sm space-y-6">
+        <div className="h-16 w-16 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-2xl flex items-center justify-center mx-auto border border-amber-500/20">
+          <Lock className="h-8 w-8" />
+        </div>
+        <div className="space-y-2">
+          <span className="text-xs font-mono font-extrabold uppercase tracking-widest text-amber-600 dark:text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
+            PREMIUM PASS REQUIRED
+          </span>
+          <h3 className="font-serif text-2xl font-black text-stone-900 dark:text-stone-100">
+            IELTS Master Course Locked
+          </h3>
+          <p className="text-sm text-stone-600 dark:text-stone-400 leading-relaxed max-w-md mx-auto">
+            Access full IELTS Academic lecture series, masterclass video sessions, and official practice sheets with your Premium Pass.
+          </p>
+        </div>
+        <div className="flex justify-center">
+          <button
+            onClick={onUpgradeClick}
+            className="px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl text-xs font-bold transition shadow-md cursor-pointer inline-flex items-center gap-2"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span>Upgrade to Unlock Course</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div id="course-section-container" className="max-w-6xl mx-auto py-6 px-4 sm:px-6 font-sans text-left min-h-[75vh]">
-      
-      {/* ================= TOP BREADCRUMB & BACK BAR ================= */}
-      <div className="flex items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-        
-        {/* Breadcrumb Navigation */}
-        <div className="flex items-center space-x-2 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 flex-wrap">
-          {onBackToDashboard && (
+    <div id="course-section-container" className="w-full font-sans text-left min-h-[80vh] flex flex-col">
+
+      {/* ================= LEVEL 1: ONLY COURSE COVER PHOTO (NO TEXT, PURE COVER) ================= */}
+      {currentLevel === "cover" && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.25 }}
+          className="w-full flex items-center justify-center py-4 px-2 sm:px-6 cursor-pointer"
+          onClick={handleCoverClick}
+        >
+          <div className="relative group max-w-5xl w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 hover:shadow-blue-500/20 hover:scale-[1.008]">
+            <img
+              src={IELTS_FULL_COURSE_COVER_IMAGE}
+              alt="IELTS Full Course"
+              className="w-full h-auto max-h-[84vh] object-contain rounded-2xl sm:rounded-3xl mx-auto block select-none"
+              loading="eager"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        </motion.div>
+      )}
+
+      {/* ================= LEVEL 2: TOPICS VIEW (GLASS SCREEN PER TOPIC, BLUE TITLE, NO CLUTTER) ================= */}
+      {currentLevel === "topics" && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.25 }}
+          className="w-full max-w-6xl mx-auto py-4 px-4 sm:px-6 space-y-6"
+        >
+          {/* Minimalist Top Back Bar */}
+          <div className="flex items-center justify-between">
             <button
-              onClick={onBackToDashboard}
-              className="hover:text-slate-900 dark:hover:text-white transition flex items-center space-x-1 cursor-pointer"
+              onClick={() => setCurrentLevel("cover")}
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
-              <span>Dashboard</span>
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back</span>
             </button>
-          )}
+          </div>
 
-          {onBackToDashboard && <ChevronRight className="h-3.5 w-3.5 text-slate-400" />}
-
-          <button
-            onClick={() => setCurrentLevel("root")}
-            className={`transition cursor-pointer ${
-              currentLevel === "root"
-                ? "font-bold text-slate-900 dark:text-white"
-                : "hover:text-slate-900 dark:hover:text-white"
-            }`}
-          >
-            Courses
-          </button>
-
-          {currentLevel !== "root" && (
-            <>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-              <button
-                onClick={() => setCurrentLevel("modules")}
-                className={`transition cursor-pointer ${
-                  currentLevel === "modules"
-                    ? "font-bold text-slate-900 dark:text-white"
-                    : "hover:text-slate-900 dark:hover:text-white"
-                }`}
+          {/* Topics Grid: Pure Blue Topic Word at Top, Glass Screen with Play, Zero Supportive Text */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 pt-2">
+            {COURSE_TOPICS.map((topic) => (
+              <div 
+                key={topic.id}
+                onClick={() => handleSelectTopic(topic)}
+                className="group flex flex-col cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
               >
-                IELTS Full Course
-              </button>
-            </>
-          )}
+                {/* Topic Title in BLUE only */}
+                <div className="mb-2.5 text-left">
+                  <h3 className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400 tracking-tight">
+                    {topic.name}
+                  </h3>
+                </div>
 
-          {currentLevel === "player" && (
-            <>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-              <span className="font-bold text-blue-600 dark:text-blue-400 truncate max-w-[200px] sm:max-w-xs">
-                {selectedModule.name}
-              </span>
-            </>
-          )}
-        </div>
-
-        {/* Back Level Button */}
-        {currentLevel !== "root" && (
-          <button
-            onClick={() => {
-              if (currentLevel === "player") {
-                setCurrentLevel("modules");
-              } else if (currentLevel === "modules") {
-                setCurrentLevel("root");
-              }
-            }}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back</span>
-          </button>
-        )}
-      </div>
-
-      {/* ================= LEVEL 1: ROOT VIEW (IELTS FULL COURSE FOLDER) ================= */}
-      {currentLevel === "root" && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2 }}
-          className="space-y-6"
-        >
-          {/* Header Description */}
-          <div className="text-left">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              Academic IELTS Master Courses
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Select the course folder below to view modules and start video lessons.
-            </p>
-          </div>
-
-          {/* Master Course Folder Card */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-            <div
-              id="ielts-full-course-folder-card"
-              onClick={() => setCurrentLevel("modules")}
-              className="group relative bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:border-blue-500/60 dark:hover:border-blue-500/50 transition-all duration-300 cursor-pointer flex flex-col justify-between"
-            >
-              <div>
-                {/* Course Poster / Cover Image Thumbnail */}
-                <div className="relative w-full h-52 sm:h-64 overflow-hidden bg-slate-950">
-                  <img
-                    src={IELTS_FULL_COURSE_COVER_IMAGE}
-                    alt="IELTS Full Course Official Cover"
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent pointer-events-none" />
+                {/* Glass Effect Screen */}
+                <div className="relative aspect-video w-full rounded-2xl overflow-hidden backdrop-blur-xl bg-slate-900/80 dark:bg-slate-950/80 border border-slate-700/60 dark:border-slate-800 shadow-xl group-hover:border-blue-500/70 group-hover:shadow-blue-500/15 transition-all flex items-center justify-center">
+                  {/* Glass Screen Subtle Reflection and Gradients */}
+                  <div className="absolute inset-0 bg-gradient-to-tr from-blue-900/25 via-transparent to-slate-800/40 pointer-events-none" />
+                  <div className="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
                   
-                  {/* Floating Module Badge & Icon */}
-                  <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
-                    <div className="h-10 w-10 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/20 text-white flex items-center justify-center shadow-md">
-                      <FolderOpen className="h-5 w-5 stroke-[2]" />
-                    </div>
-                    
-                    <span className="text-[11px] font-bold text-white bg-blue-600/90 backdrop-blur-md border border-blue-400/40 px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
-                      6 Modules Included
-                    </span>
-                  </div>
-
-                  {/* Bottom Image Overlay Title */}
-                  <div className="absolute bottom-3 left-4 right-4 text-white pointer-events-none">
-                    <span className="text-[10px] font-mono uppercase tracking-widest text-blue-300 font-bold block mb-0.5">
-                      Academic Syllabus
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-black tracking-tight text-white drop-shadow-xs">
-                      IELTS Full Course
-                    </h3>
-                  </div>
-                </div>
-
-                {/* Body Content */}
-                <div className="p-6 sm:p-7">
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Complete video syllabus covering Fundamentals, Listening, Reading, Speaking, and Writing Task 1 &amp; 2 with official practice sheets and strategies.
-                  </p>
-
-                  <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                    <div className="flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-850 p-2 rounded-xl border border-slate-100 dark:border-slate-800">
-                      <Video className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-                      <span>37 Lectures</span>
-                    </div>
-                    <div className="flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-850 p-2 rounded-xl border border-slate-100 dark:border-slate-800">
-                      <FileText className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                      <span>Practice Sheets</span>
-                    </div>
+                  {/* Center Glass Play Indicator */}
+                  <div className="relative z-10 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-blue-600/90 text-white flex items-center justify-center shadow-2xl backdrop-blur-md border border-white/25 group-hover:scale-110 group-hover:bg-blue-600 transition-all duration-300">
+                    <Play className="h-6 w-6 sm:h-7 sm:w-7 fill-white ml-0.5" />
                   </div>
                 </div>
               </div>
-
-              {/* Card Footer */}
-              <div className="p-6 sm:p-7 pt-0 border-t border-slate-100 dark:border-slate-850 flex items-center justify-between mt-2">
-                <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500 dark:text-slate-400 pt-4">
-                  <Sparkles className="h-4 w-4 text-amber-500" />
-                  <span>Masterclass Syllabus</span>
-                </div>
-
-                <div className="inline-flex items-center space-x-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform pt-4">
-                  <span>Open Folder</span>
-                  <ChevronRight className="h-4 w-4" />
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
         </motion.div>
       )}
 
-      {/* ================= LEVEL 2: 6 MODULES FOLDERS VIEW ================= */}
-      {currentLevel === "modules" && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2 }}
-          className="space-y-6"
-        >
-          {/* Header Banner with Course Image */}
-          <div className="relative overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
-            <div className="absolute inset-0 opacity-15 pointer-events-none">
-              <img
-                src={IELTS_FULL_COURSE_COVER_IMAGE}
-                alt=""
-                className="w-full h-full object-cover object-center filter blur-xs"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div className="relative z-10 space-y-2 text-left max-w-xl">
-              <div className="inline-flex items-center space-x-2 bg-blue-500/20 border border-blue-400/30 px-3 py-1 rounded-full text-[11px] font-bold text-blue-300">
-                <FolderOpen className="h-3.5 w-3.5" />
-                <span>IELTS Full Course Syllabus</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                Course Modules &amp; Video Classes
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Choose a module folder below to stream interactive video classes and access downloadable worksheets.
-              </p>
-            </div>
-
-            <div className="relative z-10 flex flex-col sm:flex-row md:flex-col items-center gap-3 shrink-0">
-              <div className="bg-white/10 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-2xl text-center">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">Total Modules</span>
-                <span className="text-xl font-black text-white font-mono">6 Modules</span>
-              </div>
-              <div className="bg-white/10 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-2xl text-center">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">Completed</span>
-                <span className="text-xl font-black text-emerald-400 font-mono">{totalCompletedAll}/{totalAllLessons}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 6 Modules Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {OFFICIAL_COURSE_MODULES.map((module, idx) => {
-              const completedInMod = module.lessons.filter(l => completedLessons.includes(l.id)).length;
-              const videoCount = module.lessons.filter(l => l.type === "video").length;
-              const pdfCount = module.lessons.filter(l => l.type === "pdf").length;
-
-              return (
-                <div
-                  key={module.id}
-                  onClick={() => handleOpenModule(module)}
-                  className="group bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md hover:border-blue-500/60 dark:hover:border-blue-500/50 transition-all duration-200 cursor-pointer flex flex-col justify-between"
-                >
-                  <div>
-                    {/* Top Folder Icon & Code */}
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="h-12 w-12 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 flex items-center justify-center group-hover:scale-105 transition-transform">
-                        {getModuleIcon(module.id)}
-                      </div>
-
-                      <span className="text-[10px] font-bold font-mono text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
-                        {module.moduleCode}
-                      </span>
-                    </div>
-
-                    {/* Title & Description */}
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                      {module.name}
-                    </h3>
-
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
-                      {module.description}
-                    </p>
-                  </div>
-
-                  {/* Footer Meta */}
-                  <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-850 flex items-center justify-between text-xs">
-                    <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
-                      <span>{videoCount} Videos</span>
-                      {pdfCount > 0 && (
-                        <>
-                          <span>•</span>
-                          <span>{pdfCount} PDFs</span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="inline-flex items-center space-x-1 font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform">
-                      <span>Enter</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </motion.div>
-      )}
-
-      {/* ================= LEVEL 3: CLASS PLAYER & FLOATING LESSONS ================= */}
+      {/* ================= LEVEL 3: IMMERSIVE 16:9 THEATER PLAYER (13:9 VIDEO, 3:9 NEXT CLASSES) ================= */}
       {currentLevel === "player" && (
         <motion.div
           initial={{ opacity: 0, scale: 0.99 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="space-y-4"
+          className="w-full px-2 sm:px-4 lg:px-6 py-2 space-y-3 flex-1 flex flex-col"
         >
-          {/* Active Class Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          {/* Minimal Top Header: Back Button + Topic in Blue + Lecture Title */}
+          <div className="flex items-center justify-between gap-3 bg-white/70 dark:bg-slate-900/70 backdrop-blur-md p-3 rounded-xl border border-slate-200/70 dark:border-slate-800">
             <div className="flex items-center space-x-3 min-w-0">
-              <span className="text-[10px] font-bold font-mono text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950 px-2 py-1 rounded shrink-0">
-                {selectedModule.moduleCode}
+              <button
+                onClick={() => setCurrentLevel("topics")}
+                className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back</span>
+              </button>
+
+              <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider shrink-0">
+                {selectedTopic.name}
               </span>
-              <div className="truncate">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                  {selectedLesson.title}
-                </h2>
-                <p className="text-[11px] text-slate-400">
-                  {selectedModule.name}
-                </p>
-              </div>
+
+              <span className="text-xs text-slate-400 shrink-0">•</span>
+
+              <h2 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                {selectedLesson.title}
+              </h2>
             </div>
 
-            {/* Top Player Action Toggles */}
-            <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
-              {/* Toggle Floating Lessons Playlist */}
-              <button
-                onClick={() => setShowFloatingPlaylist(!showFloatingPlaylist)}
-                className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                  showFloatingPlaylist
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
-                }`}
-                title="Toggle Lessons Window"
-              >
-                <ListOrdered className="h-3.5 w-3.5" />
-                <span>{showFloatingPlaylist ? "Hide Lessons" : "Show Lessons"}</span>
-              </button>
-
-              {/* Fullscreen Player Toggle */}
-              <button
-                onClick={() => setIsFullscreen(!isFullscreen)}
-                className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
-                title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Video"}
-              >
-                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              </button>
-            </div>
+            {/* Native Fullscreen Toggle */}
+            <button
+              onClick={() => setIsFullscreen(!isFullscreen)}
+              className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer shrink-0"
+              title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Video"}
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
           </div>
 
-          {/* Main Video Theater & Side / Floating Lessons Grid */}
-          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* 16:9 Cinema Layout: 13:9 Video (81.25% width), 3:9 Next Classes (18.75% width) */}
+          <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 w-full flex-1 items-stretch">
             
-            {/* VIDEO PLAYER (Span 8 or Span 12 based on playlist state) */}
-            <div className={`transition-all duration-300 ${showFloatingPlaylist ? "lg:col-span-8" : "lg:col-span-12"}`}>
-              <div className="bg-slate-950 rounded-2xl overflow-hidden shadow-lg border border-slate-800 flex flex-col">
+            {/* 13/16 (81.25%) WIDESCREEN IMMERSIVE VIDEO THEATER */}
+            <div className="w-full lg:w-[81.25%] flex flex-col">
+              <div className="bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-800/90 flex flex-col flex-1">
                 
-                {/* Embedded Video Viewer Frame */}
+                {/* Video Viewer Frame: Near Full Screen Dominant Display */}
                 <div 
                   className={`relative w-full bg-slate-950 transition-all duration-300 ${
                     isFullscreen 
                       ? "fixed inset-0 z-50 h-screen w-screen rounded-none" 
-                      : "h-[420px] sm:h-[500px] md:h-[540px]"
+                      : "h-[58vh] sm:h-[68vh] lg:h-[78vh] min-h-[460px]"
                   }`}
                 >
                   {isFullscreen && (
@@ -469,7 +315,7 @@ export default function CourseSection({
                     </button>
                   )}
 
-                  {/* Direct clean video stream without external links */}
+                  {/* Clean Direct Stream */}
                   <iframe
                     key={iframeKey}
                     src={`https://drive.google.com/file/d/${selectedLesson.id}/preview`}
@@ -481,7 +327,7 @@ export default function CourseSection({
                 </div>
 
                 {/* Bottom Video Controls (Previous, Complete, Next) */}
-                <div className="p-3.5 bg-slate-900 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-3">
                   
                   {/* Previous Lesson */}
                   <button
@@ -531,27 +377,23 @@ export default function CourseSection({
               </div>
             </div>
 
-            {/* SIDE / FLOATING LESSONS LIST */}
-            {showFloatingPlaylist && (
-              <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col max-h-[590px]">
+            {/* 3/16 (18.75%) NEXT CLASSES PLAYLIST COLUMN */}
+            <div className="w-full lg:w-[18.75%] flex flex-col">
+              <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 shadow-md flex flex-col h-[400px] lg:h-[calc(78vh+57px)]">
                 
                 {/* Playlist Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center space-x-2">
-                    <ListOrdered className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                      {selectedModule.name} Lessons
-                    </h3>
-                  </div>
-                  
+                <div className="pb-2.5 mb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Next Classes
+                  </h4>
                   <span className="text-[10px] font-mono text-slate-400">
-                    {selectedModule.lessons.length} items
+                    {selectedTopic.lessons.length}
                   </span>
                 </div>
 
-                {/* Lessons Scrollable List */}
-                <div className="mt-3 overflow-y-auto space-y-1.5 pr-1 flex-1">
-                  {selectedModule.lessons.map((lesson, idx) => {
+                {/* Lessons List (Scrollable) */}
+                <div className="overflow-y-auto space-y-1.5 pr-1 flex-1">
+                  {selectedTopic.lessons.map((lesson, idx) => {
                     const isSelected = selectedLesson.id === lesson.id;
                     const isDone = completedLessons.includes(lesson.id);
 
@@ -559,38 +401,33 @@ export default function CourseSection({
                       <div
                         key={lesson.id}
                         onClick={() => handleSelectLesson(lesson)}
-                        className={`flex items-center justify-between p-2.5 rounded-xl text-xs transition cursor-pointer ${
+                        className={`p-2 rounded-xl text-xs transition cursor-pointer flex items-center justify-between gap-1.5 ${
                           isSelected
-                            ? "bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 font-bold border border-blue-200/80 dark:border-blue-800/80"
+                            ? "bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 font-bold border border-blue-200/80 dark:border-blue-800/80 shadow-xs"
                             : "hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300 border border-transparent"
                         }`}
                       >
-                        <div className="flex items-center space-x-2.5 min-w-0">
+                        <div className="flex items-center space-x-2 min-w-0">
                           {lesson.type === "video" ? (
-                            <Video className={`h-3.5 w-3.5 shrink-0 ${isSelected ? "text-blue-600" : "text-slate-400"}`} />
+                            <Video className={`h-3 w-3 shrink-0 ${isSelected ? "text-blue-600" : "text-slate-400"}`} />
                           ) : (
-                            <FileText className={`h-3.5 w-3.5 shrink-0 ${isSelected ? "text-purple-600" : "text-purple-400"}`} />
+                            <FileText className={`h-3 w-3 shrink-0 ${isSelected ? "text-purple-600" : "text-purple-400"}`} />
                           )}
-
-                          <span className="truncate">{lesson.title}</span>
+                          <span className="truncate text-[11px] leading-tight" title={lesson.title}>
+                            {lesson.title}
+                          </span>
                         </div>
 
-                        <div className="flex items-center space-x-2 shrink-0 pl-2">
-                          {isDone && (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                          )}
-                          {lesson.duration && (
-                            <span className="text-[10px] text-slate-400 font-normal">
-                              {lesson.duration}
-                            </span>
-                          )}
-                        </div>
+                        {isDone && (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                        )}
                       </div>
                     );
                   })}
                 </div>
               </div>
-            )}
+            </div>
+
           </div>
         </motion.div>
       )}
