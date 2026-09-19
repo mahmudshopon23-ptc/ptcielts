@@ -29,8 +29,23 @@ interface CourseTopic {
   lessons: CourseLesson[];
 }
 
-// Consolidate modules into the 5 core clean topics
+// Consolidate modules into the 5 core clean topics in chronological order
 const COURSE_TOPICS: CourseTopic[] = [
+  {
+    id: "fundamentals",
+    name: "Fundamentals",
+    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-fundamental")?.lessons || []
+  },
+  {
+    id: "listening",
+    name: "Listening",
+    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-listening")?.lessons || []
+  },
+  {
+    id: "reading",
+    name: "Reading",
+    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-reading")?.lessons || []
+  },
   {
     id: "writing",
     name: "Writing",
@@ -51,21 +66,6 @@ const COURSE_TOPICS: CourseTopic[] = [
     id: "speaking",
     name: "Speaking",
     lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-speaking")?.lessons || []
-  },
-  {
-    id: "reading",
-    name: "Reading",
-    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-reading")?.lessons || []
-  },
-  {
-    id: "listening",
-    name: "Listening",
-    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-listening")?.lessons || []
-  },
-  {
-    id: "fundamentals",
-    name: "Fundamentals",
-    lessons: OFFICIAL_COURSE_MODULES.find(m => m.id === "mod-fundamental")?.lessons || []
   }
 ];
 
@@ -177,23 +177,27 @@ export default function CourseSection({
   return (
     <div id="course-section-container" className="w-full font-sans text-left min-h-[80vh] flex flex-col">
 
-      {/* ================= LEVEL 1: ONLY COURSE COVER PHOTO (NO TEXT, PURE COVER) ================= */}
+      {/* ================= LEVEL 1: COURSE CARD GRID (NO EXTRA TEXT, CLEAN CARD SIZING FOR FUTURE COURSES) ================= */}
       {currentLevel === "cover" && (
         <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="w-full flex items-center justify-center py-4 px-2 sm:px-6 cursor-pointer"
-          onClick={handleCoverClick}
+          className="w-full max-w-7xl mx-auto py-6 px-4 sm:px-6"
         >
-          <div className="relative group max-w-5xl w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 hover:shadow-blue-500/20 hover:scale-[1.008]">
-            <img
-              src={IELTS_FULL_COURSE_COVER_IMAGE}
-              alt="IELTS Full Course"
-              className="w-full h-auto max-h-[84vh] object-contain rounded-2xl sm:rounded-3xl mx-auto block select-none"
-              loading="eager"
-              referrerPolicy="no-referrer"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              onClick={handleCoverClick}
+              className="group cursor-pointer rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl hover:border-blue-500/50 transition-all duration-300 hover:scale-[1.02]"
+            >
+              <img
+                src={IELTS_FULL_COURSE_COVER_IMAGE}
+                alt="IELTS Full Course"
+                className="w-full h-auto object-cover block select-none"
+                loading="eager"
+                referrerPolicy="no-referrer"
+              />
+            </div>
           </div>
         </motion.div>
       )}
