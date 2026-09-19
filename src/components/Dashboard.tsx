@@ -1854,22 +1854,19 @@ export default function Dashboard({
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-            className="bg-white dark:bg-stone-900 border border-blue-100 dark:border-stone-800 p-6 sm:p-8 rounded-3xl shadow-xs relative overflow-hidden text-left"
+            transition={{ delay: 0.15 }}
+            className="w-full max-w-7xl mx-auto py-4 sm:py-8 text-left"
             id="premium-pricing-plans-section"
           >
-            {/* Soft decorative golden radial blur */}
-            <div className="absolute top-0 right-0 h-48 w-48 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
-            
             {/* Clean Centered Header */}
-            <div className="text-center pb-4 mb-2">
-              <h3 className="font-serif text-2xl sm:text-3xl font-black text-blue-950 dark:text-stone-50 tracking-tight">
+            <div className="text-center mb-8 sm:mb-10">
+              <h3 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-black text-blue-950 dark:text-stone-50 tracking-tight">
                 Subscriptions &amp; Plans
               </h3>
             </div>
 
-            {/* Pricing Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6 max-w-5xl mx-auto items-stretch">
+            {/* Pricing Cards Grid - Larger, spacious, and prominent */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 max-w-6xl mx-auto items-stretch">
               {[
                 { 
                   id: "practice_1_month_699", 
@@ -1891,7 +1888,7 @@ export default function Dashboard({
                   price: 999, 
                   duration: "30 Days Access", 
                   features: [
-                    "Full IELTS Academic Video Course with masterclass lessons",
+                    "Full IELTS Academic Video Course with masterclasses",
                     "All Features of 699 ৳ Practice Package",
                     "Full Mock Tests: Unlimited Academic mocks",
                     "Individual Desks: Listening, Reading, Writing & Speaking",
@@ -1926,9 +1923,9 @@ export default function Dashboard({
                     onMouseEnter={() => setHoveredPlanId(plan.id)}
                     onMouseLeave={() => setHoveredPlanId(null)}
                     animate={{
-                      scale: isHovered ? 1.05 : isOtherHovered ? 0.96 : 1,
-                      opacity: isHovered ? 1 : isOtherHovered ? 0.6 : 1,
-                      y: isHovered ? -6 : isOtherHovered ? 2 : 0,
+                      scale: isHovered ? 1.03 : isOtherHovered ? 0.98 : 1,
+                      opacity: isHovered ? 1 : isOtherHovered ? 0.8 : 1,
+                      y: isHovered ? -6 : 0,
                       zIndex: isHovered ? 30 : 1,
                     }}
                     transition={{
@@ -1936,49 +1933,52 @@ export default function Dashboard({
                       stiffness: 350,
                       damping: 25,
                     }}
-                    className={`rounded-2xl p-5 flex flex-col justify-between relative transition-colors duration-300 cursor-pointer ${
+                    className={`rounded-3xl p-7 sm:p-8 flex flex-col justify-between relative transition-all duration-300 cursor-pointer shadow-lg hover:shadow-2xl ${
                       plan.popular 
-                        ? "bg-gradient-to-b from-blue-950 via-[#002147] to-[#001838] border-2 border-blue-500 text-white shadow-md dark:from-stone-900 dark:to-stone-950 dark:border-blue-450/60" 
-                        : "bg-blue-50/10 dark:bg-stone-900/40 border border-blue-100 dark:border-stone-800 text-blue-950 dark:text-stone-300"
+                        ? "bg-gradient-to-b from-blue-950 via-[#002147] to-[#001838] border-2 border-blue-500 text-white dark:from-stone-900 dark:to-stone-950 dark:border-blue-400" 
+                        : "bg-white dark:bg-stone-900 border border-slate-200/90 dark:border-stone-800 text-blue-950 dark:text-stone-200"
                     } ${
                       isHovered
-                        ? "shadow-2xl border-blue-500 dark:border-sky-400 ring-2 ring-blue-500/30 dark:ring-sky-400/30"
-                        : isOtherHovered
-                        ? "shadow-none border-transparent"
-                        : "hover:shadow-md"
+                        ? "ring-4 ring-blue-500/20 dark:ring-sky-400/20"
+                        : ""
                     }`}
                   >
                     {plan.popular && (
-                      <span className="absolute top-0 right-6 -translate-y-1/2 bg-blue-500 text-white text-[8px] font-mono font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-2xs">
+                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[10px] font-mono font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-md border border-blue-400/40">
                         Most Popular
-                      </span>
+                      </div>
                     )}
 
-                    <div className="space-y-3">
-                      <div>
-                        <h4 className={`text-sm font-sans font-black ${plan.popular ? "text-sky-300" : "text-blue-900 dark:text-sky-400"}`}>
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className={`text-xl sm:text-2xl font-black font-serif ${plan.popular ? "text-white" : "text-blue-950 dark:text-sky-300"}`}>
                           {plan.name}
                         </h4>
-                        <p className={`text-[10px] font-serif ${plan.popular ? "text-stone-300" : "text-stone-400"}`}>
+                        <span className={`text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                          plan.popular ? "text-sky-200 bg-blue-800/60 border border-blue-400/20" : "text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-stone-800"
+                        }`}>
                           {plan.duration}
-                        </p>
+                        </span>
                       </div>
 
-                      <div className="flex items-baseline space-x-1.5 py-1">
-                        <span className={`text-3xl font-serif font-black ${plan.popular ? "text-white" : "text-blue-950 dark:text-stone-100"}`}>
-                          {plan.price} ৳
+                      <div className="flex items-baseline space-x-2 my-4">
+                        <span className={`text-4xl sm:text-5xl font-mono font-black ${plan.popular ? "text-white" : "text-blue-950 dark:text-stone-100"}`}>
+                          {plan.price}
                         </span>
-                        <span className={`text-xs font-mono font-bold ${plan.popular ? "text-stone-300" : "text-stone-400"}`}>
+                        <span className={`text-2xl font-serif font-black ${plan.popular ? "text-sky-200" : "text-slate-800 dark:text-stone-200"}`}>
+                          ৳
+                        </span>
+                        <span className={`text-xs font-mono font-bold uppercase ml-1 ${plan.popular ? "text-sky-200/70" : "text-slate-400 dark:text-stone-400"}`}>
                           BDT
                         </span>
                       </div>
 
                       {/* Feature checklist */}
-                      <ul className="space-y-2 pt-2 border-t border-blue-100/30 dark:border-stone-850">
+                      <ul className="space-y-3 pt-4 border-t border-slate-200/70 dark:border-stone-800 mb-8">
                         {plan.features.map((feat, fidx) => (
-                          <li key={fidx} className="flex items-start space-x-2">
-                            <Check className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${plan.popular ? "text-sky-300" : "text-emerald-500"}`} />
-                            <span className={`text-[10px] font-sans leading-tight ${plan.popular ? "text-stone-200" : "text-blue-900/70 dark:text-stone-450"}`}>
+                          <li key={fidx} className="flex items-start space-x-2.5">
+                            <Check className={`h-4 w-4 shrink-0 mt-0.5 ${plan.popular ? "text-sky-300" : "text-emerald-500"}`} />
+                            <span className={`text-xs sm:text-sm font-medium leading-snug ${plan.popular ? "text-stone-100" : "text-slate-700 dark:text-stone-300"}`}>
                               {feat}
                             </span>
                           </li>
@@ -1986,9 +1986,9 @@ export default function Dashboard({
                       </ul>
                     </div>
 
-                    <div className="mt-5 pt-3">
+                    <div className="pt-2">
                       {isActivePlan ? (
-                        <div className="w-full py-2.5 bg-emerald-500 text-white rounded-xl text-xs font-bold font-mono text-[10px] uppercase tracking-wider text-center flex items-center justify-center gap-1">
+                        <div className="w-full py-3.5 bg-emerald-500 text-white rounded-2xl text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-md">
                           <CheckCircle2 className="h-4 w-4" /> ACTIVE SUBSCRIPTION
                         </div>
                       ) : (
@@ -2006,9 +2006,9 @@ export default function Dashboard({
                               setShowPaymentModal(true);
                             }
                           }}
-                          className="w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider font-mono text-[10px] transition cursor-pointer flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
+                          className="w-full py-3.5 rounded-2xl text-xs sm:text-sm font-bold uppercase tracking-wider font-mono transition cursor-pointer flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white shadow-md hover:shadow-lg"
                         >
-                          <CreditCard className="h-3.5 w-3.5" />
+                          <CreditCard className="h-4 w-4" />
                           <span>UPGRADE NOW</span>
                         </button>
                       )}
