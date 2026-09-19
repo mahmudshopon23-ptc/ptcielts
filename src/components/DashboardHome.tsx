@@ -33,6 +33,7 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { useSupabase } from "../context/SupabaseContext";
 import SoftwareLogo from "./SoftwareLogo";
+import StudentDeskRealImage from "./StudentDeskRealImage";
 
 interface DashboardHomeProps {
   candidateName: string;
@@ -43,7 +44,7 @@ interface DashboardHomeProps {
   targetBand?: string;
   examDate?: string;
   onNavClick: (id: string) => void;
-  onSelectModule: (module: "reading" | "writing" | "listening" | "speaking" | "submission-desk", testId: number) => void;
+  onSelectModule: (module: "reading" | "writing" | "listening" | "speaking" | "submission-desk" | "full-mock", testId: number) => void;
   isPremium: boolean;
   onUpgradeClick: (plan?: { id: string; name: string; price: number; duration: string }) => void;
   onOpenAuthModal?: () => void;
@@ -666,111 +667,33 @@ function DashboardHome({
         </div>
       </section>
 
-      {/* 5. TESTIMONIALS SECTION (LOVED BY STUDENTS WORLDWIDE) */}
-      <section className="py-20 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* 5. TRUSTED BY HUNDREDS OF STUDENTS SECTION */}
+      <section className="py-20 sm:py-24 bg-gradient-to-b from-white via-slate-50/50 to-white dark:from-slate-900 dark:via-slate-950/60 dark:to-slate-900 border-t border-slate-100 dark:border-slate-800 relative overflow-hidden">
+        
+        {/* Background ambient lighting */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] sm:w-[900px] h-[600px] sm:h-[900px] bg-blue-500/5 dark:bg-sky-500/5 blur-[120px] rounded-full pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           
+          {/* Header */}
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-center mb-16"
+            className="text-center mb-12 sm:mb-16"
           >
-            <p className="text-blue-600 dark:text-sky-400 font-mono font-bold uppercase tracking-widest text-xs mb-3">
-              TESTIMONIALS
-            </p>
-            <h2 className="text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white mb-4 font-serif tracking-tight">
-              Loved by students worldwide
+            <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white mb-4 font-serif tracking-tight">
+              Trusted by Hundreds of Students
             </h2>
-            <p className="text-slate-500 dark:text-slate-400 text-base sm:text-lg">
-              Real results from real students who practiced their way to their target band.
+            <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+              Empowering candidates with authentic computer-delivered IELTS exam simulations and structured preparation.
             </p>
           </motion.div>
 
-          <motion.div 
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid md:grid-cols-3 gap-8"
-          >
-            
-            {/* Testimonial 1 */}
-            <motion.div 
-              variants={itemVariants}
-              whileHover={{ y: -10, scale: 1.03 }}
-              className="bg-white dark:bg-slate-850 p-8 sm:p-10 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl relative flex flex-col justify-between cursor-pointer"
-            >
-              <div>
-                <div className="text-amber-400 mb-6 text-lg space-x-1">★★★★★</div>
-                <p className="text-slate-600 dark:text-slate-300 mb-8 leading-relaxed italic text-sm">
-                  "The AI writing feedback felt more detailed than my actual tutor. It pointed out grammar issues I never noticed and suggested better sentence structures."
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold text-base">A</div>
-                  <div>
-                    <h5 className="font-bold text-slate-900 dark:text-white text-sm">Aisha Rahman</h5>
-                    <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">BD Bangladesh • Band 7.5</p>
-                  </div>
-                </div>
-                <span className="text-3xl font-black text-blue-600 dark:text-sky-400 font-mono">7.5</span>
-              </div>
-            </motion.div>
-
-            {/* Testimonial 2 */}
-            <motion.div 
-              variants={itemVariants}
-              whileHover={{ y: -10, scale: 1.03 }}
-              className="bg-white dark:bg-slate-850 p-8 sm:p-10 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl relative flex flex-col justify-between cursor-pointer"
-            >
-              <div>
-                <div className="text-amber-400 mb-6 text-lg space-x-1">★★★★★</div>
-                <p className="text-slate-600 dark:text-slate-300 mb-8 leading-relaxed italic text-sm">
-                  "The mock tests are identical to the real exam. By test day I felt zero anxiety because I'd already done this 50 times. Scored 8.0 overall."
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold text-base">J</div>
-                  <div>
-                    <h5 className="font-bold text-slate-900 dark:text-white text-sm">James Chen</h5>
-                    <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">SG Singapore • Band 8.0</p>
-                  </div>
-                </div>
-                <span className="text-3xl font-black text-blue-500 dark:text-sky-400 font-mono">8.0</span>
-              </div>
-            </motion.div>
-
-            {/* Testimonial 3 */}
-            <motion.div 
-              variants={itemVariants}
-              whileHover={{ y: -10, scale: 1.03 }}
-              className="bg-white dark:bg-slate-850 p-8 sm:p-10 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl relative flex flex-col justify-between cursor-pointer"
-            >
-              <div>
-                <div className="text-amber-400 mb-6 text-lg space-x-1">★★★★★</div>
-                <p className="text-slate-600 dark:text-slate-300 mb-8 leading-relaxed italic text-sm">
-                  "Speaking practice with voice recording and instant AI evaluation was a game-changer. My fluency improved dramatically in just three weeks."
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold text-base">M</div>
-                  <div>
-                    <h5 className="font-bold text-slate-900 dark:text-white text-sm">Maria Santos</h5>
-                    <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">PH Philippines • Band 7.0</p>
-                  </div>
-                </div>
-                <span className="text-3xl font-black text-blue-600 dark:text-sky-400 font-mono">7.0</span>
-              </div>
-            </motion.div>
-
-          </motion.div>
+          {/* Student at Desk (Real Image with White Background Removed) + 3 Rotating Circular Lines & Orbiting Logos Behind Back */}
+          <div className="my-6">
+            <StudentDeskRealImage />
+          </div>
 
         </div>
       </section>
@@ -1071,80 +994,183 @@ function DashboardHome({
         </div>
       </section>
 
-      {/* 8. FOOTER SECTION (GOOGLE STITCH EXACT FOOTER) */}
-      <footer className="pt-20 pb-12 bg-white dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 text-left">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+      {/* 8. FOOTER SECTION */}
+      <footer className="pt-16 pb-12 bg-white dark:bg-slate-950 border-t border-slate-100 dark:border-slate-850 text-left transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10 lg:gap-12 mb-12">
           
-          {/* Column 1: Brand & Slogan */}
-          <div className="space-y-6">
+          {/* Column 1: Brand & Contact */}
+          <div className="space-y-4">
             <SoftwareLogo size="md" />
             
-            <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
-              Practice. Transform. Conquer. Your complete AI-powered IELTS preparation platform — practice like it's test day.
+            <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed max-w-sm">
+              Practice. Transform. Conquer. Your complete AI-powered IELTS preparation platform — practice like it&apos;s test day.
             </p>
 
-            <div className="space-y-2.5 text-xs text-slate-500 dark:text-slate-400 font-sans">
-              <div className="flex items-center gap-3">
+            <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400 font-sans pt-1">
+              <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
                 <span>ieltsptcofficial@gmail.com</span>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
                 <span>+8801854290006</span>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <MapPin className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
-                <span>Uttara Dhaka , Bangladesh</span>
+                <span>Uttara, Dhaka, Bangladesh</span>
               </div>
             </div>
           </div>
 
-          {/* Column 2: Platform Links */}
+          {/* Column 2: Platform */}
           <div>
-            <h5 className="font-bold text-slate-900 dark:text-white mb-6 font-serif text-sm">Platform</h5>
-            <ul className="space-y-3 text-xs text-slate-500 dark:text-slate-400">
-              <li><button onClick={() => onNavClick("mock_full")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Mock Tests</button></li>
-              <li><button onClick={() => onNavClick("practice_writing")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Writing Practice</button></li>
-              <li><button onClick={() => onNavClick("practice_speaking")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Speaking Practice</button></li>
-              <li><button onClick={() => onNavClick("practice_vocab")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Vocab Resources</button></li>
+            <h5 className="font-bold text-slate-900 dark:text-white mb-4 text-sm font-sans">Platform</h5>
+            <ul className="space-y-2.5 text-xs text-slate-500 dark:text-slate-400">
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onSelectModule("full-mock", 1); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Mock Tests
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("dashboard"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Dashboard
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("leaderboard"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Leaderboard
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("achievements"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Achievements
+                </button>
+              </li>
             </ul>
           </div>
 
           {/* Column 3: Resources */}
           <div>
-            <h5 className="font-bold text-slate-900 dark:text-white mb-6 font-serif text-sm">Resources</h5>
-            <ul className="space-y-3 text-xs text-slate-500 dark:text-slate-400">
-              <li><button onClick={() => onNavClick("resources_vocabulary")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Vocabulary</button></li>
-              <li><button onClick={() => onNavClick("resources_grammar")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Grammar</button></li>
-              <li><button onClick={() => onNavClick("reports_performance")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">AI Feedback</button></li>
-              <li><button onClick={() => onNavClick("reports_performance")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Dashboard</button></li>
-              <li><button onClick={() => onNavClick("subscription")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Pricing</button></li>
+            <h5 className="font-bold text-slate-900 dark:text-white mb-4 text-sm font-sans">Resources</h5>
+            <ul className="space-y-2.5 text-xs text-slate-500 dark:text-slate-400">
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("practice_writing"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Writing Practice
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("practice_speaking"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Speaking Practice
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("practice_vocab"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Vocab Resources
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("course"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Academic Course
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("reports_performance"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  AI Feedback
+                </button>
+              </li>
             </ul>
           </div>
 
           {/* Column 4: Company */}
           <div>
-            <h5 className="font-bold text-slate-900 dark:text-white mb-6 font-serif text-sm">Company</h5>
-            <ul className="space-y-3 text-xs text-slate-500 dark:text-slate-400">
-              <li><button onClick={() => onNavClick("help")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">About</button></li>
-              <li><button onClick={() => onNavClick("help")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Contact</button></li>
+            <h5 className="font-bold text-slate-900 dark:text-white mb-4 text-sm font-sans">Company</h5>
+            <ul className="space-y-2.5 text-xs text-slate-500 dark:text-slate-400">
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("help"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  About
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("help"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Contact
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("help"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); onNavClick("help"); }} 
+                  className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer"
+                >
+                  Terms of Service
+                </button>
+              </li>
             </ul>
           </div>
 
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 border-t border-slate-100 dark:border-slate-850 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-slate-100 dark:border-slate-850 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-slate-400 dark:text-slate-500 text-xs font-mono">
             © 2026 PTC IELTS. All rights reserved.
           </div>
-          <div className="flex gap-3">
-            <motion.a 
-              whileHover={{ scale: 1.2, rotate: 8 }}
-              href="https://facebook.com" target="_blank" rel="noreferrer" className="w-9 h-9 bg-slate-100 dark:bg-slate-850 rounded-full flex items-center justify-center text-slate-500 hover:bg-blue-600 hover:text-white transition cursor-pointer"
+          <div className="flex items-center gap-3">
+            <a 
+              href="mailto:ieltsptcofficial@gmail.com" 
+              className="w-8 h-8 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-500 hover:bg-blue-600 hover:text-white transition"
+              title="Email Us"
             >
-              <Globe className="w-4 h-4" />
-            </motion.a>
+              <Mail className="w-3.5 h-3.5" />
+            </a>
+            <a 
+              href="https://facebook.com" 
+              target="_blank" 
+              rel="noreferrer" 
+              className="w-8 h-8 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-500 hover:bg-blue-600 hover:text-white transition"
+              title="Official Facebook Page"
+            >
+              <Globe className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </footer>

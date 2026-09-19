@@ -28,7 +28,8 @@ import {
   LayoutDashboard,
   GraduationCap,
   Trophy,
-  BookMarked
+  BookMarked,
+  CreditCard
 } from "lucide-react";
 import SoftwareLogo from "./SoftwareLogo";
 import { useSupabase } from "../context/SupabaseContext";
@@ -68,10 +69,6 @@ export default function TopNavbar({
   const [dashboardDropdownOpen, setDashboardDropdownOpen] = useState(false);
   const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const [openCat1, setOpenCat1] = useState(true);
-  const [openCat2, setOpenCat2] = useState(true);
-  const [openCat3, setOpenCat3] = useState(true);
 
   const closeAllDropdowns = () => {
     setModulesDropdownOpen(false);
@@ -459,214 +456,233 @@ export default function TopNavbar({
 
       {/* Options Dropdown Section - Always Present & Works in Full Screen Mode */}
       {mobileMenuOpen && (
-        <div className="absolute right-4 sm:right-6 lg:right-8 top-16 w-80 sm:w-96 bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150 text-left">
-          
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 mb-3">
-            <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider font-mono flex items-center space-x-2">
-              <Menu className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              <span>Main Navigation Options</span>
-            </span>
-            <button 
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="space-y-2.5 max-h-[80vh] overflow-y-auto pr-1">
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setMobileMenuOpen(false)} />
+          <div className="absolute right-4 sm:right-6 lg:right-8 top-16 w-80 bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150 text-left">
             
-            {/* Category 0: Admin Section if Admin */}
-            {calculatedIsAdmin && (
-              <div className="border border-amber-300 dark:border-amber-700/80 rounded-xl overflow-hidden bg-amber-500/10 dark:bg-amber-950/40 p-2 space-y-1">
-                <div className="text-[10px] font-mono font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider px-2 py-1">
-                  Platform Administration
-                </div>
+            <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-200/80 dark:border-slate-800 mb-2">
+              <span className="text-xs font-bold text-slate-900 dark:text-white tracking-wide flex items-center space-x-2 font-mono">
+                <Menu className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <span>Navigation Menu</span>
+              </span>
+              <button 
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1 max-h-[75vh] overflow-y-auto pr-1">
+              {/* Admin option if Admin */}
+              {calculatedIsAdmin && (
                 <button
                   onClick={() => { onNavClick("admin_payments"); setMobileMenuOpen(false); }}
-                  className="w-full text-left px-3 py-2 text-xs font-bold text-slate-900 dark:text-white bg-amber-100 dark:bg-amber-900/80 hover:bg-amber-200 dark:hover:bg-amber-800 rounded-lg transition flex items-center justify-between"
+                  className="w-full text-left px-3 py-2 text-xs font-bold text-slate-900 dark:text-white bg-amber-100/90 dark:bg-amber-900/50 hover:bg-amber-200/90 dark:hover:bg-amber-900/80 rounded-xl transition flex items-center justify-between cursor-pointer border border-amber-300/80 dark:border-amber-700/80"
                 >
-                  <div className="flex items-center space-x-2">
-                    <FileCheck className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+                  <div className="flex items-center space-x-2.5">
+                    <div className="h-7 w-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                      <FileCheck className="h-4 w-4" />
+                    </div>
                     <span>Verify bKash Payments</span>
                   </div>
                   {pendingPaymentsCount > 0 && (
                     <span className="px-2 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-mono font-bold animate-pulse">
-                      {pendingPaymentsCount} Pending
+                      {pendingPaymentsCount}
                     </span>
                   )}
                 </button>
+              )}
+
+              {/* Dashboard Home */}
+              <button
+                onClick={() => { onNavClick("dashboard"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <LayoutDashboard className="h-4 w-4" />
+                </div>
+                <span>Dashboard Home</span>
+              </button>
+
+              {/* Full Academic Mock Test */}
+              <button
+                onClick={() => { onSelectModule("full-mock", 1); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Layers className="h-4 w-4" />
+                </div>
+                <span>Full Academic Mock Test</span>
+              </button>
+
+              {/* Listening Test Module */}
+              <button
+                onClick={() => { onSelectModule("listening", 1); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-sky-100 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Volume2 className="h-4 w-4" />
+                </div>
+                <span>Listening Test Module</span>
+              </button>
+
+              {/* Reading Test Module */}
+              <button
+                onClick={() => { onSelectModule("reading", 1); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <BookOpen className="h-4 w-4" />
+                </div>
+                <span>Reading Test Module</span>
+              </button>
+
+              {/* Writing Tasks 1 & 2 */}
+              <button
+                onClick={() => { onSelectModule("writing", 1); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <PenTool className="h-4 w-4" />
+                </div>
+                <span>Writing Tasks 1 &amp; 2</span>
+              </button>
+
+              {/* Speaking Simulation Room */}
+              <button
+                onClick={() => { onSelectModule("speaking", 1); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Mic className="h-4 w-4" />
+                </div>
+                <span>Speaking Simulation Room</span>
+              </button>
+
+              {/* Writing Practice */}
+              <button
+                onClick={() => { onNavClick("practice_writing"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <PenTool className="h-4 w-4" />
+                </div>
+                <span>Writing Practice</span>
+              </button>
+
+              {/* Speaking Practice */}
+              <button
+                onClick={() => { onNavClick("practice_speaking"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Mic className="h-4 w-4" />
+                </div>
+                <span>Speaking Practice</span>
+              </button>
+
+              {/* Vocab Resources */}
+              <button
+                onClick={() => { onNavClick("practice_vocab"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-cyan-100 dark:bg-cyan-950/80 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <BookMarked className="h-4 w-4" />
+                </div>
+                <span>Vocab Resources</span>
+              </button>
+
+              {/* Academic Video Course */}
+              <button
+                onClick={() => { onNavClick("course"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <GraduationCap className="h-4 w-4" />
+                </div>
+                <span>Course</span>
+              </button>
+
+              {/* Weekly Leaderboard */}
+              <button
+                onClick={() => { onNavClick("leaderboard"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Trophy className="h-4 w-4" />
+                </div>
+                <span>Weekly Leaderboard</span>
+              </button>
+
+              {/* Milestones & Badges */}
+              <button
+                onClick={() => { onNavClick("achievements"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Award className="h-4 w-4" />
+                </div>
+                <span>Milestones &amp; Badges</span>
+              </button>
+
+              {/* Performance Analytics */}
+              <button
+                onClick={() => { onNavClick("reports_performance"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Activity className="h-4 w-4" />
+                </div>
+                <span>Performance Analytics</span>
+              </button>
+
+              {/* Subscription / Pricing */}
+              <button
+                onClick={() => { onNavClick("subscription"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-violet-100 dark:bg-violet-950/80 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <CreditCard className="h-4 w-4" />
+                </div>
+                <span>Subscription Plans</span>
+              </button>
+
+              {/* Account: Sign In or Logout */}
+              <div className="pt-1.5 border-t border-slate-200/80 dark:border-slate-800 mt-1">
+                {isLoggedIn ? (
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      signOut();
+                      onNavClick("dashboard");
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition flex items-center space-x-2.5 cursor-pointer"
+                  >
+                    <div className="h-7 w-7 rounded-lg bg-red-100 dark:bg-red-950/80 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                      <LogOut className="h-4 w-4" />
+                    </div>
+                    <span>Logout ({candidateName || "User"})</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenAuthModal();
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-xl transition flex items-center space-x-2.5 cursor-pointer"
+                  >
+                    <div className="h-7 w-7 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                      <User className="h-4 w-4" />
+                    </div>
+                    <span>Sign In / Candidate Account</span>
+                  </button>
+                )}
               </div>
-            )}
-            
-            {/* Category 1: Small Three-line Icon 1 - IELTS Test Modules */}
-            <div className="border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-850/50">
-              <button
-                onClick={() => setOpenCat1(!openCat1)}
-                className="w-full flex items-center justify-between p-3 bg-slate-100/70 dark:bg-slate-800/70 hover:bg-slate-200/50 dark:hover:bg-slate-750 transition text-left cursor-pointer"
-              >
-                <div className="flex items-center space-x-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-                  <Menu className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>IELTS Test Modules</span>
-                </div>
-                <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openCat1 ? "rotate-180" : ""}`} />
-              </button>
 
-              {openCat1 && (
-                <div className="p-2 space-y-1 bg-white dark:bg-slate-900">
-                  <button
-                    onClick={() => { onSelectModule("full-mock", 1); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <Layers className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                    <span>Full Academic Mock Test</span>
-                  </button>
-                  <button
-                    onClick={() => { onSelectModule("listening", 1); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <Volume2 className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-                    <span>Listening Test Module</span>
-                  </button>
-                  <button
-                    onClick={() => { onSelectModule("reading", 1); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <BookOpen className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span>Reading Test Module</span>
-                  </button>
-                  <button
-                    onClick={() => { onSelectModule("writing", 1); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <PenTool className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
-                    <span>Writing Tasks 1 &amp; 2</span>
-                  </button>
-                  <button
-                    onClick={() => { onSelectModule("speaking", 1); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <Mic className="h-3.5 w-3.5 text-purple-500 shrink-0" />
-                    <span>Speaking Simulation Room</span>
-                  </button>
-                </div>
-              )}
             </div>
-
-            {/* Category 2: Small Three-line Icon 2 - Resources & Analytics */}
-            <div className="border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-850/50">
-              <button
-                onClick={() => setOpenCat2(!openCat2)}
-                className="w-full flex items-center justify-between p-3 bg-slate-100/70 dark:bg-slate-800/70 hover:bg-slate-200/50 dark:hover:bg-slate-750 transition text-left cursor-pointer"
-              >
-                <div className="flex items-center space-x-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-                  <Menu className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>Resources &amp; Analytics Hub</span>
-                </div>
-                <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openCat2 ? "rotate-180" : ""}`} />
-              </button>
-
-              {openCat2 && (
-                <div className="p-2 space-y-1 bg-white dark:bg-slate-900">
-                  <button
-                    onClick={() => { onNavClick("practice_writing"); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <PenTool className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span>Writing Practice</span>
-                  </button>
-                  <button
-                    onClick={() => { onNavClick("practice_speaking"); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <Mic className="h-3.5 w-3.5 text-rose-500 shrink-0" />
-                    <span>Speaking Practice</span>
-                  </button>
-                  <button
-                    onClick={() => { onNavClick("practice_vocab"); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <BookMarked className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-                    <span>Vocab Resources</span>
-                  </button>
-                  <button
-                    onClick={() => { onNavClick("reports_performance"); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <LayoutDashboard className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
-                    <span>Performance Analytics</span>
-                  </button>
-                  <button
-                    onClick={() => { onNavClick("leaderboard"); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <Trophy className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                    <span>Weekly Leaderboard</span>
-                  </button>
-                  <button
-                    onClick={() => { onNavClick("achievements"); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <Award className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span>Milestones &amp; Badges</span>
-                  </button>
-                  <button
-                    onClick={() => { onNavClick("course"); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
-                  >
-                    <GraduationCap className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-                    <span>Course</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Category 3: Small Three-line Icon 3 - Account & Session Workspace */}
-            <div className="border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-850/50">
-              <button
-                onClick={() => setOpenCat3(!openCat3)}
-                className="w-full flex items-center justify-between p-3 bg-slate-100/70 dark:bg-slate-800/70 hover:bg-slate-200/50 dark:hover:bg-slate-750 transition text-left cursor-pointer"
-              >
-                <div className="flex items-center space-x-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-                  <Menu className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>Account &amp; Session Workspace</span>
-                </div>
-                <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openCat3 ? "rotate-180" : ""}`} />
-              </button>
-
-              {openCat3 && (
-                <div className="p-2 space-y-1 bg-white dark:bg-slate-900">
-                  {/* Account Actions */}
-                  {isLoggedIn ? (
-                    <button
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        signOut();
-                        onNavClick("dashboard");
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition flex items-center space-x-2 cursor-pointer"
-                    >
-                      <LogOut className="h-3.5 w-3.5 text-red-600 dark:text-red-400 shrink-0" />
-                      <span>Logout ({candidateName || "User"})</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        onOpenAuthModal();
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2 cursor-pointer"
-                    >
-                      <User className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                      <span>Sign In / Student Account</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
           </div>
-        </div>
+        </>
       )}
     </header>
   );
