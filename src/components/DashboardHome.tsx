@@ -593,7 +593,7 @@ function DashboardHome({
             <motion.button 
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => onNavClick("practice_listening")}
+              onClick={() => onNavClick("practice_writing")}
               className="mt-10 bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-bold flex items-center gap-2 transition shadow-md cursor-pointer text-sm"
             >
               <span>Learn more</span>
@@ -1067,10 +1067,9 @@ function DashboardHome({
             <h5 className="font-bold text-slate-900 dark:text-white mb-6 font-serif text-sm">Platform</h5>
             <ul className="space-y-3 text-xs text-slate-500 dark:text-slate-400">
               <li><button onClick={() => onNavClick("mock_full")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Mock Tests</button></li>
-              <li><button onClick={() => onNavClick("practice_reading")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Reading</button></li>
-              <li><button onClick={() => onNavClick("practice_listening")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Listening</button></li>
-              <li><button onClick={() => onNavClick("practice_writing")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Writing</button></li>
-              <li><button onClick={() => onNavClick("practice_speaking")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Speaking</button></li>
+              <li><button onClick={() => onNavClick("practice_writing")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Writing Practice</button></li>
+              <li><button onClick={() => onNavClick("practice_speaking")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Speaking Practice</button></li>
+              <li><button onClick={() => onNavClick("practice_vocab")} className="hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer">Vocab Resources</button></li>
             </ul>
           </div>
 

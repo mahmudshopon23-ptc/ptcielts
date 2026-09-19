@@ -1017,8 +1017,8 @@ export default function Dashboard({
             />
           )}
 
-          {/* 2. Drill Practices */}
-          {activeNav.startsWith("practice_") && (
+          {/* 2. Resources (Writing, Speaking, Vocab) */}
+          {(activeNav.startsWith("practice_") || activeNav.startsWith("resources_")) && (
             <PracticeStation 
               activeNav={activeNav} 
               isPremium={isPremium}

@@ -22,7 +22,8 @@ import {
   Menu,
   X,
   MessageSquare,
-  Trophy
+  Trophy,
+  BookMarked
 } from "lucide-react";
 import { motion } from "motion/react";
 import SoftwareLogo from "./SoftwareLogo";
@@ -79,12 +80,11 @@ export default function DashboardSidebar({
       ]
     },
     {
-      title: "Practice Assets",
+      title: "Resources",
       items: [
-        { id: "practice_listening", label: "Listening Practice Asset", icon: Volume2 },
-        { id: "practice_reading", label: "Reading Practice Asset", icon: BookOpen },
-        { id: "practice_writing", label: "Writing Practice Asset", icon: PenTool },
-        { id: "practice_speaking", label: "Speaking Practice Asset", icon: Mic }
+        { id: "practice_writing", label: "Writing Practice", icon: PenTool },
+        { id: "practice_speaking", label: "Speaking Practice", icon: Mic },
+        { id: "practice_vocab", label: "Vocab Resources", icon: BookMarked }
       ]
     },
     {

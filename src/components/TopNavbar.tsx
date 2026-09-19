@@ -27,7 +27,8 @@ import {
   Minimize2,
   LayoutDashboard,
   GraduationCap,
-  Trophy
+  Trophy,
+  BookMarked
 } from "lucide-react";
 import SoftwareLogo from "./SoftwareLogo";
 import { useSupabase } from "../context/SupabaseContext";
@@ -212,7 +213,7 @@ export default function TopNavbar({
             )}
           </div>
 
-          {/* Practice Dropdown */}
+          {/* Resources Dropdown */}
           <div className="relative">
             <button
               onClick={() => {
@@ -222,12 +223,12 @@ export default function TopNavbar({
                 setMoreDropdownOpen(false);
               }}
               className={`px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer text-xs font-semibold flex items-center space-x-1 ${
-                activeNav.startsWith("practice_") || practiceDropdownOpen
+                activeNav.startsWith("practice_") || activeNav.startsWith("resources_") || practiceDropdownOpen
                   ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/60 dark:border-slate-700/80 font-bold"
                   : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50"
               }`}
             >
-              <span>Practice</span>
+              <span>Resources</span>
               <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${practiceDropdownOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : "text-slate-400"}`} />
             </button>
 
@@ -236,24 +237,8 @@ export default function TopNavbar({
                 <div className="fixed inset-0 z-40" onClick={() => setPracticeDropdownOpen(false)} />
                 <div className="absolute top-10 left-0 w-60 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                   <div className="text-[10px] font-mono font-bold text-slate-400 px-3 py-1.5 uppercase tracking-wider">
-                    Skill Practice Stations
+                    IELTS Resources
                   </div>
-
-                  <button
-                    onClick={() => { onNavClick("practice_listening"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-slate-800/80 transition text-left cursor-pointer"
-                  >
-                    <Volume2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">Listening Practice</span>
-                  </button>
-
-                  <button
-                    onClick={() => { onNavClick("practice_reading"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-slate-800/80 transition text-left cursor-pointer"
-                  >
-                    <BookOpen className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
-                    <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">Reading Practice</span>
-                  </button>
 
                   <button
                     onClick={() => { onNavClick("practice_writing"); closeAllDropdowns(); }}
@@ -269,6 +254,14 @@ export default function TopNavbar({
                   >
                     <Mic className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />
                     <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">Speaking Practice</span>
+                  </button>
+
+                  <button
+                    onClick={() => { onNavClick("practice_vocab"); closeAllDropdowns(); }}
+                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-slate-800/80 transition text-left cursor-pointer"
+                  >
+                    <BookMarked className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                    <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">Vocab Resources</span>
                   </button>
                 </div>
               </>
@@ -560,7 +553,7 @@ export default function TopNavbar({
               )}
             </div>
 
-            {/* Category 2: Small Three-line Icon 2 - Skill Practice & Analytics */}
+            {/* Category 2: Small Three-line Icon 2 - Resources & Analytics */}
             <div className="border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-850/50">
               <button
                 onClick={() => setOpenCat2(!openCat2)}
@@ -568,7 +561,7 @@ export default function TopNavbar({
               >
                 <div className="flex items-center space-x-2 text-xs font-bold text-slate-800 dark:text-slate-200">
                   <Menu className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>Practice &amp; Analytics Hub</span>
+                  <span>Resources &amp; Analytics Hub</span>
                 </div>
                 <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openCat2 ? "rotate-180" : ""}`} />
               </button>
@@ -576,11 +569,25 @@ export default function TopNavbar({
               {openCat2 && (
                 <div className="p-2 space-y-1 bg-white dark:bg-slate-900">
                   <button
-                    onClick={() => { onNavClick("practice_listening"); setMobileMenuOpen(false); }}
+                    onClick={() => { onNavClick("practice_writing"); setMobileMenuOpen(false); }}
                     className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
                   >
-                    <Activity className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-                    <span>Skill Practice Stations</span>
+                    <PenTool className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                    <span>Writing Practice</span>
+                  </button>
+                  <button
+                    onClick={() => { onNavClick("practice_speaking"); setMobileMenuOpen(false); }}
+                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
+                  >
+                    <Mic className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                    <span>Speaking Practice</span>
+                  </button>
+                  <button
+                    onClick={() => { onNavClick("practice_vocab"); setMobileMenuOpen(false); }}
+                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition flex items-center space-x-2"
+                  >
+                    <BookMarked className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                    <span>Vocab Resources</span>
                   </button>
                   <button
                     onClick={() => { onNavClick("reports_performance"); setMobileMenuOpen(false); }}
