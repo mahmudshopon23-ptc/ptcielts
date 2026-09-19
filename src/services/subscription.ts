@@ -244,10 +244,11 @@ export const subscriptionService = {
   /**
    * Upgrade user profile plan and insert active subscription log
    */
-  async upgradeUserPlan(userId: string, plan: string, durationDays: number = 30): Promise<boolean> {
+  async upgradeUserPlan(userId: string, plan: string, durationDays?: number): Promise<boolean> {
+    const days = durationDays || (plan.includes("3_months") || plan.includes("2199") || plan.includes("90") ? 90 : 30);
     const now = new Date();
     const startDate = now.toISOString();
-    const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const endDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
 
     const { error: profileError } = await supabase
       .from("profiles")

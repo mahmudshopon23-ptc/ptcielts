@@ -576,7 +576,21 @@ export default function Dashboard({
     }
   };
 
-  const isPremium = isAdmin || Boolean(user && !user.isAnonymous && (user?.subscriptionStatus === "active" || profile?.subscription_status === "active"));
+  const userPlan = (user?.subscriptionStatus || profile?.plan || "").toLowerCase();
+  const isPremium = isAdmin || Boolean(
+    user && !user.isAnonymous && (
+      user?.subscriptionStatus === "active" || 
+      profile?.subscription_status === "active" ||
+      (userPlan !== "free" && userPlan !== "")
+    )
+  );
+
+  // Academic Course access is granted for complete/scholar plans or admins (not on practice-only 699 plan)
+  const hasCourseAccess = isAdmin || (
+    isPremium && 
+    !userPlan.includes("practice") && 
+    !userPlan.includes("699")
+  );
 
   const checkIsTestCompleted = (moduleType: "full" | "listening" | "reading" | "writing" | "speaking", testId: number): boolean => {
     try {
@@ -1009,9 +1023,13 @@ export default function Dashboard({
               onSelectModule={onSelectModule}
               isPremium={isPremium}
               onOpenAuthModal={() => setShowAuthModal(true)}
-              onUpgradeClick={() => {
-                setSelectedPlan({ id: "premium_1_month_499", name: "1 Month Standard Pass", price: 499, duration: "30 Days Access" });
+              onUpgradeClick={(plan) => {
+                const targetPlan = plan || { id: "complete_1_month_999", name: "1 Month Complete + Course", price: 999, duration: "1 Month (30 Days Access)" };
+                setSelectedPlan(targetPlan);
                 setPaymentStep("methods");
+                setMobileWalletNumber("");
+                setPaymentPin("");
+                setPaymentError("");
                 setShowPaymentModal(true);
               }}
             />
@@ -1023,8 +1041,11 @@ export default function Dashboard({
               activeNav={activeNav} 
               isPremium={isPremium}
               onUpgradeClick={() => {
-                setSelectedPlan({ id: "premium_1_month_499", name: "1 Month Standard Pass", price: 499, duration: "30 Days Access" });
+                setSelectedPlan({ id: "practice_1_month_699", name: "1 Month Practice Pass", price: 699, duration: "1 Month (30 Days Access)" });
                 setPaymentStep("methods");
+                setMobileWalletNumber("");
+                setPaymentPin("");
+                setPaymentError("");
                 setShowPaymentModal(true);
               }}
             />
@@ -1044,11 +1065,14 @@ export default function Dashboard({
           {/* 4. Downloadable Study PDF Handouts & Academic Guides */}
           {activeNav.startsWith("resources_") && (
             <ResourcesCenter 
-              activeNav={activeNav}
+              activeNav={activeNav} 
               isPremium={isPremium}
               onUpgradeClick={() => {
-                setSelectedPlan({ id: "premium_1_month_499", name: "1 Month Standard Pass", price: 499, duration: "30 Days Access" });
+                setSelectedPlan({ id: "practice_1_month_699", name: "1 Month Practice Pass", price: 699, duration: "1 Month (30 Days Access)" });
                 setPaymentStep("methods");
+                setMobileWalletNumber("");
+                setPaymentPin("");
+                setPaymentError("");
                 setShowPaymentModal(true);
               }}
             />
@@ -1085,10 +1109,13 @@ export default function Dashboard({
           {(activeNav === "course" || activeNav === "courses") && (
             <CourseSection 
               candidateName={candidateName}
-              isPremium={isPremium}
+              isPremium={hasCourseAccess}
               onUpgradeClick={() => {
-                setSelectedPlan({ id: "premium_1_month_499", name: "1 Month Standard Pass", price: 499, duration: "30 Days Access" });
+                setSelectedPlan({ id: "complete_1_month_999", name: "1 Month Complete + Course", price: 999, duration: "1 Month (30 Days Access)" });
                 setPaymentStep("methods");
+                setMobileWalletNumber("");
+                setPaymentPin("");
+                setPaymentError("");
                 setShowPaymentModal(true);
               }}
               onBackToDashboard={() => handleNavClick("dashboard")}
@@ -1860,62 +1887,51 @@ export default function Dashboard({
             </div>
 
             {/* Pricing Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8 max-w-6xl mx-auto items-stretch">
               {[
                 { 
-                  id: "starter_mock_399", 
-                  name: "Basic Mock Package", 
-                  price: 399, 
-                  duration: "Mock & Individual Tests", 
-                  desc: "Includes full mock tests and individual section tests with answer keys.",
-                  features: [
-                    "Full Mock Tests & Individual Mock Tests",
-                    "Listening, Reading & Writing Individual Desks",
-                    "Answer Key & Explanations Breakdown",
-                    "Standard Test History & Reports"
-                  ]
-                },
-                { 
-                  id: "premium_1_month_499", 
-                  name: "Standard 1 Month Package", 
-                  price: 499, 
+                  id: "practice_1_month_699", 
+                  name: "1 Month Practice Pass", 
+                  price: 699, 
                   duration: "1 Month (30 Days Access)", 
-                  desc: "Includes full mock tests, individual tests, assessments, and analytics features.",
+                  desc: "Full length mock tests, section practice desks, instant AI band score evaluation, all study resources & progress tracking.",
                   features: [
-                    "Full Mock Tests & Individual Mock Tests",
-                    "Interactive Assessments & Scoring",
-                    "Weekly Leaderboard & Achievements",
-                    "Listening, Reading, Writing & Speaking Desks",
-                    "Test History & Performance Analytics"
+                    "Full Mock Tests: Unlimited exam simulations",
+                    "Individual Desks: Listening, Reading, Writing & Speaking",
+                    "All Resources: Writing, Speaking & Vocabulary Desks",
+                    "Real-Time AI Evaluation: Instant scoring & feedback",
+                    "Progress Tracking: Band history & analytics",
+                    "Weekly Leaderboard: Scholar rankings & badges"
                   ]
                 },
                 { 
-                  id: "premium_3_months_1199", 
-                  name: "3 Months Package", 
-                  price: 1199, 
-                  duration: "3 Months (90 Days Access)", 
-                  desc: "Includes mock tests, assessments, leaderboard rankings, and academic courses.",
+                  id: "complete_1_month_999", 
+                  name: "1 Month Complete + Course", 
+                  price: 999, 
+                  duration: "1 Month (30 Days Access)", 
+                  desc: "Everything included in the 699 ৳ Practice Pass PLUS Full IELTS Academic Video Course masterclasses.",
                   features: [
-                    "Full Mock Tests & Individual Mock Tests",
-                    "Full Interactive Assessments & Scoring",
-                    "Weekly Leaderboard & Achievements",
-                    "Full Access to Academic Courses & Video Lessons",
-                    "Priority Analytics & Customer Support"
+                    "Full IELTS Academic Video Course with masterclass lessons",
+                    "All Features of 699 ৳ Practice Package",
+                    "Full Mock Tests: Unlimited Academic mocks",
+                    "Individual Desks: Listening, Reading, Writing & Speaking",
+                    "All Resources: Writing, Speaking & Vocabulary Desks",
+                    "Real-Time AI Evaluation: Instant scoring & Leaderboard"
                   ],
                   popular: true
                 },
                 { 
-                  id: "premium_6_months_2499", 
-                  name: "6 Months Package", 
-                  price: 2499, 
-                  duration: "6 Months (180 Days Access)", 
-                  desc: "Comprehensive package including everything: tests, assessments, leaderboard & academic courses.",
+                  id: "complete_3_months_2199", 
+                  name: "3 Months Complete Scholar", 
+                  price: 2199, 
+                  duration: "3 Months (90 Days Access)", 
+                  desc: "The complete package for 90 days. Includes the full IELTS Academic Course, all tests, AI evaluations & dedicated support.",
                   features: [
-                    "Full Mock Tests & Individual Mock Tests",
-                    "Full Interactive Assessments & Scoring",
-                    "Weekly Leaderboard & Premium Achievements",
-                    "All Academic Video Courses & Masterclasses",
-                    "Priority Human Examiner Review (Coming soon)",
+                    "90 Days Extended Validity: 3 full months access",
+                    "Full IELTS Academic Video Course",
+                    "Full Mock Tests: Unlimited exams & section tests",
+                    "All Resources: Writing, Speaking & Vocabulary Desks",
+                    "Real-Time AI Evaluation: Instant scoring & Leaderboard",
                     "Priority 24/7 Dedicated Support"
                   ]
                 }

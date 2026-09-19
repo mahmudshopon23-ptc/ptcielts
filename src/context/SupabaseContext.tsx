@@ -732,13 +732,13 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     // Trigger automated email confirmation alerts in the background
     try {
-      let amountStr = "৳ 3,000 BDT";
-      if (plan.toLowerCase() === "monthly") {
-        amountStr = "৳ 1,200 BDT";
-      } else if (plan.toLowerCase() === "premium" || plan.toLowerCase() === "pro") {
-        amountStr = "৳ 3,000 BDT";
-      } else if (plan.toLowerCase() === "academic") {
-        amountStr = "৳ 4,500 BDT";
+      let amountStr = "৳ 999 BDT";
+      if (plan.includes("699")) {
+        amountStr = "৳ 699 BDT";
+      } else if (plan.includes("999")) {
+        amountStr = "৳ 999 BDT";
+      } else if (plan.includes("2199")) {
+        amountStr = "৳ 2,199 BDT";
       }
 
       const paymentMethodStr = localStorage.getItem("ptc_payment_method") || "bKash";
