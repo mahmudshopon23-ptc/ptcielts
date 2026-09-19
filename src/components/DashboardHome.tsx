@@ -759,37 +759,19 @@ function DashboardHome({
         </div>
       </section>
 
-      {/* 7. PRICING SECTION (PTC IELTS PREMIUM PLANS) */}
-      <section className="py-20 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800" id="pricing-plans-section">
+      {/* 7. PRICING & SUBSCRIPTIONS SECTION */}
+      <section className="py-14 sm:py-16 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800" id="pricing-plans-section">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="flex flex-col lg:flex-row justify-between lg:items-end mb-12 gap-6"
+            className="text-center mb-10"
           >
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-amber-500">🏆</span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono font-bold uppercase tracking-widest">
-                  PTC IELTS PREMIUM PLANS
-                </span>
-              </div>
-              <h2 className="text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white mb-3 font-serif tracking-tight">
-                Unlock Unlimited Mock Tests &amp; Prep Desks
-              </h2>
-              <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base max-w-2xl">
-                Choose a subscription plan to claim complete full-length IELTS Academic simulations, real-time scoreboards, and direct database persistence.
-              </p>
-            </div>
-
-            <div className="hidden lg:flex items-center gap-2 border border-amber-200/80 bg-amber-50 dark:bg-amber-950/30 px-4 py-2 rounded-xl shrink-0">
-              <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 uppercase tracking-widest">
-                SECURE CHECKOUT
-              </span>
-            </div>
+            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-serif tracking-tight">
+              Pricing &amp; Subscriptions
+            </h2>
           </motion.div>
 
           <motion.div 
@@ -797,52 +779,49 @@ function DashboardHome({
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-7 max-w-6xl mx-auto items-stretch"
+            className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto items-stretch"
           >
             
             {/* Plan 1: 1 Month Practice Pass (699 BDT) */}
             <motion.div 
               variants={itemVariants}
-              whileHover={{ y: -8, scale: 1.015 }}
-              className="bg-slate-50 dark:bg-slate-850 p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-xl"
+              whileHover={{ y: -6, scale: 1.01 }}
+              className="bg-slate-50 dark:bg-slate-850 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg"
             >
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-xl font-black text-blue-950 dark:text-sky-300 font-serif">1 Month Practice Pass</h4>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-200/60 dark:bg-slate-800 px-2.5 py-1 rounded-full">
+                <div className="flex items-center justify-between mb-1">
+                  <h4 className="text-lg font-black text-blue-950 dark:text-sky-300 font-serif">1 Month Practice Pass</h4>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-200/60 dark:bg-slate-800 px-2 py-0.5 rounded-full">
                     30 Days
                   </span>
                 </div>
-                <p className="text-slate-400 text-xs mb-6 font-medium">Full Mock &amp; Individual Practice</p>
-                <div className="text-5xl font-black text-slate-900 dark:text-white mb-6 flex items-baseline font-mono">
-                  699 <span className="text-xl ml-2 font-serif">৳ <span className="text-xs font-sans font-normal text-slate-400 ml-1 uppercase">BDT</span></span>
+                
+                <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white my-4 flex items-baseline font-mono">
+                  699 <span className="text-lg ml-1.5 font-serif">৳ <span className="text-[11px] font-sans font-normal text-slate-400 ml-1 uppercase">BDT</span></span>
                 </div>
-                <p className="text-slate-500 dark:text-slate-400 text-xs mb-8 leading-relaxed">
-                  Full length mock tests, section practice desks, instant AI band score evaluation, all study resources &amp; analytics.
-                </p>
 
-                <div className="space-y-3.5 mb-8">
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                <div className="space-y-2.5 pt-3 border-t border-slate-200/60 dark:border-slate-800 mb-6">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>Full Mock Tests:</strong> Unlimited complete exam simulations</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>Individual Desks:</strong> Listening, Reading, Writing &amp; Speaking</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>All Resources:</strong> Writing, Speaking &amp; Vocabulary Desks</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>Real-Time AI Evaluation:</strong> Instant band scoring &amp; feedback</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>Progress Tracking:</strong> Band history &amp; performance metrics</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>Weekly Leaderboard:</strong> Scholar rankings &amp; badges</span>
                   </div>
@@ -850,67 +829,60 @@ function DashboardHome({
               </div>
 
               <motion.button 
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => onUpgradeClick({ id: "practice_1_month_699", name: "1 Month Practice Pass", price: 699, duration: "1 Month (30 Days Access)" })}
-                className="w-full bg-slate-200/80 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-blue-950 dark:text-slate-100 py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-wider transition cursor-pointer"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-wider transition cursor-pointer shadow-sm"
               >
                 <CreditCard className="w-4 h-4" />
-                <span>UPGRADE FOR 699 ৳</span>
+                <span>UPGRADE NOW</span>
               </motion.button>
             </motion.div>
 
             {/* Plan 2: 1 Month Complete + Academic Course (999 BDT - MOST POPULAR) */}
             <motion.div 
               variants={itemVariants}
-              whileHover={{ y: -10, scale: 1.025 }}
-              className="pricing-card-active p-8 rounded-3xl flex flex-col justify-between relative shadow-2xl border-2 border-blue-500 dark:border-sky-400 cursor-pointer"
+              whileHover={{ y: -8, scale: 1.02 }}
+              className="pricing-card-active p-6 rounded-2xl flex flex-col justify-between relative shadow-xl border-2 border-blue-500 dark:border-sky-400 cursor-pointer"
             >
-              <motion.div 
-                animate={{ scale: [1, 1.05, 1] }}
-                transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-blue-600 text-[10px] font-mono font-black px-4 py-1.5 rounded-full uppercase tracking-widest text-white shadow-lg border border-blue-400/40"
-              >
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-600 text-[9px] font-mono font-black px-3 py-1 rounded-full uppercase tracking-widest text-white shadow-md border border-blue-400/40">
                 MOST POPULAR
-              </motion.div>
+              </div>
               
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-xl font-black mb-1 text-white font-serif">1 Month Complete + Course</h4>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-200 bg-blue-800/60 px-2.5 py-1 rounded-full border border-blue-400/20">
+                <div className="flex items-center justify-between mb-1">
+                  <h4 className="text-lg font-black text-white font-serif">1 Month Complete + Course</h4>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-200 bg-blue-800/60 px-2 py-0.5 rounded-full border border-blue-400/20">
                     30 Days
                   </span>
                 </div>
-                <p className="text-sky-200/70 text-xs mb-6 font-medium">Complete Package + Academic Course</p>
-                <div className="text-5xl font-black text-white mb-6 flex items-baseline font-mono">
-                  999 <span className="text-xl ml-2 font-serif">৳ <span className="text-xs font-sans font-normal text-sky-200/60 ml-1 uppercase">BDT</span></span>
+                
+                <div className="text-3xl sm:text-4xl font-black text-white my-4 flex items-baseline font-mono">
+                  999 <span className="text-lg ml-1.5 font-serif">৳ <span className="text-[11px] font-sans font-normal text-sky-200/70 ml-1 uppercase">BDT</span></span>
                 </div>
-                <p className="text-slate-300 text-xs mb-8 leading-relaxed">
-                  Everything included in the 699 ৳ Practice Pass <strong className="text-sky-300 font-semibold">PLUS Full IELTS Academic Video Course</strong> masterclasses.
-                </p>
 
-                <div className="space-y-3.5 mb-8">
-                  <div className="flex gap-2.5 items-start text-xs text-white font-medium bg-blue-500/20 p-2.5 rounded-xl border border-blue-400/30">
-                    <Sparkles className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-                    <span><strong>Academic Course:</strong> Full IELTS Academic Video Course with masterclass lessons</span>
+                <div className="space-y-2.5 pt-3 border-t border-blue-400/30 mb-6">
+                  <div className="flex gap-2 items-start text-xs text-white font-medium">
+                    <Check className="w-4 h-4 text-sky-300 shrink-0 mt-0.5" />
+                    <span><strong>Full IELTS Academic Course:</strong> Video masterclasses</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-200">
+                  <div className="flex gap-2 items-start text-xs text-slate-200">
                     <Check className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                     <span><strong>All Practice Features:</strong> Everything from 699 ৳ package</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-200">
+                  <div className="flex gap-2 items-start text-xs text-slate-200">
                     <Check className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                    <span><strong>Full Mock Tests:</strong> Unlimited full-length Academic mocks</span>
+                    <span><strong>Full Mock Tests:</strong> Unlimited Academic mocks</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-200">
+                  <div className="flex gap-2 items-start text-xs text-slate-200">
                     <Check className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                     <span><strong>Individual Desks:</strong> Listening, Reading, Writing &amp; Speaking</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-200">
+                  <div className="flex gap-2 items-start text-xs text-slate-200">
                     <Check className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                     <span><strong>All Resources:</strong> Writing, Speaking &amp; Vocabulary Desks</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-200">
+                  <div className="flex gap-2 items-start text-xs text-slate-200">
                     <Check className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                     <span><strong>Real-Time AI Evaluation:</strong> Instant scoring &amp; Leaderboard</span>
                   </div>
@@ -918,74 +890,70 @@ function DashboardHome({
               </div>
 
               <motion.button 
-                whileHover={{ scale: 1.04, boxShadow: "0 10px 25px -5px rgba(37, 99, 235, 0.6)" }}
-                whileTap={{ scale: 0.96 }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => onUpgradeClick({ id: "complete_1_month_999", name: "1 Month Complete + Course", price: 999, duration: "1 Month (30 Days Access)" })}
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-wider transition cursor-pointer shadow-lg shadow-blue-600/40"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-wider transition cursor-pointer shadow-sm"
               >
                 <CreditCard className="w-4 h-4" />
-                <span>UPGRADE FOR 999 ৳</span>
+                <span>UPGRADE NOW</span>
               </motion.button>
             </motion.div>
 
             {/* Plan 3: 3 Months Complete Scholar (2199 BDT - BEST VALUE) */}
             <motion.div 
               variants={itemVariants}
-              whileHover={{ y: -8, scale: 1.015 }}
-              className="bg-slate-50 dark:bg-slate-850 p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-xl relative"
+              whileHover={{ y: -6, scale: 1.01 }}
+              className="bg-slate-50 dark:bg-slate-850 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg relative"
             >
-              <div className="absolute -top-3 right-6 bg-amber-500 text-[10px] font-mono font-bold px-3 py-1 rounded-full uppercase tracking-widest text-white shadow-md">
-                3 MONTHS ACCESS
-              </div>
-
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-xl font-black text-blue-900 dark:text-sky-300 font-serif">3 Months Complete Scholar</h4>
+                <div className="flex items-center justify-between mb-1">
+                  <h4 className="text-lg font-black text-blue-900 dark:text-sky-300 font-serif">3 Months Complete Scholar</h4>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/50 px-2 py-0.5 rounded-full">
+                    90 Days
+                  </span>
                 </div>
-                <p className="text-slate-400 text-xs mb-6 font-medium">90 Days Full Access with Big Savings</p>
-                <div className="text-5xl font-black text-slate-900 dark:text-white mb-6 flex items-baseline font-mono">
-                  2199 <span className="text-xl ml-2 font-serif">৳ <span className="text-xs font-sans font-normal text-slate-400 ml-1 uppercase">BDT</span></span>
+                
+                <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white my-4 flex items-baseline font-mono">
+                  2199 <span className="text-lg ml-1.5 font-serif">৳ <span className="text-[11px] font-sans font-normal text-slate-400 ml-1 uppercase">BDT</span></span>
                 </div>
-                <p className="text-slate-500 dark:text-slate-400 text-xs mb-8 leading-relaxed">
-                  The complete package for 90 days. Includes the full IELTS Academic Course, all tests, AI evaluations &amp; dedicated support.
-                </p>
 
-                <div className="space-y-3.5 mb-8">
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                <div className="space-y-2.5 pt-3 border-t border-slate-200/60 dark:border-slate-800 mb-6">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                    <span><strong>90 Days Extended Validity:</strong> 3 full months uninterrupted access</span>
+                    <span><strong>90 Days Extended Validity:</strong> 3 full months access</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>Academic Course:</strong> Full IELTS Academic Video Course</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>Full Mock Tests:</strong> Unlimited mock exams &amp; section tests</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>All Resources:</strong> Writing, Speaking &amp; Vocabulary Desks</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span><strong>Real-Time AI Evaluation:</strong> Instant scoring &amp; Leaderboard</span>
                   </div>
-                  <div className="flex gap-2.5 items-start text-xs text-slate-700 dark:text-slate-300">
+                  <div className="flex gap-2 items-start text-xs text-slate-700 dark:text-slate-300">
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                    <span><strong>Priority 24/7 Dedicated Support</strong> for exam preparation</span>
+                    <span><strong>Priority 24/7 Dedicated Support</strong> for preparation</span>
                   </div>
                 </div>
               </div>
 
               <motion.button 
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => onUpgradeClick({ id: "complete_3_months_2199", name: "3 Months Complete Scholar", price: 2199, duration: "3 Months (90 Days Access)" })}
-                className="w-full bg-slate-200/80 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-blue-950 dark:text-slate-100 py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-wider transition cursor-pointer"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-wider transition cursor-pointer shadow-sm"
               >
                 <CreditCard className="w-4 h-4" />
-                <span>UPGRADE FOR 2199 ৳</span>
+                <span>UPGRADE NOW</span>
               </motion.button>
             </motion.div>
 

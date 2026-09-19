@@ -1861,40 +1861,21 @@ export default function Dashboard({
             {/* Soft decorative golden radial blur */}
             <div className="absolute top-0 right-0 h-48 w-48 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
             
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-blue-50/50 dark:border-stone-800">
-              <div className="space-y-1">
-                <div className="flex items-center space-x-1.5">
-                  <Coins className="h-4.5 w-4.5 text-amber-500" />
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 font-extrabold block">
-                    PTC IELTS premium plans
-                  </span>
-                </div>
-                <h3 className="font-serif text-2xl font-black text-blue-950 dark:text-stone-50 tracking-tight">
-                  Unlock Unlimited Mock Tests &amp; Prep Desks
-                </h3>
-                <p className="text-xs text-blue-800/60 dark:text-stone-400 font-serif leading-relaxed">
-                  Choose a subscription plan to claim complete full-length IELTS Academic simulations, real-time scoreboards, and direct database persistence.
-                </p>
-              </div>
-
-              {/* Verified Badge */}
-              <div className="bg-amber-500/5 border border-amber-500/20 px-3.5 py-1.5 rounded-2xl flex items-center gap-1.5 self-start md:self-auto shrink-0">
-                <Shield className="h-4 w-4 text-amber-500" />
-                <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-450 uppercase">
-                  Secure Checkout
-                </span>
-              </div>
+            {/* Clean Centered Header */}
+            <div className="text-center pb-4 mb-2">
+              <h3 className="font-serif text-2xl sm:text-3xl font-black text-blue-950 dark:text-stone-50 tracking-tight">
+                Subscriptions &amp; Plans
+              </h3>
             </div>
 
             {/* Pricing Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8 max-w-6xl mx-auto items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6 max-w-5xl mx-auto items-stretch">
               {[
                 { 
                   id: "practice_1_month_699", 
                   name: "1 Month Practice Pass", 
                   price: 699, 
-                  duration: "1 Month (30 Days Access)", 
-                  desc: "Full length mock tests, section practice desks, instant AI band score evaluation, all study resources & progress tracking.",
+                  duration: "30 Days Access", 
                   features: [
                     "Full Mock Tests: Unlimited exam simulations",
                     "Individual Desks: Listening, Reading, Writing & Speaking",
@@ -1908,8 +1889,7 @@ export default function Dashboard({
                   id: "complete_1_month_999", 
                   name: "1 Month Complete + Course", 
                   price: 999, 
-                  duration: "1 Month (30 Days Access)", 
-                  desc: "Everything included in the 699 ৳ Practice Pass PLUS Full IELTS Academic Video Course masterclasses.",
+                  duration: "30 Days Access", 
                   features: [
                     "Full IELTS Academic Video Course with masterclass lessons",
                     "All Features of 699 ৳ Practice Package",
@@ -1924,8 +1904,7 @@ export default function Dashboard({
                   id: "complete_3_months_2199", 
                   name: "3 Months Complete Scholar", 
                   price: 2199, 
-                  duration: "3 Months (90 Days Access)", 
-                  desc: "The complete package for 90 days. Includes the full IELTS Academic Course, all tests, AI evaluations & dedicated support.",
+                  duration: "90 Days Access", 
                   features: [
                     "90 Days Extended Validity: 3 full months access",
                     "Full IELTS Academic Video Course",
@@ -1947,9 +1926,9 @@ export default function Dashboard({
                     onMouseEnter={() => setHoveredPlanId(plan.id)}
                     onMouseLeave={() => setHoveredPlanId(null)}
                     animate={{
-                      scale: isHovered ? 1.08 : isOtherHovered ? 0.94 : 1,
-                      opacity: isHovered ? 1 : isOtherHovered ? 0.5 : 1,
-                      y: isHovered ? -8 : isOtherHovered ? 4 : 0,
+                      scale: isHovered ? 1.05 : isOtherHovered ? 0.96 : 1,
+                      opacity: isHovered ? 1 : isOtherHovered ? 0.6 : 1,
+                      y: isHovered ? -6 : isOtherHovered ? 2 : 0,
                       zIndex: isHovered ? 30 : 1,
                     }}
                     transition={{
@@ -1975,7 +1954,7 @@ export default function Dashboard({
                       </span>
                     )}
 
-                    <div className="space-y-3.5">
+                    <div className="space-y-3">
                       <div>
                         <h4 className={`text-sm font-sans font-black ${plan.popular ? "text-sky-300" : "text-blue-900 dark:text-sky-400"}`}>
                           {plan.name}
@@ -1985,7 +1964,7 @@ export default function Dashboard({
                         </p>
                       </div>
 
-                      <div className="flex items-baseline space-x-1.5">
+                      <div className="flex items-baseline space-x-1.5 py-1">
                         <span className={`text-3xl font-serif font-black ${plan.popular ? "text-white" : "text-blue-950 dark:text-stone-100"}`}>
                           {plan.price} ৳
                         </span>
@@ -1993,10 +1972,6 @@ export default function Dashboard({
                           BDT
                         </span>
                       </div>
-
-                      <p className={`text-[11px] font-serif leading-relaxed ${plan.popular ? "text-stone-300" : "text-stone-500"}`}>
-                        {plan.desc}
-                      </p>
 
                       {/* Feature checklist */}
                       <ul className="space-y-2 pt-2 border-t border-blue-100/30 dark:border-stone-850">
@@ -2031,11 +2006,7 @@ export default function Dashboard({
                               setShowPaymentModal(true);
                             }
                           }}
-                          className={`w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider font-mono text-[10px] transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                            plan.popular
-                              ? "bg-blue-500 hover:bg-blue-600 text-white shadow-xs"
-                              : "bg-blue-900/10 hover:bg-blue-900/20 text-blue-900 dark:bg-stone-800 dark:hover:bg-stone-750 dark:text-stone-200"
-                          }`}
+                          className="w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider font-mono text-[10px] transition cursor-pointer flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
                         >
                           <CreditCard className="h-3.5 w-3.5" />
                           <span>UPGRADE NOW</span>
