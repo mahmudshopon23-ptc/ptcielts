@@ -97,7 +97,7 @@ export default function DashboardSidebar({
     {
       title: "Leaderboard & Rankings",
       items: [
-        { id: "leaderboard", label: "Weekly Leaderboard", icon: Trophy }
+        { id: "leaderboard", label: "Monthly Leaderboard", icon: Trophy }
       ]
     },
     {

@@ -8,6 +8,13 @@ import dotenv from "dotenv";
 import { isSupabaseConfigured, getSupabase } from "./src/lib/supabase";
 import { createClient } from "@supabase/supabase-js";
 import { syncSupabaseListeningStorage } from "./scripts/sync-supabase-listening-storage";
+import { 
+  calculateMonthlyLeaderboard, 
+  getMonthKey, 
+  getMonthDisplayName, 
+  parseRecordTimestamp,
+  roundToIeltsBand
+} from "./src/utils/leaderboardScoring";
 
 dotenv.config();
 
@@ -3434,8 +3441,8 @@ app.post("/api/community/profiles/update", async (req, res) => {
   res.json({ success: true, user });
 });
 
-// 12. Weekly Leaderboard (Calculated server-side using Supabase Admin Client bypassing RLS)
-app.get("/api/community/weekly-leaderboard", async (req, res) => {
+// 12. Monthly & Weekly Community Leaderboard (Calculated server-side according to official IELTS scoring rules)
+const handleLeaderboardRequest = async (req: express.Request, res: express.Response) => {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceKey || !serviceKey.trim()) {
     console.error("[Leaderboard Error] SUPABASE_SERVICE_ROLE_KEY is missing or empty.");
@@ -3456,17 +3463,13 @@ app.get("/api/community/weekly-leaderboard", async (req, res) => {
     });
   }
 
-  const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-  const now = Date.now();
-
-  const parseScoreTime = (s: any): number => {
-    const raw = s.submitted_at || s.created_at || s.date;
-    if (!raw) return 0;
-    const t = new Date(raw).getTime();
-    return isNaN(t) ? 0 : t;
-  };
-
   try {
+    const currentMonthKey = getMonthKey();
+    const reqMonth = req.query.month;
+    const targetMonthKey = typeof reqMonth === "string" && /^\d{4}-\d{2}$/.test(reqMonth) 
+      ? reqMonth 
+      : currentMonthKey;
+
     // 1. Fetch public.profiles, public.users, public.mock_results, public.scores, public.test_attempts with NO RLS restriction
     const [pRes, uRes, mrRes, scRes, taRes] = await Promise.all([
       adminSb.from("profiles").select("*"),
@@ -3561,69 +3564,66 @@ app.get("/api/community/weekly-leaderboard", async (req, res) => {
     });
     (store.scores || []).forEach((r: any) => allRecords.push(r));
 
-    const leaderboard = Array.from(userMap.values()).map((user) => {
-      const userScores = allRecords.filter((s) => s.user_id === user.id || (user.email && s.email === user.email));
-
-      // Filter tests taken in the last 7 days from now
-      const weeklyScores = userScores.filter((s) => {
-        const t = parseScoreTime(s);
-        return t > 0 && (now - t) <= ONE_WEEK_MS;
-      });
-
-      const weeklyMocksCount = weeklyScores.length;
-      let weeklyAvgBand = 0;
-      if (weeklyMocksCount > 0) {
-        const sum = weeklyScores.reduce((acc, curr) => acc + (parseFloat(curr.band_score || curr.band || "0") || 0), 0);
-        weeklyAvgBand = parseFloat((sum / weeklyMocksCount).toFixed(1));
+    // Calculate available historical months
+    const availableMonthsSet = new Set<string>();
+    availableMonthsSet.add(currentMonthKey);
+    allRecords.forEach((r: any) => {
+      const t = parseRecordTimestamp(r);
+      if (t > 0) {
+        availableMonthsSet.add(getMonthKey(t));
       }
-
-      // Formula: weeklyScore = weeklyMocksCount * weeklyAvgBand
-      const weeklyScore = parseFloat((weeklyMocksCount * weeklyAvgBand).toFixed(1));
-
-      // Overall stats
-      const totalMocksCount = userScores.length;
-      let overallAvgBand = 0;
-      if (totalMocksCount > 0) {
-        const sum = userScores.reduce((acc, curr) => acc + (parseFloat(curr.band_score || curr.band || "0") || 0), 0);
-        overallAvgBand = parseFloat((sum / totalMocksCount).toFixed(1));
-      }
-
-      return {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        avatar: user.avatar,
-        equippedCrown: user.equippedCrown,
-        targetBand: user.targetBand,
-        plan: user.plan,
-        weeklyMocksCount,
-        weeklyAvgBand,
-        weeklyScore,
-        totalMocksCount,
-        overallAvgBand
-      };
     });
+    const availableMonths = Array.from(availableMonthsSet).sort().reverse();
 
-    // 3. Sort by weeklyScore desc, then overallAvgBand desc
-    leaderboard.sort((a, b) => {
-      if (b.weeklyScore !== a.weeklyScore) return b.weeklyScore - a.weeklyScore;
-      if (b.overallAvgBand !== a.overallAvgBand) return b.overallAvgBand - a.overallAvgBand;
-      if (b.weeklyMocksCount !== a.weeklyMocksCount) return b.weeklyMocksCount - a.weeklyMocksCount;
-      return b.totalMocksCount - a.totalMocksCount;
+    // Compute monthly leaderboard using strictly compliant business logic
+    const candidates = Array.from(userMap.values());
+    const monthlyList = calculateMonthlyLeaderboard(candidates, allRecords, targetMonthKey);
+
+    // Map to include both new monthly fields & backwards-compatible properties
+    const rankedLeaderboard = monthlyList.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      avatar: u.avatar,
+      equippedCrown: u.equippedCrown,
+      targetBand: u.targetBand,
+      plan: u.plan,
+      month: u.month,
+      totalPoints: u.totalPoints,
+      modulesCompleted: u.modulesCompleted,
+      testsCompleted: u.testsCompleted,
+      rawAverageBand: u.rawAverageBand,
+      displayedAverageBand: u.displayedAverageBand,
+      lastUpdatedAt: u.lastUpdatedAt,
+      rank: u.rank,
+      // Backwards-compatible legacy props
+      weeklyScore: u.totalPoints,
+      weeklyAvgBand: u.displayedAverageBand.toFixed(1),
+      weeklyMocksCount: u.testsCompleted,
+      totalMocksCount: u.testsCompleted,
+      overallAvgBand: u.displayedAverageBand.toFixed(1)
+    }));
+
+    res.json({ 
+      success: true, 
+      currentMonth: currentMonthKey,
+      selectedMonth: targetMonthKey,
+      monthName: getMonthDisplayName(targetMonthKey),
+      availableMonths,
+      leaderboard: rankedLeaderboard 
     });
-
-    const rankedLeaderboard = leaderboard.map((u, idx) => ({ ...u, rank: idx + 1 }));
-
-    res.json({ success: true, leaderboard: rankedLeaderboard });
   } catch (err: any) {
     console.error("[Leaderboard Error] Server-side calculation error:", err);
     res.status(500).json({
       success: false,
-      error: "Failed to compute weekly leaderboard: " + err.message,
+      error: "Failed to compute monthly leaderboard: " + err.message,
       leaderboard: []
     });
   }
-});
+};
+
+app.get("/api/community/monthly-leaderboard", handleLeaderboardRequest);
+app.get("/api/community/weekly-leaderboard", handleLeaderboardRequest);
 
 // 12. Weekly Leaderboard (Calculated dynamically on request)
 app.get("/api/community/leaderboard", async (req, res) => {

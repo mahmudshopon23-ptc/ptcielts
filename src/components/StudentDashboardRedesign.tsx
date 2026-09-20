@@ -34,7 +34,9 @@ import {
   Camera,
   RotateCcw,
   ImageIcon,
-  Check
+  Check,
+  CreditCard,
+  Clock
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useSupabase } from "../context/SupabaseContext";
@@ -277,6 +279,56 @@ export default function StudentDashboardRedesign({
     return "Good Evening";
   };
 
+  // Subscription plan, status & duration calculations
+  const subscriptionPlan = useMemo(() => {
+    const rawPlan = (profile?.plan || (profile as any)?.subscription_plan || "free").toLowerCase();
+    const isPro = rawPlan.includes("pro") || rawPlan.includes("premium") || rawPlan.includes("academic") || rawPlan.includes("paid");
+    return isPro ? "Pro Plan" : "Free Plan";
+  }, [profile]);
+
+  const subscriptionStatus = useMemo(() => {
+    const rawStatus = (profile?.subscription_status || (profile as any)?.status || "active").toLowerCase();
+    if (rawStatus === "active" || rawStatus === "trialing") return "Active";
+    if (rawStatus === "expired") return "Expired";
+    return "Standard";
+  }, [profile]);
+
+  const subscriptionDuration = useMemo(() => {
+    if (profile?.subscription_end) {
+      try {
+        const endDate = new Date(profile.subscription_end);
+        if (!isNaN(endDate.getTime())) {
+          return `Renews/Expires: ${endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+        }
+      } catch (e) {}
+    }
+    return subscriptionPlan === "Pro Plan" ? "30 Days Access" : "Lifetime Free Access";
+  }, [profile, subscriptionPlan]);
+
+  // Real-time calculated leaderboard points according to official PTC IELTS scoring rules
+  const userLeaderboardPoints = useMemo(() => {
+    let totalPts = 0;
+    allCompletedMocks.forEach((item) => {
+      const scores = item.scores || item;
+      const bandVal = Number(item.band || item.band_score || scores.overallBand) || 0;
+      
+      // Full mock completion awards 100 base points
+      totalPts += 100;
+
+      // Band achievement bonuses
+      if (bandVal >= 8.5) totalPts += 50;
+      else if (bandVal >= 8.0) totalPts += 40;
+      else if (bandVal >= 7.5) totalPts += 30;
+      else if (bandVal >= 7.0) totalPts += 20;
+
+      // Accuracy points from correct answers if present
+      if (typeof scores.correctCount === "number") totalPts += scores.correctCount * 2;
+      else if (typeof scores.listeningScore === "number") totalPts += Math.round(scores.listeningScore * 2);
+    });
+
+    return totalPts;
+  }, [allCompletedMocks]);
+
   // Dynamically calculate unlocks based on real user achievements
   const crownsData = useMemo(() => {
     const avgVal = parseFloat(averageBand);
@@ -388,70 +440,98 @@ export default function StudentDashboardRedesign({
         )}
       </AnimatePresence>
 
-      {/* ================= SECTION 1: PREMIUM WELCOME HEADER ================= */}
-      <section className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-blue-400/20 rounded-full blur-2xl pointer-events-none"></div>
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          {/* Left Greeting & Subtitle */}
-          <div className="space-y-2">
-            <div className="flex items-center space-x-2">
-              <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-white/20 backdrop-blur-md text-blue-100 border border-white/20">
-                PTC IELTS STUDENT WORKSPACE
-              </span>
-              <span className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                <Crown className="h-3 w-3 text-amber-300" />
-                <span>ACADEMIC SCHOLAR</span>
-              </span>
-            </div>
-            
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-serif">
-              {getGreeting()}, {candidateName || "Candidate"} 👋
-            </h1>
-            <p className="text-xs sm:text-sm text-blue-100/90 font-medium max-w-xl">
-              Track your performance analytics, practice mock tests, and manage your scholar achievements.
-            </p>
-          </div>
-
-          {/* Right User Controls & Avatar */}
-          <div className="flex items-center space-x-4 self-start md:self-auto shrink-0">
-            <button 
-              onClick={() => showToast(user && !user.isAnonymous ? `Your performance reports are synced to the cloud. Total tests: ${completedMocksCount}` : `Your performance reports are saved on this device. Total tests: ${completedMocksCount}`)}
-              className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center transition cursor-pointer relative group"
-              title="Notifications"
-            >
-              <Bell className="h-4.5 w-4.5 text-white" />
-              <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-blue-700 animate-pulse"></span>
-            </button>
-
-            <button 
-              onClick={() => setEditProfileOpen(true)}
-              className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center transition cursor-pointer group"
-              title="Settings"
-            >
-              <Settings className="h-4.5 w-4.5 text-white" />
-            </button>
-
+      {/* ================= SECTION 1: MINIMALIST PROFILE & SCHOLAR STATUS HEADER ================= */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs relative overflow-hidden transition-all duration-200">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          {/* Left Greeting, Identity & Subscription Status */}
+          <div className="flex items-center space-x-4 min-w-0">
             {/* User Profile Avatar with Equipped Crown */}
             <div 
               onClick={() => setEditProfileOpen(true)}
-              className="flex items-center space-x-3 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 p-2 pr-4 rounded-2xl cursor-pointer transition"
+              className="relative shrink-0 cursor-pointer group"
               title="Click to edit profile & photo"
             >
               <ProfileAvatarWithCrown
                 equippedCrown={equippedCrown}
                 name={candidateName || "Candidate"}
                 photoURL={candidateAvatar || user?.photoURL}
-                size="md"
+                size="lg"
               />
-              <div className="hidden sm:block text-left min-w-0">
-                <div className="text-xs font-bold text-white leading-tight truncate max-w-[120px]">
-                  {candidateName || "Candidate"}
-                </div>
-                <div className="text-[10px] text-blue-200 font-mono">Target Band {targetBand || "8.5"}</div>
+              <div className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md border-2 border-white dark:border-slate-900 transition-transform group-hover:scale-110">
+                <Edit3 className="h-3 w-3" />
               </div>
             </div>
+
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                  Student Workspace
+                </span>
+
+                {/* Pro / Free Plan Badge */}
+                <span className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                  subscriptionPlan === "Pro Plan" 
+                    ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border-amber-300/80 dark:border-amber-700/60" 
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                }`}>
+                  <Crown className="h-3 w-3" />
+                  <span>{subscriptionPlan}</span>
+                </span>
+
+                {/* Subscription Status & Duration Pill */}
+                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60">
+                  <Clock className="h-3 w-3 text-blue-500" />
+                  <span>{subscriptionDuration}</span>
+                </span>
+              </div>
+              
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white font-serif flex items-center gap-2">
+                <span>{getGreeting()}, {candidateName || "Candidate"}</span>
+              </h1>
+              
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-3">
+                <span>IELTS {ieltsType}</span>
+                <span>•</span>
+                <span>Target Band <strong className="text-slate-800 dark:text-slate-200 font-serif">Band {targetBand || "8.5"}</strong></span>
+                <span>•</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{subscriptionStatus} Subscription</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Right Action Buttons & Quick Leaderboard Points Card */}
+          <div className="flex items-center space-x-3 self-start md:self-auto shrink-0">
+            {/* Quick Live Points Widget */}
+            <div 
+              onClick={() => onNavClick("leaderboard")}
+              className="px-4 py-2.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 flex items-center space-x-3 cursor-pointer hover:border-amber-300 transition"
+              title="Click to view full Leaderboard"
+            >
+              <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <Trophy className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Leaderboard</div>
+                <div className="text-sm font-black text-slate-900 dark:text-white font-serif">{userLeaderboardPoints} <span className="text-[10px] font-normal text-slate-500">PTS</span></div>
+              </div>
+            </div>
+
+            <button 
+              onClick={() => showToast(user && !user.isAnonymous ? `Your performance reports are synced to the cloud. Total tests: ${completedMocksCount}` : `Your performance reports are saved on this device. Total tests: ${completedMocksCount}`)}
+              className="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center transition cursor-pointer relative group text-slate-700 dark:text-slate-200"
+              title="Notifications"
+            >
+              <Bell className="h-4.5 w-4.5" />
+              <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-blue-600 ring-2 ring-white dark:ring-slate-900 animate-pulse"></span>
+            </button>
+
+            <button 
+              onClick={() => setEditProfileOpen(true)}
+              className="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center transition cursor-pointer group text-slate-700 dark:text-slate-200"
+              title="Edit Profile"
+            >
+              <Settings className="h-4.5 w-4.5" />
+            </button>
           </div>
         </div>
       </section>
@@ -636,6 +716,33 @@ export default function StudentDashboardRedesign({
 
             {/* Key Information Fields */}
             <div className="space-y-2.5 pt-1 text-xs">
+              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60">
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                  <CreditCard className="h-3.5 w-3.5 text-slate-400" /> Plan &amp; Status
+                </span>
+                <span className="font-bold text-amber-600 dark:text-amber-400">
+                  {subscriptionPlan} ({subscriptionStatus})
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60">
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                  <Clock className="h-3.5 w-3.5 text-slate-400" /> Plan Validity
+                </span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200 text-[11px] font-mono">
+                  {subscriptionDuration}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60">
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                  <Trophy className="h-3.5 w-3.5 text-amber-500" /> Leaderboard Score
+                </span>
+                <span className="font-black text-amber-600 dark:text-amber-400 font-mono">
+                  {userLeaderboardPoints} PTS
+                </span>
+              </div>
+
               <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60">
                 <span className="text-slate-500 dark:text-slate-400 flex items-center gap-2">
                   <Phone className="h-3.5 w-3.5 text-slate-400" /> Mobile / WhatsApp

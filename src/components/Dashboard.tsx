@@ -79,7 +79,7 @@ import ReportsCenter from "./ReportsCenter";
 import ResourcesCenter from "./ResourcesCenter";
 import HelpCenter from "./HelpCenter";
 import CourseSection from "./CourseSection";
-import WeeklyLeaderboard from "./WeeklyLeaderboard";
+import MonthlyLeaderboard from "./MonthlyLeaderboard";
 import AdminPaymentPortal from "./AdminPaymentPortal";
 import TopNavbar from "./TopNavbar";
 import { PaymentMethodLogo, BkashBadge } from "./BkashBadge";
@@ -1092,9 +1092,9 @@ export default function Dashboard({
             />
           )}
 
-          {/* Weekly Scholar Leaderboard */}
+          {/* Monthly Scholar Leaderboard */}
           {activeNav === "leaderboard" && (
-            <WeeklyLeaderboard 
+            <MonthlyLeaderboard 
               candidateName={candidateName}
               candidateAvatar={candidateAvatar}
               targetBand={targetBand}

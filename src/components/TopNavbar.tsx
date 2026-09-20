@@ -352,7 +352,7 @@ export default function TopNavbar({
                     </div>
                   </button>
 
-                  {/* 2. Middle Option: Weekly Leaderboard */}
+                  {/* 2. Middle Option: Monthly Leaderboard */}
                   <button
                     onClick={() => { onNavClick("leaderboard"); closeAllDropdowns(); }}
                     className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-amber-50/80 dark:hover:bg-amber-950/30 transition text-left cursor-pointer group"
@@ -361,8 +361,8 @@ export default function TopNavbar({
                       <Trophy className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-400">Weekly Leaderboard</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Top candidate rankings &amp; stats</div>
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-400">Monthly Leaderboard</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Monthly candidate rankings &amp; stats</div>
                     </div>
                   </button>
 
@@ -604,7 +604,7 @@ export default function TopNavbar({
                 <span>Course</span>
               </button>
 
-              {/* Weekly Leaderboard */}
+              {/* Monthly Leaderboard */}
               <button
                 onClick={() => { onNavClick("leaderboard"); setMobileMenuOpen(false); }}
                 className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
@@ -612,7 +612,7 @@ export default function TopNavbar({
                 <div className="h-7 w-7 rounded-lg bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Trophy className="h-4 w-4" />
                 </div>
-                <span>Weekly Leaderboard</span>
+                <span>Monthly Leaderboard</span>
               </button>
 
               {/* Milestones & Badges */}
