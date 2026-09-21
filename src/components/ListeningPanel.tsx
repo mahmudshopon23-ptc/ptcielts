@@ -570,22 +570,36 @@ export default function ListeningPanel({
   window.setupPartHeadersAndAudio = setupPartHeadersAndAudio;
 })();
 
-// IELTS Reading-style Selection-based Floating Highlight Controller (No Right-Click Required)
+// IELTS Reading-style Selection-based Floating Highlight Controller (100% identical to Reading with Add Note & Sticky Post-it Notes)
 (function() {
   window.selectedRange = null;
   window.contextElement = null;
+  window.currentEditingHlId = null;
 
   function ensureFloatingMenu() {
     var menu = document.getElementById('ielts-floating-highlight-menu');
     if (!menu) {
       menu = document.createElement('div');
       menu.id = 'ielts-floating-highlight-menu';
-      menu.className = 'ielts-floating-menu';
-      menu.style.cssText = 'position:fixed;display:none;z-index:999999;background:#1e1d1b;color:#ffffff;border-radius:6px;box-shadow:0 10px 25px rgba(0,0,0,0.35);font-size:12px;font-family:system-ui,-apple-system,sans-serif;padding:0;border:1px solid #383531;user-select:none;flex-direction:row;align-items:center;overflow:hidden;';
-      menu.innerHTML = '<button id="ielts-floating-hl-btn" style="background:transparent;border:none;color:#ffffff;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background 0.15s;outline:none;">Highlight</button>' +
-                       '<div style="width:1px;height:18px;background:#44403c;"></div>' +
-                       '<button id="ielts-floating-rm-btn" style="background:transparent;border:none;color:#f87171;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background 0.15s;outline:none;">Remove</button>';
+      menu.className = 'ielts-floating-menu selection-float-menu';
+      menu.style.cssText = 'position:fixed;display:none;z-index:999999;background:#1e1d1b;color:#ffffff;border-radius:4px;box-shadow:0 10px 25px rgba(0,0,0,0.35);font-size:11px;font-family:system-ui,-apple-system,sans-serif;padding:0;border:1px solid #292524;user-select:none;flex-direction:row;align-items:center;overflow:hidden;animation:fadeIn 0.15s ease-out;';
+      menu.innerHTML = '<button id="ielts-floating-note-btn" style="background:transparent;border:none;color:#ffffff;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:background 0.15s;outline:none;">Add Note</button>' +
+                       '<div id="ielts-floating-divider" style="width:1px;height:16px;background:#44403c;"></div>' +
+                       '<button id="ielts-floating-hl-btn" style="background:transparent;border:none;color:#ffffff;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:background 0.15s;outline:none;">Highlight</button>' +
+                       '<button id="ielts-floating-rm-btn" style="background:transparent;border:none;color:#f87171;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer;display:none;align-items:center;gap:4px;transition:background 0.15s;outline:none;">Remove</button>';
       document.body.appendChild(menu);
+
+      var noteBtn = document.getElementById('ielts-floating-note-btn');
+      if (noteBtn) {
+        noteBtn.onmousedown = function(e) { e.preventDefault(); e.stopPropagation(); };
+        noteBtn.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.addNoteFromSelection();
+        };
+        noteBtn.onmouseenter = function() { this.style.backgroundColor = '#2c2a27'; };
+        noteBtn.onmouseleave = function() { this.style.backgroundColor = 'transparent'; };
+      }
 
       var hlBtn = document.getElementById('ielts-floating-hl-btn');
       if (hlBtn) {
@@ -612,6 +626,81 @@ export default function ListeningPanel({
       }
     }
     return menu;
+  }
+
+  function ensureNotePopover() {
+    var popover = document.getElementById('ielts-floating-note-popover');
+    if (!popover) {
+      popover = document.createElement('div');
+      popover.id = 'ielts-floating-note-popover';
+      popover.style.cssText = 'position:fixed;display:none;z-index:1000000;width:290px;background:#FFFDEE;color:#1c1917;border-radius:12px;box-shadow:0 15px 30px rgba(0,0,0,0.25);border:1px solid #fde68a;font-family:system-ui,-apple-system,sans-serif;padding:14px;box-sizing:border-box;flex-direction:column;gap:10px;text-align:left;animation:fadeIn 0.15s ease-out;';
+      popover.innerHTML = '<div style="position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(45deg);width:12px;height:12px;background:#FFFDEE;border-top:1px solid #fde68a;border-left:1px solid #fde68a;"></div>' +
+                          '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #fde68a;padding-bottom:6px;z-index:2;">' +
+                            '<div style="display:flex;align-items:center;gap:6px;">' +
+                              '<span style="width:10px;height:10px;border-radius:50%;background:#fbbf24;border:1px solid #d97706;display:inline-block;"></span>' +
+                              '<span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#92400e;">Highlight Note</span>' +
+                            '</div>' +
+                            '<button id="ielts-note-close-btn" style="background:none;border:none;cursor:pointer;color:#78716c;font-size:14px;line-height:1;padding:2px 4px;">✕</button>' +
+                          '</div>' +
+                          '<p id="ielts-note-quote" style="font-size:11px;color:#78716c;font-family:serif;font-style:italic;line-height:1.4;background:rgba(254,243,199,0.5);padding:6px 8px;border-radius:6px;margin:0;max-height:45px;overflow:hidden;text-overflow:ellipsis;"></p>' +
+                          '<div style="display:flex;flex-direction:column;gap:4px;">' +
+                            '<span style="font-size:9px;font-family:monospace;text-transform:uppercase;letter-spacing:0.05em;color:#a8a29e;font-weight:700;">Sticky Note Comment:</span>' +
+                            '<textarea id="ielts-note-textarea" placeholder="Type your translation, hint, or study note..." maxlength="250" rows="3" style="width:100%;box-sizing:border-box;border-radius:6px;border:1px solid #fde68a;padding:8px;font-size:12px;font-family:serif;line-height:1.4;outline:none;background:#ffffff;resize:none;"></textarea>' +
+                          '</div>' +
+                          '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid #fef3c7;">' +
+                            '<button id="ielts-note-delete-btn" style="background:none;border:none;color:#dc2626;font-size:10px;font-weight:700;cursor:pointer;padding:4px 8px;border-radius:4px;display:inline-flex;align-items:center;gap:4px;">Delete</button>' +
+                            '<div style="display:flex;gap:6px;">' +
+                              '<button id="ielts-note-cancel-btn" style="background:#ffffff;border:1px solid #e7e5e4;color:#57534e;font-size:10px;font-weight:700;cursor:pointer;padding:5px 10px;border-radius:4px;">Cancel</button>' +
+                              '<button id="ielts-note-save-btn" style="background:#002147;border:none;color:#ffffff;font-size:10px;font-weight:700;cursor:pointer;padding:5px 12px;border-radius:4px;">Save Note</button>' +
+                            '</div>' +
+                          '</div>';
+      document.body.appendChild(popover);
+
+      document.getElementById('ielts-note-close-btn').onclick = function(e) {
+        e.stopPropagation();
+        closeNotePopover();
+      };
+      document.getElementById('ielts-note-cancel-btn').onclick = function(e) {
+        e.stopPropagation();
+        closeNotePopover();
+      };
+      document.getElementById('ielts-note-delete-btn').onclick = function(e) {
+        e.stopPropagation();
+        if (window.currentEditingHlId) {
+          var targetSpan = document.querySelector('[data-hl-id="' + window.currentEditingHlId + '"]');
+          if (targetSpan) {
+            window.contextElement = targetSpan;
+            window.clearHighlight();
+          }
+        }
+        closeNotePopover();
+      };
+      document.getElementById('ielts-note-save-btn').onclick = function(e) {
+        e.stopPropagation();
+        var txt = document.getElementById('ielts-note-textarea').value.trim();
+        if (window.currentEditingHlId) {
+          var targetSpan = document.querySelector('[data-hl-id="' + window.currentEditingHlId + '"]');
+          if (targetSpan) {
+            targetSpan.setAttribute('data-note', txt);
+            if (txt) {
+              targetSpan.classList.add('has-comment-note');
+              targetSpan.title = 'Note: ' + txt;
+            } else {
+              targetSpan.classList.remove('has-comment-note');
+              targetSpan.removeAttribute('title');
+            }
+          }
+        }
+        closeNotePopover();
+      };
+    }
+    return popover;
+  }
+
+  function closeNotePopover() {
+    var popover = document.getElementById('ielts-floating-note-popover');
+    if (popover) popover.style.display = 'none';
+    window.currentEditingHlId = null;
   }
 
   function getActiveRange() {
@@ -654,6 +743,7 @@ export default function ListeningPanel({
       return;
     }
 
+    var noteBtn = document.getElementById('ielts-floating-note-btn');
     var hlBtn = document.getElementById('ielts-floating-hl-btn');
     var rmBtn = document.getElementById('ielts-floating-rm-btn');
 
@@ -674,25 +764,31 @@ export default function ListeningPanel({
       }
     }
 
-    if (hlBtn && rmBtn) {
+    if (hlBtn && rmBtn && noteBtn) {
       if (hasHighlightOverlap && (!range || range.collapsed)) {
-        // Direct click on existing highlight: only show Remove
+        // Direct click on existing highlight: Show Add/Edit Note and Remove
+        noteBtn.textContent = (hlTarget && hlTarget.getAttribute('data-note')) ? 'Edit Note' : 'Add Note';
+        noteBtn.style.display = 'inline-flex';
         hlBtn.style.display = 'none';
         rmBtn.style.display = 'inline-flex';
       } else if (hasHighlightOverlap) {
-        // Selection touches highlight: show both Highlight and Remove
-        hlBtn.style.display = 'inline-flex';
+        // Selection touches highlight: show Add Note and Remove (exact same as Reading)
+        noteBtn.textContent = 'Add Note';
+        noteBtn.style.display = 'inline-flex';
+        hlBtn.style.display = 'none';
         rmBtn.style.display = 'inline-flex';
       } else {
-        // Fresh selection: show Highlight
+        // Fresh selection: show Add Note & Highlight (exact same as Reading)
+        noteBtn.textContent = 'Add Note';
+        noteBtn.style.display = 'inline-flex';
         hlBtn.style.display = 'inline-flex';
         rmBtn.style.display = 'none';
       }
     }
 
     menu.style.display = 'flex';
-    var menuWidth = menu.offsetWidth || 150;
-    var menuHeight = menu.offsetHeight || 34;
+    var menuWidth = menu.offsetWidth || 170;
+    var menuHeight = menu.offsetHeight || 32;
 
     // Center above selected text
     var left = rect.left + (rect.width / 2) - (menuWidth / 2);
@@ -741,6 +837,8 @@ export default function ListeningPanel({
       textNodes.push(commonAncestor);
     }
 
+    var hlId = 'hl_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+
     // Wrap exact selected text nodes in reverse order
     textNodes.slice().reverse().forEach(function(n) {
       if (n.parentElement && n.parentElement.closest('.highlight')) {
@@ -757,6 +855,7 @@ export default function ListeningPanel({
       if (!r.collapsed && r.toString().length > 0) {
         var span = doc.createElement('span');
         span.className = 'highlight';
+        span.setAttribute('data-hl-id', hlId);
         try {
           var contents = r.extractContents();
           span.appendChild(contents);
@@ -771,6 +870,70 @@ export default function ListeningPanel({
     if (sel) sel.removeAllRanges();
     window.selectedRange = null;
     closeAllMenus();
+    return hlId;
+  };
+
+  window.addNoteFromSelection = function() {
+    var range = getActiveRange();
+    var hlTarget = window.contextElement;
+    var hlId = null;
+    var quoteText = '';
+
+    if (hlTarget && (!range || range.collapsed)) {
+      // Existing highlight: open its note popover
+      hlId = hlTarget.getAttribute('data-hl-id');
+      if (!hlId) {
+        hlId = 'hl_' + Date.now();
+        hlTarget.setAttribute('data-hl-id', hlId);
+      }
+      quoteText = hlTarget.textContent || '';
+    } else if (range && !range.collapsed) {
+      quoteText = range.toString().trim();
+      hlId = window.highlightText();
+    }
+
+    if (!hlId) {
+      closeAllMenus();
+      return;
+    }
+
+    var span = document.querySelector('[data-hl-id="' + hlId + '"]') || hlTarget;
+    if (!span) {
+      closeAllMenus();
+      return;
+    }
+
+    closeAllMenus();
+    window.currentEditingHlId = hlId;
+
+    var popover = ensureNotePopover();
+    var quoteEl = document.getElementById('ielts-note-quote');
+    var textarea = document.getElementById('ielts-note-textarea');
+    if (quoteEl) quoteEl.textContent = '"' + (quoteText || span.textContent || '') + '"';
+    if (textarea) {
+      textarea.value = span.getAttribute('data-note') || '';
+    }
+
+    var rect = span.getBoundingClientRect();
+    var popoverWidth = 290;
+    var left = rect.left + (rect.width / 2) - (popoverWidth / 2);
+    var top = rect.bottom + 10;
+
+    if (left < 10) left = 10;
+    if (left + popoverWidth > window.innerWidth - 10) {
+      left = window.innerWidth - popoverWidth - 10;
+    }
+    if (top + 220 > window.innerHeight) {
+      top = rect.top - 230; // flip above if overflowing bottom
+    }
+
+    popover.style.left = left + 'px';
+    popover.style.top = Math.max(10, top) + 'px';
+    popover.style.display = 'flex';
+
+    setTimeout(function() {
+      if (textarea) textarea.focus();
+    }, 50);
   };
 
   window.clearHighlight = function() {
@@ -854,6 +1017,7 @@ export default function ListeningPanel({
     if (sel) sel.removeAllRanges();
     window.selectedRange = null;
     closeAllMenus();
+    closeNotePopover();
   };
 
   window.clearAllHighlights = function() {
@@ -874,12 +1038,13 @@ export default function ListeningPanel({
     });
     window.selectedRange = null;
     closeAllMenus();
+    closeNotePopover();
   };
 
   // 1. Selection change triggers floating menu automatically (Same as IELTS Reading)
   document.addEventListener('mouseup', function(e) {
-    // If clicked on our floating menu or inputs, don't close immediately
-    if (e.target.closest && e.target.closest('#ielts-floating-highlight-menu, input, textarea, select')) {
+    // If clicked inside our floating menus, popover, or textareas, do not dismiss
+    if (e.target.closest && e.target.closest('#ielts-floating-highlight-menu, #ielts-floating-note-popover, input, textarea, select')) {
       return;
     }
 
@@ -924,8 +1089,9 @@ export default function ListeningPanel({
 
   // 3. Click outside closes menu
   document.addEventListener('mousedown', function(e) {
-    if (!e.target.closest || !e.target.closest('#ielts-floating-highlight-menu, .highlight, .comment-highlight')) {
+    if (!e.target.closest || !e.target.closest('#ielts-floating-highlight-menu, #ielts-floating-note-popover, .highlight, .comment-highlight')) {
       closeAllMenus();
+      closeNotePopover();
     }
   });
 })();
@@ -1177,12 +1343,29 @@ export default function ListeningPanel({
     text-align: left !important;
   }
 
-  /* Crisp text highlight styling */
+  /* Crisp text highlight styling (100% same as Reading) */
   .highlight {
     background-color: #fef08a !important;
     color: inherit !important;
     border-radius: 2px !important;
     padding: 1px 0 !important;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .highlight:hover {
+    background-color: #fde047 !important;
+  }
+
+  .highlight.has-comment-note {
+    border-bottom: 2px dashed #d97706 !important;
+    position: relative;
+  }
+
+  .highlight.has-comment-note::after {
+    content: ' 📝';
+    font-size: 10px;
+    vertical-align: super;
   }
 
   /* Force MCQ option containers to stack strictly vertically in column order ONLY */

@@ -981,7 +981,7 @@ export default function Dashboard({
       </AnimatePresence>
 
       {/* Main Workspace Frame */}
-      <main className="flex-1 min-w-0 flex flex-col h-screen relative overflow-y-auto">
+      <main className="flex-1 min-w-0 flex flex-col h-screen relative overflow-y-auto overflow-x-hidden">
         
         {/* Premium Sticky Top Navigation Header matching screenshot */}
         <TopNavbar
@@ -998,12 +998,12 @@ export default function Dashboard({
         />
 
         {/* Content View Routing Area */}
-        <div className={activeNav === "home" ? "flex-1" : "p-6 md:p-8 space-y-8 flex-1"}>
+        <div className="p-6 md:p-8 space-y-8 flex-1">
           {unlockSuccessMessage && (
             <motion.div 
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`${activeNav === "home" ? "m-6 md:m-8 mb-0" : ""} p-4 bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl flex items-center space-x-3 text-xs text-emerald-800 dark:text-emerald-400 font-semibold font-sans shadow-xs relative z-10 text-left`}
+              className="p-4 bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl flex items-center space-x-3 text-xs text-emerald-800 dark:text-emerald-400 font-semibold font-sans shadow-xs relative z-10 text-left"
             >
               <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
               <span className="flex-1">{unlockSuccessMessage}</span>
