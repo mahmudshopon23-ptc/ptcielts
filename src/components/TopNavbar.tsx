@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { checkIsAdmin } from "../utils/admin";
 import { ProfileAvatarWithCrown } from "./CrownBadge";
 import { 
+  Home,
   ChevronDown, 
   BookOpen, 
   Volume2, 
@@ -83,7 +84,7 @@ export default function TopNavbar({
         
         {/* Left: Brand Logo & Title */}
         <div 
-          onClick={() => { onNavClick("dashboard"); closeAllDropdowns(); }}
+          onClick={() => { onNavClick("home"); closeAllDropdowns(); }}
           className="cursor-pointer shrink-0 flex items-center space-x-2.5 group"
         >
           <div className="h-9 w-9 rounded-xl overflow-hidden ring-1 ring-slate-200/80 dark:ring-slate-700/80 shadow-xs transition-transform duration-200 group-hover:scale-105 flex items-center justify-center bg-white dark:bg-slate-800">
@@ -104,9 +105,9 @@ export default function TopNavbar({
           
           {/* Home Nav Pill */}
           <button
-            onClick={() => { onNavClick("dashboard"); closeAllDropdowns(); }}
+            onClick={() => { onNavClick("home"); closeAllDropdowns(); }}
             className={`px-4 py-1.5 rounded-full transition-all duration-200 cursor-pointer text-xs font-semibold ${
-              activeNav === "home" || activeNav === "dashboard"
+              activeNav === "home"
                 ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/60 dark:border-slate-700/80 font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50"
             }`}
@@ -267,9 +268,9 @@ export default function TopNavbar({
 
           {/* Dashboard direct link */}
           <button
-            onClick={() => { onNavClick("reports_performance"); closeAllDropdowns(); }}
+            onClick={() => { onNavClick("dashboard"); closeAllDropdowns(); }}
             className={`px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer text-xs font-semibold flex items-center space-x-1.5 ${
-              activeNav.startsWith("reports_")
+              activeNav === "dashboard"
                 ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/60 dark:border-slate-700/80 font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50"
             }`}
@@ -494,15 +495,26 @@ export default function TopNavbar({
                 </button>
               )}
 
-              {/* Dashboard Home */}
+              {/* Home */}
+              <button
+                onClick={() => { onNavClick("home"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Home className="h-4 w-4" />
+                </div>
+                <span>Home</span>
+              </button>
+
+              {/* Student Dashboard */}
               <button
                 onClick={() => { onNavClick("dashboard"); setMobileMenuOpen(false); }}
                 className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
               >
-                <div className="h-7 w-7 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <div className="h-7 w-7 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <LayoutDashboard className="h-4 w-4" />
                 </div>
-                <span>Dashboard Home</span>
+                <span>Student Dashboard</span>
               </button>
 
               {/* Full Academic Mock Test */}

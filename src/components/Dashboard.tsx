@@ -338,7 +338,7 @@ export default function Dashboard({
   );
 
   // Reorganized SaaS Layout States
-  const [activeNav, setActiveNav] = useState("dashboard");
+  const [activeNav, setActiveNav] = useState("home");
 
   useEffect(() => {
     if (!isAdmin && activeNav === "admin_payments") {
@@ -469,7 +469,7 @@ export default function Dashboard({
     : "0.0";
 
   const handleNavClick = (id: string) => {
-    const targetId = (id === "home" || id === "dashboard") ? "dashboard" : id;
+    const targetId = id;
     setActiveNav(targetId);
     setInsideFolder(null);
     setMobileMenuOpen(false);
@@ -998,20 +998,46 @@ export default function Dashboard({
         />
 
         {/* Content View Routing Area */}
-        <div className="p-6 md:p-8 space-y-8 flex-1">
+        <div className={activeNav === "home" ? "flex-1" : "p-6 md:p-8 space-y-8 flex-1"}>
           {unlockSuccessMessage && (
             <motion.div 
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="p-4 bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl flex items-center space-x-3 text-xs text-emerald-800 dark:text-emerald-400 font-semibold font-sans shadow-xs relative z-10 text-left"
+              className={`${activeNav === "home" ? "m-6 md:m-8 mb-0" : ""} p-4 bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl flex items-center space-x-3 text-xs text-emerald-800 dark:text-emerald-400 font-semibold font-sans shadow-xs relative z-10 text-left`}
             >
               <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
               <span className="flex-1">{unlockSuccessMessage}</span>
             </motion.div>
           )}
 
-          {/* 1. Dashboard Master Home */}
-          {(activeNav === "dashboard" || activeNav === "home") && (
+          {/* 1. Home Section (Original Landing Page) */}
+          {activeNav === "home" && (
+            <DashboardHome 
+              candidateName={candidateName}
+              historicalScores={historicalScores}
+              totalHighlightsCount={totalHighlightsCount}
+              averageBand={averageBand}
+              mobileNumber={mobileNumber}
+              targetBand={targetBand}
+              examDate={examDate}
+              onNavClick={handleNavClick}
+              onSelectModule={(module, testId) => handleStartModuleWith24hCheck(module, testId)}
+              isPremium={isPremium}
+              onUpgradeClick={(plan) => {
+                if (plan) {
+                  setSelectedPlan(plan);
+                  setPaymentStep("methods");
+                  setShowPaymentModal(true);
+                } else {
+                  handleNavClick("subscription");
+                }
+              }}
+              onOpenAuthModal={() => setShowAuthModal(true)}
+            />
+          )}
+
+          {/* 1b. Candidate Student Dashboard */}
+          {activeNav === "dashboard" && (
             <StudentDashboardRedesign 
               historicalScores={historicalScores}
               totalHighlightsCount={totalHighlightsCount}

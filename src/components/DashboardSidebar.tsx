@@ -1,6 +1,7 @@
 import React from "react";
 import { 
   Home, 
+  LayoutDashboard,
   Layers, 
   Volume2, 
   BookOpen, 
@@ -57,7 +58,8 @@ export default function DashboardSidebar({
     {
       title: "Core Hub",
       items: [
-        { id: "dashboard", label: "Dashboard", icon: Home },
+        { id: "home", label: "Home", icon: Home },
+        { id: "dashboard", label: "Student Dashboard", icon: LayoutDashboard },
         { id: "course", label: "Academic Course", icon: GraduationCap }
       ]
     },
@@ -117,7 +119,8 @@ export default function DashboardSidebar({
       {/* ================= PTC IELTS LOGO BLOCK ================= */}
       <motion.div 
         whileHover={{ scale: 1.02 }}
-        className="flex items-center space-x-3 px-3 py-2 border-b border-stone-100 dark:border-stone-850 pb-4 shrink-0"
+        onClick={() => onNavClick("home")}
+        className="flex items-center space-x-3 px-3 py-2 border-b border-stone-100 dark:border-stone-850 pb-4 shrink-0 cursor-pointer"
       >
         <motion.div 
           whileHover={{ rotate: 8, scale: 1.05 }}
