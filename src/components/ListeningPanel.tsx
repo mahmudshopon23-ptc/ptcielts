@@ -570,10 +570,49 @@ export default function ListeningPanel({
   window.setupPartHeadersAndAudio = setupPartHeadersAndAudio;
 })();
 
-// IELTS Precise Range Highlighting & Partial Unhighlighting Controller
+// IELTS Reading-style Selection-based Floating Highlight Controller (No Right-Click Required)
 (function() {
   window.selectedRange = null;
   window.contextElement = null;
+
+  function ensureFloatingMenu() {
+    var menu = document.getElementById('ielts-floating-highlight-menu');
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.id = 'ielts-floating-highlight-menu';
+      menu.className = 'ielts-floating-menu';
+      menu.style.cssText = 'position:fixed;display:none;z-index:999999;background:#1e1d1b;color:#ffffff;border-radius:6px;box-shadow:0 10px 25px rgba(0,0,0,0.35);font-size:12px;font-family:system-ui,-apple-system,sans-serif;padding:0;border:1px solid #383531;user-select:none;flex-direction:row;align-items:center;overflow:hidden;';
+      menu.innerHTML = '<button id="ielts-floating-hl-btn" style="background:transparent;border:none;color:#ffffff;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background 0.15s;outline:none;">Highlight</button>' +
+                       '<div style="width:1px;height:18px;background:#44403c;"></div>' +
+                       '<button id="ielts-floating-rm-btn" style="background:transparent;border:none;color:#f87171;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background 0.15s;outline:none;">Remove</button>';
+      document.body.appendChild(menu);
+
+      var hlBtn = document.getElementById('ielts-floating-hl-btn');
+      if (hlBtn) {
+        hlBtn.onmousedown = function(e) { e.preventDefault(); e.stopPropagation(); };
+        hlBtn.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.highlightText();
+        };
+        hlBtn.onmouseenter = function() { this.style.backgroundColor = '#2c2a27'; };
+        hlBtn.onmouseleave = function() { this.style.backgroundColor = 'transparent'; };
+      }
+
+      var rmBtn = document.getElementById('ielts-floating-rm-btn');
+      if (rmBtn) {
+        rmBtn.onmousedown = function(e) { e.preventDefault(); e.stopPropagation(); };
+        rmBtn.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.clearHighlight();
+        };
+        rmBtn.onmouseenter = function() { this.style.backgroundColor = '#2c2a27'; };
+        rmBtn.onmouseleave = function() { this.style.backgroundColor = 'transparent'; };
+      }
+    }
+    return menu;
+  }
 
   function getActiveRange() {
     var sel = window.getSelection();
@@ -587,6 +626,8 @@ export default function ListeningPanel({
   }
 
   function closeAllMenus() {
+    var menu = document.getElementById('ielts-floating-highlight-menu');
+    if (menu) menu.style.display = 'none';
     var cm = document.getElementById('contextMenu');
     if (cm) cm.style.display = 'none';
     var mt = document.getElementById('mobile-selection-menu');
@@ -596,6 +637,79 @@ export default function ListeningPanel({
 
   window.closeContextMenu = closeAllMenus;
   window.closeCM = closeAllMenus;
+
+  function showFloatingMenuForRange(range, hlTarget) {
+    var menu = ensureFloatingMenu();
+    if (!menu) return;
+
+    var rect = null;
+    if (range && !range.collapsed) {
+      rect = range.getBoundingClientRect();
+    } else if (hlTarget) {
+      rect = hlTarget.getBoundingClientRect();
+    }
+
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      menu.style.display = 'none';
+      return;
+    }
+
+    var hlBtn = document.getElementById('ielts-floating-hl-btn');
+    var rmBtn = document.getElementById('ielts-floating-rm-btn');
+
+    // Check if selection intersects or is inside an existing highlight
+    var hasHighlightOverlap = false;
+    if (hlTarget) {
+      hasHighlightOverlap = true;
+    } else if (range) {
+      var allHls = document.querySelectorAll('.highlight, .comment-highlight');
+      for (var i = 0; i < allHls.length; i++) {
+        var h = allHls[i];
+        try {
+          if (range.intersectsNode(h)) {
+            hasHighlightOverlap = true;
+            break;
+          }
+        } catch (err) {}
+      }
+    }
+
+    if (hlBtn && rmBtn) {
+      if (hasHighlightOverlap && (!range || range.collapsed)) {
+        // Direct click on existing highlight: only show Remove
+        hlBtn.style.display = 'none';
+        rmBtn.style.display = 'inline-flex';
+      } else if (hasHighlightOverlap) {
+        // Selection touches highlight: show both Highlight and Remove
+        hlBtn.style.display = 'inline-flex';
+        rmBtn.style.display = 'inline-flex';
+      } else {
+        // Fresh selection: show Highlight
+        hlBtn.style.display = 'inline-flex';
+        rmBtn.style.display = 'none';
+      }
+    }
+
+    menu.style.display = 'flex';
+    var menuWidth = menu.offsetWidth || 150;
+    var menuHeight = menu.offsetHeight || 34;
+
+    // Center above selected text
+    var left = rect.left + (rect.width / 2) - (menuWidth / 2);
+    var top = rect.top - menuHeight - 8;
+
+    // Viewport bounding checks
+    if (top < 10) {
+      top = rect.bottom + 8; // flip below if off-screen top
+    }
+    if (left < 10) left = 10;
+    if (left + menuWidth > window.innerWidth - 10) {
+      left = window.innerWidth - menuWidth - 10;
+    }
+
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+  }
 
   window.highlightText = function() {
     var range = getActiveRange();
@@ -627,7 +741,7 @@ export default function ListeningPanel({
       textNodes.push(commonAncestor);
     }
 
-    // Wrap only exact selected text nodes in reverse order
+    // Wrap exact selected text nodes in reverse order
     textNodes.slice().reverse().forEach(function(n) {
       if (n.parentElement && n.parentElement.closest('.highlight')) {
         return; // Already highlighted
@@ -664,7 +778,7 @@ export default function ListeningPanel({
     var doc = document;
 
     if (range && !range.collapsed) {
-      // Unhighlight ONLY the exact selected portion of any highlight
+      // Unhighlight selected portion of any highlight
       var allHighlights = Array.from(doc.querySelectorAll('.highlight, .comment-highlight'));
       
       allHighlights.forEach(function(hl) {
@@ -672,13 +786,11 @@ export default function ListeningPanel({
           var hlRange = doc.createRange();
           hlRange.selectNodeContents(hl);
 
-          // Check if range and hl intersect
           if (range.compareBoundaryPoints(Range.END_TO_START, hlRange) >= 0 ||
               range.compareBoundaryPoints(Range.START_TO_END, hlRange) <= 0) {
-            return; // No intersection with this highlight
+            return;
           }
 
-          // Exact overlap range between selection and highlight span
           var overlap = doc.createRange();
           if (range.compareBoundaryPoints(Range.START_TO_START, hlRange) <= 0) {
             overlap.setStart(hlRange.startContainer, hlRange.startOffset);
@@ -697,7 +809,6 @@ export default function ListeningPanel({
             var tempDiv = doc.createElement('div');
             tempDiv.appendChild(extracted);
             
-            // Strip any tooltip or nested highlight markup
             tempDiv.querySelectorAll('.comment-tooltip').forEach(function(t) { t.remove(); });
             tempDiv.querySelectorAll('.highlight, .comment-highlight').forEach(function(s) {
               var p = s.parentNode;
@@ -712,7 +823,6 @@ export default function ListeningPanel({
 
             overlap.insertNode(frag);
 
-            // Clean up empty highlight elements
             if (!hl.textContent || hl.textContent.trim() === '') {
               hl.remove();
             } else if (hl.parentNode) {
@@ -724,7 +834,6 @@ export default function ListeningPanel({
         }
       });
     } else if (window.contextElement) {
-      // User right-clicked on an existing highlight element directly
       var el = window.contextElement;
       var parent = el.parentNode;
       if (parent) {
@@ -767,36 +876,55 @@ export default function ListeningPanel({
     closeAllMenus();
   };
 
+  // 1. Selection change triggers floating menu automatically (Same as IELTS Reading)
+  document.addEventListener('mouseup', function(e) {
+    // If clicked on our floating menu or inputs, don't close immediately
+    if (e.target.closest && e.target.closest('#ielts-floating-highlight-menu, input, textarea, select')) {
+      return;
+    }
+
+    setTimeout(function() {
+      var sel = window.getSelection();
+      var hasSelection = sel && sel.rangeCount > 0 && !sel.isCollapsed && sel.toString().trim().length > 0;
+      var hlTarget = e.target.closest ? e.target.closest('.highlight, .comment-highlight') : null;
+
+      if (hasSelection) {
+        window.selectedRange = sel.getRangeAt(0).cloneRange();
+        window.contextElement = hlTarget;
+        showFloatingMenuForRange(window.selectedRange, hlTarget);
+      } else if (hlTarget) {
+        window.selectedRange = null;
+        window.contextElement = hlTarget;
+        showFloatingMenuForRange(null, hlTarget);
+      } else {
+        closeAllMenus();
+      }
+    }, 40);
+  });
+
+  // 2. Also keep right click context menu as optional fallback without forcing it
   document.addEventListener('contextmenu', function(e) {
     var sel = window.getSelection();
     var hasSelection = sel && sel.rangeCount > 0 && !sel.isCollapsed;
-    var hlTarget = e.target.closest('.highlight, .comment-highlight');
+    var hlTarget = e.target.closest ? e.target.closest('.highlight, .comment-highlight') : null;
 
-    if (hasSelection) {
-      window.selectedRange = sel.getRangeAt(0).cloneRange();
-      window.contextElement = hlTarget;
-      var cm = document.getElementById('contextMenu');
-      if (cm) {
-        cm.style.display = 'block';
-        cm.style.left = e.pageX + 'px';
-        cm.style.top = e.pageY + 'px';
-        e.preventDefault();
-      }
-    } else if (hlTarget) {
-      window.selectedRange = null;
-      window.contextElement = hlTarget;
-      var cm = document.getElementById('contextMenu');
-      if (cm) {
-        cm.style.display = 'block';
-        cm.style.left = e.pageX + 'px';
-        cm.style.top = e.pageY + 'px';
-        e.preventDefault();
+    if (hasSelection || hlTarget) {
+      e.preventDefault(); // prevent native browser context menu from obscuring floating menu
+      if (hasSelection) {
+        window.selectedRange = sel.getRangeAt(0).cloneRange();
+        window.contextElement = hlTarget;
+        showFloatingMenuForRange(window.selectedRange, hlTarget);
+      } else {
+        window.selectedRange = null;
+        window.contextElement = hlTarget;
+        showFloatingMenuForRange(null, hlTarget);
       }
     }
   }, true);
 
-  document.addEventListener('click', function(e) {
-    if (!e.target.closest('#contextMenu, .context-menu, #mobile-selection-menu')) {
+  // 3. Click outside closes menu
+  document.addEventListener('mousedown', function(e) {
+    if (!e.target.closest || !e.target.closest('#ielts-floating-highlight-menu, .highlight, .comment-highlight')) {
       closeAllMenus();
     }
   });

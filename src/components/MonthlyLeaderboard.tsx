@@ -103,7 +103,7 @@ export default function MonthlyLeaderboard({
               const totalPoints = Number(sp.totalPoints ?? sp.weeklyScore) || 0;
               const modulesCompleted = Number(sp.modulesCompleted ?? sp.weeklyMocksCount) || 0;
               const testsCompleted = Number(sp.testsCompleted ?? sp.weeklyMocksCount) || 0;
-              const rawAverageBand = Number(sp.rawAverageBand ?? sp.rawAvg) || (modulesCompleted > 0 ? totalPoints / modulesCompleted : 0);
+              const rawAverageBand = Number(sp.rawAverageBand ?? sp.rawAvg) || (modulesCompleted > 0 ? totalPoints / 4 : 0);
               const displayedAverageBand = Number(sp.displayedAverageBand) || roundToIeltsBand(rawAverageBand);
 
               userMap.set(sp.id || sp.email, {
@@ -769,7 +769,7 @@ export default function MonthlyLeaderboard({
                   <span>2. Average Band Calculation & Rounding</span>
                 </div>
                 <p>
-                  Average Band is calculated from all individual module scores: <code className="font-mono font-bold bg-white dark:bg-slate-900 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600">Sum of module scores / Total modules</code>.
+                  Average Band is calculated from all module scores divided by 4: <code className="font-mono font-bold bg-white dark:bg-slate-900 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600">Total Points / 4</code>. Since IELTS consists of 4 distinct modules (Listening, Reading, Writing, Speaking), the overall band is always divided by 4. 1 Band = 1 Point.
                 </p>
                 <p className="pt-1">
                   <strong>Official Rounding Rule:</strong>

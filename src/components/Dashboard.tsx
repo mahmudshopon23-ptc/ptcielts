@@ -74,6 +74,7 @@ import { ProfileAvatarWithCrown, CrownIcon } from "./CrownBadge";
 // Modular Reorganized Dashboard Components
 import DashboardSidebar from "./DashboardSidebar";
 import DashboardHome from "./DashboardHome";
+import StudentDashboardRedesign from "./StudentDashboardRedesign";
 import PracticeStation from "./PracticeStation";
 import ReportsCenter from "./ReportsCenter";
 import ResourcesCenter from "./ResourcesCenter";
@@ -1011,27 +1012,11 @@ export default function Dashboard({
 
           {/* 1. Dashboard Master Home */}
           {(activeNav === "dashboard" || activeNav === "home") && (
-            <DashboardHome 
-              candidateName={candidateName}
+            <StudentDashboardRedesign 
               historicalScores={historicalScores}
               totalHighlightsCount={totalHighlightsCount}
-              averageBand={averageBand}
-              mobileNumber={mobileNumber}
-              targetBand={targetBand}
-              examDate={examDate}
               onNavClick={handleNavClick}
-              onSelectModule={onSelectModule}
-              isPremium={isPremium}
-              onOpenAuthModal={() => setShowAuthModal(true)}
-              onUpgradeClick={(plan) => {
-                const targetPlan = plan || { id: "complete_1_month_999", name: "1 Month Complete + Course", price: 999, duration: "1 Month (30 Days Access)" };
-                setSelectedPlan(targetPlan);
-                setPaymentStep("methods");
-                setMobileWalletNumber("");
-                setPaymentPin("");
-                setPaymentError("");
-                setShowPaymentModal(true);
-              }}
+              onViewFullMockReport={(testId) => onSelectModule("full-mock-results", testId)}
             />
           )}
 
@@ -1041,12 +1026,7 @@ export default function Dashboard({
               activeNav={activeNav} 
               isPremium={isPremium}
               onUpgradeClick={() => {
-                setSelectedPlan({ id: "practice_1_month_699", name: "1 Month Practice Pass", price: 699, duration: "1 Month (30 Days Access)" });
-                setPaymentStep("methods");
-                setMobileWalletNumber("");
-                setPaymentPin("");
-                setPaymentError("");
-                setShowPaymentModal(true);
+                handleNavClick("subscription");
               }}
             />
           )}
@@ -1068,12 +1048,7 @@ export default function Dashboard({
               activeNav={activeNav} 
               isPremium={isPremium}
               onUpgradeClick={() => {
-                setSelectedPlan({ id: "practice_1_month_699", name: "1 Month Practice Pass", price: 699, duration: "1 Month (30 Days Access)" });
-                setPaymentStep("methods");
-                setMobileWalletNumber("");
-                setPaymentPin("");
-                setPaymentError("");
-                setShowPaymentModal(true);
+                handleNavClick("subscription");
               }}
             />
           )}
@@ -1111,12 +1086,7 @@ export default function Dashboard({
               candidateName={candidateName}
               isPremium={hasCourseAccess}
               onUpgradeClick={() => {
-                setSelectedPlan({ id: "complete_1_month_999", name: "1 Month Complete + Course", price: 999, duration: "1 Month (30 Days Access)" });
-                setPaymentStep("methods");
-                setMobileWalletNumber("");
-                setPaymentPin("");
-                setPaymentError("");
-                setShowPaymentModal(true);
+                handleNavClick("subscription");
               }}
               onBackToDashboard={() => handleNavClick("dashboard")}
             />

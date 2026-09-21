@@ -5,7 +5,7 @@
  * 1. 1 IELTS band score = equivalent number of leaderboard points (e.g. 7.5 band = 7.5 pts).
  * 2. Total Points = Sum of all valid module band scores earned during that month.
  * 3. Primary Ranking = Higher Total Points = Higher Rank.
- * 4. Average Band = Sum of all valid module scores / Total number of module scores.
+ * 4. Average Band = Total Points / 4 (Since IELTS always has 4 modules: Listening, Reading, Writing, Speaking). 1 Band = 1 Point.
  * 5. IELTS Band Rounding (Valid values: 1.0 to 9.0 in 0.5 increments):
  *    - Decimal portion < 0.25 -> round DOWN to nearest whole band (e.g. 7.10 -> 7.0, 7.20 -> 7.0)
  *    - Decimal portion >= 0.25 and < 0.75 -> round to .5 (e.g. 7.25 -> 7.5, 7.50 -> 7.5, 7.74 -> 7.5)
@@ -278,9 +278,10 @@ export function calculateMonthlyLeaderboard(
     }
     const testsCompleted = standaloneTestsCount + fullMockIds.size;
 
-    // Calculate Raw Average Band: Sum / modulesCompleted
+    // Calculate Raw Average Band: Always divide by 4 (Official IELTS Rule: 4 modules - Listening, Reading, Writing, Speaking)
+    // Regardless of whether candidate took 1, 2, 3 or 4 modules, the average band is divided by 4. 1 Band = 1 Point.
     const rawAverageBand = modulesCompleted > 0
-      ? parseFloat((totalPoints / modulesCompleted).toFixed(4))
+      ? parseFloat((totalPoints / 4).toFixed(4))
       : 0.0;
 
     // Convert raw average to valid IELTS band (rounded according to IELTS rules)
