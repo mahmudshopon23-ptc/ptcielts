@@ -2296,57 +2296,43 @@ export default function Dashboard({
                   {paymentStep === "methods" && (
                     <div className="space-y-4">
                       <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
-                        Select Payment Method
+                        Payment Method
                       </span>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        {[
-                          { id: "bkash", name: "bKash Wallet", color: "bg-[#e2126b]/5 border-[#e2126b]/30 text-[#e2126b]", hoverColor: "hover:border-[#e2126b] hover:bg-[#e2126b]/10" },
-                          { id: "nagad", name: "Nagad Wallet", color: "bg-[#f57c20]/5 border-[#f57c20]/30 text-[#f57c20]", hoverColor: "hover:border-[#f57c20] hover:bg-[#f57c20]/10" },
-                          { id: "rocket", name: "DBBL Rocket", color: "bg-[#8c2e8c]/5 border-[#8c2e8c]/30 text-[#8c2e8c]", hoverColor: "hover:border-[#8c2e8c] hover:bg-[#8c2e8c]/10" },
-                          { id: "card", name: "Card / Visa", color: "bg-blue-600/5 border-blue-600/30 text-blue-600", hoverColor: "hover:border-blue-600 hover:bg-blue-600/10" }
-                        ].map((m) => {
-                          const isSelected = paymentMethod === m.id;
-                          return (
-                            <button
-                              key={m.id}
-                              onClick={() => {
-                                setPaymentMethod(m.id as any);
-                                setPaymentError("");
-                              }}
-                              className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 cursor-pointer flex flex-col justify-between items-start h-24 ${
-                                isSelected 
-                                  ? m.color + " ring-2 ring-blue-500/10 shadow-xs" 
-                                  : "border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400 hover:shadow-xs " + m.hoverColor
-                              }`}
-                            >
-                              <div className="flex justify-between items-center w-full">
-                                <PaymentMethodLogo method={m.id} height={26} width={76} />
-                                {isSelected && <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />}
-                              </div>
-                              <span className="text-[10px] font-sans font-extrabold uppercase mt-2">
-                                {m.name}
+                      {/* Single payment method: bKash only */}
+                      <div className="w-full">
+                        <div
+                          className="p-4 rounded-2xl border-2 text-left flex items-center justify-between bg-[#e2126b]/5 border-[#e2126b] ring-2 ring-[#e2126b]/20 shadow-xs"
+                        >
+                          <div className="flex items-center gap-3.5">
+                            <div className="p-1 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-center">
+                              <PaymentMethodLogo method="bkash" height={28} width={80} />
+                            </div>
+                            <div>
+                              <span className="text-xs font-sans font-black text-stone-900 dark:text-stone-100 block">
+                                bKash Mobile Wallet
                               </span>
-                            </button>
-                          );
-                        })}
+                              <span className="text-[10px] font-serif text-stone-500 dark:text-stone-400 block mt-0.5">
+                                Send Money & instant verification via bKash TxnID
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[#e2126b] font-mono text-[10px] font-bold uppercase tracking-wider bg-[#e2126b]/10 px-2.5 py-1 rounded-full">
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                            <span>Selected</span>
+                          </div>
+                        </div>
                       </div>
 
                       <button
                         onClick={() => {
-                          if (paymentMethod === "bkash") {
-                            setPaymentStep("manual_bkash");
-                            setTxnId("");
-                            setScreenshotBase64(null);
-                          } else {
-                            setPaymentStep("details");
-                            setMobileWalletNumber("");
-                            setPaymentPin("");
-                          }
+                          setPaymentStep("manual_bkash");
+                          setTxnId("");
+                          setScreenshotBase64(null);
                         }}
-                        className="w-full mt-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center justify-center gap-1 font-mono uppercase text-[10px] tracking-wider"
+                        className="w-full mt-4 py-3 bg-[#e2126b] hover:bg-[#c20e5c] text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center justify-center gap-1.5 font-mono uppercase text-[10px] tracking-wider"
                       >
-                        <span>CONTINUE WITH {paymentMethod.toUpperCase()}</span>
+                        <span>CONTINUE WITH BKASH</span>
                         <ChevronRight className="h-4 w-4" />
                       </button>
                     </div>
@@ -2448,14 +2434,14 @@ export default function Dashboard({
                         <div className="flex items-center gap-2">
                           <BkashBadge width={64} height={22} />
                           <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
-                            Manual bKash Payment
+                            bKash Payment Details
                           </span>
                         </div>
                         <button
                           onClick={() => setPaymentStep("methods")}
-                          className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold hover:underline cursor-pointer"
+                          className="text-[10px] font-mono text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 font-bold hover:underline cursor-pointer"
                         >
-                          Change Method
+                          Back
                         </button>
                       </div>
 
