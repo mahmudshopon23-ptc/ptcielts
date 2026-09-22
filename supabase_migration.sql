@@ -347,3 +347,47 @@ CREATE POLICY "Users manage own progress" ON public.progress
   FOR ALL TO authenticated
   USING (user_id = auth.uid())
   WITH CHECK (user_id = auth.uid());
+
+-- 7. SPEAKING RECORDINGS TABLE & POLICIES
+CREATE TABLE IF NOT EXISTS public.speaking_recordings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT,
+  test_id INTEGER NOT NULL DEFAULT 1,
+  test_name TEXT,
+  storage_path TEXT NOT NULL,
+  duration_seconds INTEGER DEFAULT 0,
+  transcript TEXT DEFAULT '',
+  status TEXT DEFAULT 'recorded',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.speaking_recordings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can select their own speaking recordings" ON public.speaking_recordings;
+CREATE POLICY "Users can select their own speaking recordings"
+  ON public.speaking_recordings
+  FOR SELECT
+  TO authenticated
+  USING (
+    auth.uid() = user_id
+    OR EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can insert their own speaking recordings" ON public.speaking_recordings;
+CREATE POLICY "Users can insert their own speaking recordings"
+  ON public.speaking_recordings
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update their own speaking recordings" ON public.speaking_recordings;
+CREATE POLICY "Users can update their own speaking recordings"
+  ON public.speaking_recordings
+  FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = user_id);
+

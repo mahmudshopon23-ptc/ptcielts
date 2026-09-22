@@ -84,8 +84,8 @@ export default function StudentDashboardRedesign({
   const isAdmin = user?.role === "admin" || profile?.role === "admin";
 
   const [editProfileOpen, setEditProfileOpen] = useState(false);
-  const [tempName, setTempName] = useState(candidateName || "Mahmud Shopon");
-  const [tempMobile, setTempMobile] = useState(mobileNumber || "+880 1700-000000");
+  const [tempName, setTempName] = useState(candidateName || profile?.full_name || user?.displayName || "");
+  const [tempMobile, setTempMobile] = useState(mobileNumber || "");
   const [tempTarget, setTempTarget] = useState(targetBand || "8.5");
   const [tempExamDate, setTempExamDate] = useState(examDate || "2026-09-15");
   const [country, setCountry] = useState("Bangladesh 🇧🇩");

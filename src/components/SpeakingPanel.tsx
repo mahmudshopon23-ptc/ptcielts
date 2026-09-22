@@ -30,7 +30,9 @@ import {
   Info,
   HelpCircle,
   HelpCircle as QuestionIcon,
-  FileText
+  FileText,
+  Copy,
+  Download
 } from "lucide-react";
 import { useSupabase } from "../context/SupabaseContext";
 import { supabase } from "../lib/supabase";
@@ -152,7 +154,7 @@ interface SpeakingPanelProps {
   selectedTestId?: number;
 }
 
-export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps) {
+export default function SpeakingPanel({ darkMode, onGoBack, selectedTestId = 1 }: SpeakingPanelProps) {
   const { saveScore, user, candidateName } = useSupabase();
 
   // Test states
@@ -163,11 +165,21 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
   // Call hardware status
   const [micGranted, setMicGranted] = useState(false);
   const [camGranted, setCamGranted] = useState(false);
+  const [micPermissionError, setMicPermissionError] = useState<string | null>(null);
   const [micLevel, setMicLevel] = useState(0);
   const [ambientNoise, setAmbientNoise] = useState("Checking...");
   const [echoCancellation, setEchoCancellation] = useState("Calibrating...");
   const [isMuted, setIsMuted] = useState(false);
-  const [isCameraOn, setIsCameraOn] = useState(true);
+  const [isCameraOn, setIsCameraOn] = useState(false); // Audio-only by default
+
+  // Audio recording & storage state
+  const [recordedAudioBlob, setRecordedAudioBlob] = useState<Blob | null>(null);
+  const [recordedAudioUrl, setRecordedAudioUrl] = useState<string>("");
+  const [recordingStoragePath, setRecordingStoragePath] = useState<string>("");
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
+  const [audioUploadError, setAudioUploadError] = useState<string | null>(null);
+  const [isTranscribingServer, setIsTranscribingServer] = useState(false);
+  const [copiedPart, setCopiedPart] = useState<string | null>(null);
 
   // Exam state variables
   const [examStarted, setExamStarted] = useState(false);
@@ -209,6 +221,8 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animFrameRef = useRef<number | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
 
   // References to keep state values updated in Speech Recognition closures and async timer loops
   const examinerStatusRef = useRef(examinerStatus);
@@ -241,6 +255,11 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
       };
 
       rec.onresult = (event: any) => {
+        // Discard any sound picked up while examiner is speaking
+        if (examinerStatusRef.current === "speaking") {
+          return;
+        }
+
         let interimTranscript = "";
         let finalTranscript = "";
 
@@ -295,109 +314,198 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
     }
   }, [conversationHistory, userTranscriptSnippet]);
 
-  // Request hardware permissions (Audio & Video)
+  // Request hardware permissions (Audio-only by default; camera is strictly optional)
   const requestHardwarePermissions = async () => {
+    setMicPermissionError(null);
     try {
-      let stream: MediaStream | null = null;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { 
-            echoCancellation: true, 
-            noiseSuppression: true,
-            autoGainControl: true
-          },
-          video: { facingMode: "user" }
-        });
-      } catch (e1) {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ 
-            audio: { echoCancellation: true, noiseSuppression: true }, 
-            video: true 
-          });
-        } catch (e2) {
-          // Fallback: request audio & video independently if combined request was rejected
-          let audioTrack: MediaStreamTrack | null = null;
-          let videoTrack: MediaStreamTrack | null = null;
-          try {
-            const aStream = await navigator.mediaDevices.getUserMedia({ 
-              audio: { echoCancellation: true, noiseSuppression: true } 
-            });
-            audioTrack = aStream.getAudioTracks()[0] || null;
-          } catch (ea) {
-            try {
-              const aStreamSimple = await navigator.mediaDevices.getUserMedia({ audio: true });
-              audioTrack = aStreamSimple.getAudioTracks()[0] || null;
-            } catch (ea2) {}
-          }
-          try {
-            const vStream = await navigator.mediaDevices.getUserMedia({ video: true });
-            videoTrack = vStream.getVideoTracks()[0] || null;
-          } catch (ev) {}
-
-          const tracks: MediaStreamTrack[] = [];
-          if (audioTrack) tracks.push(audioTrack);
-          if (videoTrack) tracks.push(videoTrack);
-
-          if (tracks.length > 0) {
-            stream = new MediaStream(tracks);
-          } else {
-            throw new Error("No media devices accessible");
-          }
+      const audioStream = await navigator.mediaDevices.getUserMedia({
+        audio: { 
+          echoCancellation: true, 
+          noiseSuppression: true,
+          autoGainControl: true
         }
+      });
+
+      // Clean previous stream if present
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
       }
 
-      streamRef.current = stream;
-      setMicGranted(stream.getAudioTracks().length > 0);
-      setCamGranted(stream.getVideoTracks().length > 0);
+      streamRef.current = audioStream;
+      setMicGranted(true);
+      setMicPermissionError(null);
 
-      if (videoRef.current && stream) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play().catch(() => {});
-      }
-
-      // Initialize audio analysis if audio track exists
-      if (stream.getAudioTracks().length > 0) {
+      // If user explicitly activated camera, attach video
+      if (isCameraOn) {
         try {
-          const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-          const audioCtx = new AudioCtx();
-          const source = audioCtx.createMediaStreamSource(stream);
-          const analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 256;
-          source.connect(analyser);
-
-          audioCtxRef.current = audioCtx;
-          analyserRef.current = analyser;
-
-          const bufferLength = analyser.frequencyBinCount;
-          const dataArray = new Uint8Array(bufferLength);
-          
-          const updateVolume = () => {
-            if (!analyserRef.current) return;
-            analyserRef.current.getByteFrequencyData(dataArray);
-            let sum = 0;
-            for (let i = 0; i < bufferLength; i++) {
-              sum += dataArray[i];
+          const videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+          const videoTrack = videoStream.getVideoTracks()[0];
+          if (videoTrack) {
+            audioStream.addTrack(videoTrack);
+            setCamGranted(true);
+            if (videoRef.current) {
+              videoRef.current.srcObject = audioStream;
+              videoRef.current.play().catch(() => {});
             }
-            const average = sum / bufferLength;
-            setMicLevel(Math.min(100, Math.round((average / 80) * 100)));
-            animFrameRef.current = requestAnimationFrame(updateVolume);
-          };
-          updateVolume();
-        } catch (audioErr) {
-          console.warn("Audio Context init error:", audioErr);
+          }
+        } catch (_) {
+          setIsCameraOn(false);
+          setCamGranted(false);
         }
+      } else {
+        setCamGranted(false);
       }
 
+      // Initialize audio analysis
+      initAudioAnalysis(audioStream);
       setAmbientNoise("Low (Optimal)");
       setEchoCancellation("Certified (Standardized)");
 
-    } catch (err) {
-      console.warn("Microphone/Camera access notice (using simulated audio/video calibration if blocked):", err);
-      setMicGranted(true);
-      setCamGranted(true);
-      setAmbientNoise("Simulated Good");
-      setEchoCancellation("Simulated Active");
+    } catch (err: any) {
+      console.warn("Microphone access denied or unavailable:", err);
+      setMicGranted(false);
+      setMicPermissionError("মাইক্রোফোন অনুমতি দিন / Please allow microphone access");
+      setAmbientNoise("Blocked");
+      setEchoCancellation("Unavailable");
     }
+  };
+
+  const initAudioAnalysis = (stream: MediaStream) => {
+    if (stream.getAudioTracks().length === 0) return;
+    try {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+      }
+
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+
+      audioCtxRef.current = audioCtx;
+      analyserRef.current = analyser;
+
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      
+      const updateVolume = () => {
+        if (!analyserRef.current) return;
+        analyserRef.current.getByteFrequencyData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          sum += dataArray[i];
+        }
+        const average = sum / bufferLength;
+        setMicLevel(Math.min(100, Math.round((average / 80) * 100)));
+        animFrameRef.current = requestAnimationFrame(updateVolume);
+      };
+      updateVolume();
+    } catch (audioErr) {
+      console.warn("Audio Context init error:", audioErr);
+    }
+  };
+
+  // Toggle Camera explicitly
+  const toggleCamera = async () => {
+    if (isCameraOn) {
+      if (streamRef.current) {
+        streamRef.current.getVideoTracks().forEach(track => {
+          track.stop();
+          streamRef.current?.removeTrack(track);
+        });
+      }
+      setIsCameraOn(false);
+      setCamGranted(false);
+    } else {
+      try {
+        const videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        const videoTrack = videoStream.getVideoTracks()[0];
+        if (videoTrack && streamRef.current) {
+          streamRef.current.addTrack(videoTrack);
+          setIsCameraOn(true);
+          setCamGranted(true);
+          if (videoRef.current) {
+            videoRef.current.srcObject = streamRef.current;
+            videoRef.current.play().catch(() => {});
+          }
+        }
+      } catch (err) {
+        console.warn("Camera access denied:", err);
+        setIsCameraOn(false);
+        setCamGranted(false);
+      }
+    }
+  };
+
+  // Start continuous audio recording
+  const startAudioRecording = () => {
+    if (!streamRef.current) return;
+    const audioTracks = streamRef.current.getAudioTracks();
+    if (audioTracks.length === 0) return;
+
+    try {
+      recordedChunksRef.current = [];
+      const audioOnlyStream = new MediaStream(audioTracks);
+
+      let mimeType = "audio/webm;codecs=opus";
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = "audio/webm";
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          mimeType = "audio/mp4";
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = "";
+          }
+        }
+      }
+
+      const options: MediaRecorderOptions = mimeType ? { mimeType } : {};
+      const mediaRecorder = new MediaRecorder(audioOnlyStream, options);
+
+      mediaRecorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.start(1000);
+      mediaRecorderRef.current = mediaRecorder;
+      console.log("[MediaRecorder] Started recording candidate audio:", mediaRecorder.mimeType || "default");
+    } catch (recErr) {
+      console.warn("[MediaRecorder] Init warning:", recErr);
+    }
+  };
+
+  // Stop audio recording and return Blob
+  const stopAudioRecording = (): Promise<Blob | null> => {
+    return new Promise((resolve) => {
+      if (!mediaRecorderRef.current || mediaRecorderRef.current.state === "inactive") {
+        if (recordedChunksRef.current.length > 0) {
+          const type = recordedChunksRef.current[0]?.type || "audio/webm";
+          const blob = new Blob(recordedChunksRef.current, { type });
+          setRecordedAudioBlob(blob);
+          resolve(blob);
+        } else {
+          resolve(null);
+        }
+        return;
+      }
+
+      mediaRecorderRef.current.onstop = () => {
+        const type = recordedChunksRef.current[0]?.type || mediaRecorderRef.current?.mimeType || "audio/webm";
+        const blob = new Blob(recordedChunksRef.current, { type });
+        setRecordedAudioBlob(blob);
+        resolve(blob);
+      };
+
+      try {
+        mediaRecorderRef.current.stop();
+      } catch (e) {
+        resolve(null);
+      }
+    });
   };
 
   // Auto-request hardware permissions on mount & ensure camera feed attaches when video element mounts
@@ -414,28 +522,22 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
     }
   }, [testState, isCameraOn, camGranted]);
 
-  // Toggle Camera
-  const toggleCamera = () => {
-    const nextState = !isCameraOn;
-    setIsCameraOn(nextState);
-    if (streamRef.current) {
-      streamRef.current.getVideoTracks().forEach(track => {
-        track.enabled = nextState;
-      });
-    }
-  };
-
   // Terminate device stream
   const stopDeviceStream = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch (_) {}
+    }
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
     }
     if (audioCtxRef.current) {
-      audioCtxRef.current.close();
+      audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
     }
   };
@@ -511,6 +613,11 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
     }
 
     setExaminerStatus("speaking");
+    if (speechRecognitionRef.current) {
+      try {
+        speechRecognitionRef.current.abort();
+      } catch (_) {}
+    }
     window.speechSynthesis.cancel();
 
     // Clean text to ensure clear, native human pronunciation of IELTS/ELTIS/Iron's/Else
@@ -636,11 +743,21 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
 
   // Main IELTS Speaking Flow State Machine
   const startExamSequence = async () => {
+    if (!micGranted) {
+      setMicPermissionError("মাইক্রোফোন অনুমতি দিন / Please allow microphone access");
+      setActiveTab("calibration");
+      setTestState("EXAMINER_SELECT");
+      return;
+    }
+
     setExamStarted(true);
     setTotalElapsedTime(0);
     setAnswers({});
     setSilenceSeconds(0);
     
+    // Start continuous audio recording of candidate
+    startAudioRecording();
+
     // Start active exam timer
     examTimerRef.current = setInterval(() => {
       setTotalElapsedTime(prev => prev + 1);
@@ -891,13 +1008,242 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
     });
   };
 
+  // Audio recording upload, server transcription fallback, and playback URL resolution
+  const uploadRecordingAndTranscribeIfNeeded = async (
+    audioBlob: Blob | null,
+    durationSecs: number,
+    currentAnswers: Record<string, string>
+  ): Promise<string | null> => {
+    if (!audioBlob) return null;
+
+    // Instant local playback URL so candidate can listen immediately on report screen
+    const localUrl = URL.createObjectURL(audioBlob);
+    setRecordedAudioUrl(localUrl);
+
+    setIsUploadingAudio(true);
+    setAudioUploadError(null);
+    let finalStoragePath = "";
+    let sessionToken = "";
+    try {
+      const session = (await supabase.auth.getSession()).data.session;
+      sessionToken = session?.access_token || "";
+    } catch (_) {}
+
+    const blobToBase64 = (blob: Blob): Promise<string> => {
+      return new Promise((res, rej) => {
+        const reader = new FileReader();
+        reader.onloadend = () => res(reader.result as string);
+        reader.onerror = rej;
+        reader.readAsDataURL(blob);
+      });
+    };
+
+    // Upload candidate audio with 1 retry
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        // Step 1: Request signed upload URL from server
+        const urlRes = await fetch("/api/speaking/upload-url", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {})
+          },
+          body: JSON.stringify({
+            testId: selectedTestId || 1,
+            mimeType: audioBlob.type || "audio/webm"
+          })
+        });
+
+        if (urlRes.ok) {
+          const urlData = await urlRes.json();
+          if (urlData.signedUrl && urlData.storagePath) {
+            finalStoragePath = urlData.storagePath;
+            // Direct PUT to Supabase storage signed URL
+            const putRes = await fetch(urlData.signedUrl, {
+              method: "PUT",
+              headers: {
+                "Content-Type": audioBlob.type || "audio/webm"
+              },
+              body: audioBlob
+            });
+
+            if (putRes.ok) {
+              break;
+            }
+          }
+        }
+
+        // Direct server upload fallback
+        const base64Audio = await blobToBase64(audioBlob);
+        const directRes = await fetch("/api/speaking/upload-recording", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {})
+          },
+          body: JSON.stringify({
+            testId: selectedTestId || 1,
+            testName: `IELTS Speaking: ${script.topic}`,
+            durationSeconds: durationSecs,
+            mimeType: audioBlob.type || "audio/webm",
+            audioBase64: base64Audio
+          })
+        });
+
+        if (directRes.ok) {
+          const directData = await directRes.json();
+          if (directData.storagePath) {
+            finalStoragePath = directData.storagePath;
+            break;
+          }
+        }
+      } catch (upErr) {
+        console.warn(`[Audio Upload] Attempt ${attempt} notice:`, upErr);
+        if (attempt === 2) {
+          setAudioUploadError("Recording saved locally for immediate playback");
+        }
+      }
+    }
+
+    if (finalStoragePath) {
+      setRecordingStoragePath(finalStoragePath);
+
+      // Save row to speaking_recordings table
+      try {
+        await fetch("/api/speaking/save-recording", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {})
+          },
+          body: JSON.stringify({
+            testId: selectedTestId || 1,
+            testName: `IELTS Speaking: ${script.topic}`,
+            storagePath: finalStoragePath,
+            durationSeconds: durationSecs,
+            transcript: Object.values(currentAnswers).filter(a => a && !a.startsWith("[")).join(" "),
+            status: "recorded"
+          })
+        });
+      } catch (_) {}
+
+      // Retrieve signed playback URL (1 hour expiry)
+      try {
+        const playRes = await fetch(`/api/speaking/recording-url?path=${encodeURIComponent(finalStoragePath)}`, {
+          headers: {
+            ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {})
+          }
+        });
+        if (playRes.ok) {
+          const playData = await playRes.json();
+          if (playData.signedUrl) {
+            setRecordedAudioUrl(playData.signedUrl);
+          }
+        }
+      } catch (_) {}
+    }
+
+    setIsUploadingAudio(false);
+
+    // Step 2: Fallback transcription if candidate has zero captured speech (Safari/Firefox/iOS)
+    const totalTranscribedWords = Object.values(currentAnswers)
+      .filter(a => a && !a.startsWith("[No response") && !a.startsWith("[Candidate"))
+      .join(" ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+
+    const hasSpeechRecognition = !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+
+    if (!hasSpeechRecognition || totalTranscribedWords === 0) {
+      setIsTranscribingServer(true);
+      try {
+        const transcribeRes = await fetch("/api/speaking/transcribe", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {})
+          },
+          body: JSON.stringify({
+            storagePath: finalStoragePath || undefined,
+            audioBase64: !finalStoragePath ? await blobToBase64(audioBlob) : undefined,
+            mimeType: audioBlob.type || "audio/webm",
+            questionTexts: [
+              ...script.part1,
+              script.part2.topic,
+              ...script.part3
+            ],
+            answers: currentAnswers
+          })
+        });
+
+        if (transcribeRes.ok) {
+          const tData = await transcribeRes.json();
+          if (tData.transcript) {
+            setIsTranscribingServer(false);
+            return tData.transcript;
+          }
+        }
+      } catch (trErr) {
+        console.warn("Server transcription fallback notice:", trErr);
+      } finally {
+        setIsTranscribingServer(false);
+      }
+    }
+
+    return null;
+  };
+
+  // Copy full transcript to clipboard
+  const handleCopyFullTranscript = () => {
+    const lines = [
+      `IELTS Speaking Examination - Transcript`,
+      `Candidate: ${candidateName || user?.displayName || "Candidate"}`,
+      `Topic: ${script.topic}`,
+      `Date: ${new Date().toLocaleDateString()}`,
+      `----------------------------------------`,
+      `Part 1:`,
+      ...script.part1.map((q, i) => `Q${i+1}: ${q}\nA: ${answers[`PART1_q_${i}`] || "[No response recorded]"}`),
+      `----------------------------------------`,
+      `Part 2 (Cue Card): ${script.part2.topic}`,
+      `Candidate Notes: ${candidateNotes || "None"}`,
+      `Candidate Speech: ${answers[`PART2_SPEAK_q_0`] || "[No response recorded]"}`,
+      `----------------------------------------`,
+      `Part 3:`,
+      ...script.part3.map((q, i) => `Q${i+1}: ${q}\nA: ${answers[`PART3_q_${i}`] || "[No response recorded]"}`)
+    ].join("\n\n");
+
+    navigator.clipboard.writeText(lines);
+    setCopiedPart("ALL");
+    setTimeout(() => setCopiedPart(null), 3000);
+  };
+
+  // Copy specific part transcript
+  const handleCopyPartTranscript = (part: "PART1" | "PART2" | "PART3") => {
+    let text = "";
+    if (part === "PART1") {
+      text = script.part1.map((q, i) => `Q${i+1}: ${q}\nA: ${answers[`PART1_q_${i}`] || "[No response recorded]"}`).join("\n\n");
+    } else if (part === "PART2") {
+      text = `Part 2 Topic: ${script.part2.topic}\nCandidate Speech: ${answers[`PART2_SPEAK_q_0`] || "[No response recorded]"}`;
+    } else {
+      text = script.part3.map((q, i) => `Q${i+1}: ${q}\nA: ${answers[`PART3_q_${i}`] || "[No response recorded]"}`).join("\n\n");
+    }
+    navigator.clipboard.writeText(text);
+    setCopiedPart(part);
+    setTimeout(() => setCopiedPart(null), 3000);
+  };
+
   // Stop speaking and finalize test
   const terminateAndEvaluateExam = async () => {
     stopSTTRecognition();
     if (examTimerRef.current) clearInterval(examTimerRef.current);
     if (prepTimerRef.current) clearInterval(prepTimerRef.current);
     if (window.speechSynthesis) window.speechSynthesis.cancel();
-    
+
+    // 1. Stop audio recording and capture Blob
+    const audioBlob = await stopAudioRecording();
+    const currentDuration = totalElapsedTime;
+
     setExamState("FINISHED");
     setExaminerStatus("idle");
     setIsGrading(true);
@@ -905,9 +1251,10 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
 
     // Format transcript bundle for backend grading
     const formattedAnswers: Record<string, string> = {};
+    const effectiveName = candidateName || user?.displayName || "";
     
     // Collect intro questions
-    formattedAnswers["Introduction - Candidate Identity Check"] = answers["INTRO_q_0"] || "Mahmud Shopon";
+    formattedAnswers["Introduction - Candidate Identity Check"] = answers["INTRO_q_0"] || effectiveName;
     
     // Collect Part 1
     script.part1.forEach((q, i) => {
@@ -921,6 +1268,16 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
     script.part3.forEach((q, i) => {
       formattedAnswers[`Part 3 - Question ${i+1}: ${q}`] = answers[`PART3_q_${i}`] || "[Candidate was silent]";
     });
+
+    // 2. Upload audio to Supabase storage and fallback transcribe if speech was 0
+    try {
+      const serverTranscript = await uploadRecordingAndTranscribeIfNeeded(audioBlob, currentDuration, formattedAnswers);
+      if (serverTranscript && (!answers["PART1_q_0"] || answers["PART1_q_0"].startsWith("["))) {
+        formattedAnswers["Candidate Complete Speech Recording"] = serverTranscript;
+      }
+    } catch (upErr) {
+      console.warn("Upload/transcribe notice (test flow continued seamlessly):", upErr);
+    }
 
     // Client-side fallback evaluator in case of network interruption
     const buildLocalScorecard = (candAnswers: Record<string, string>) => {
@@ -1205,19 +1562,31 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
                         <p className="text-xs font-mono uppercase tracking-wider text-blue-400 font-extrabold">Active Vocal Calibrator</p>
                         <p className="text-[11px] text-stone-400 mt-1 font-serif">Speak into your microphone to calibrate input signal levels</p>
                       </div>
+                      <div className="pt-1">
+                        <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold">
+                          Microphone Ready • Audio Only
+                        </span>
+                      </div>
                     </div>
                   ) : (
-                    <div className="space-y-4 max-w-sm p-6">
-                      <ShieldAlert className="h-10 w-10 text-amber-500 mx-auto" />
+                    <div className="space-y-4 max-w-sm p-6 text-center">
+                      <div className="h-14 w-14 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-500 mx-auto">
+                        <ShieldAlert className="h-7 w-7" />
+                      </div>
                       <div>
-                        <h4 className="text-sm font-serif font-black text-white">Permissions Required</h4>
-                        <p className="text-[11px] text-stone-400 mt-1">We require browser access to your camera and microphone for live IELTS interview simulation.</p>
+                        <h4 className="text-sm font-serif font-black text-rose-400">
+                          মাইক্রোফোন অনুমতি দিন / Please allow microphone access
+                        </h4>
+                        <p className="text-[11px] text-stone-300 mt-1.5 leading-relaxed font-serif">
+                          আইইএলটিএস স্পিকিং টেস্টের জন্য মাইক্রোফোন সংযোগ আবশ্যক। আপনার ব্রাউজার বা ডিভাইসের সেটিংসে গিয়ে মাইক্রোফোন অ্যাক্সেস অন করুন।
+                        </p>
                       </div>
                       <button
                         onClick={requestHardwarePermissions}
-                        className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-mono font-extrabold uppercase tracking-widest transition cursor-pointer"
+                        className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-mono font-extrabold uppercase tracking-widest transition cursor-pointer shadow-md flex items-center justify-center space-x-2 mx-auto"
                       >
-                        Calibrate Hardware & Camera
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        <span>পুনরায় চেষ্টা করুন / Retry</span>
                       </button>
                     </div>
                   )}
@@ -1227,7 +1596,7 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400">Microphone Input Signal</span>
-                      <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-sky-400">{micGranted ? `${micLevel}%` : "Muted"}</span>
+                      <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-sky-400">{micGranted ? `${micLevel}%` : "Muted / No Access"}</span>
                     </div>
                     <div className="w-full h-2 bg-stone-100 dark:bg-stone-850 rounded-full overflow-hidden">
                       <motion.div
@@ -1236,6 +1605,26 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
                         transition={{ type: "spring", stiffness: 100, damping: 15 }}
                       />
                     </div>
+                  </div>
+
+                  {/* Camera Toggle Button (Camera is Optional) */}
+                  <div className="pt-2 border-t border-stone-200/60 dark:border-stone-800 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-stone-800 dark:text-stone-200">Video Camera Feed</p>
+                      <p className="text-[10px] font-mono text-stone-400">Optional webcam preview</p>
+                    </div>
+                    <button
+                      onClick={toggleCamera}
+                      disabled={!micGranted}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold flex items-center space-x-1.5 transition cursor-pointer border ${
+                        isCameraOn
+                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20"
+                          : "bg-stone-100 dark:bg-stone-800 border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200"
+                      }`}
+                    >
+                      {isCameraOn ? <Video className="h-3.5 w-3.5" /> : <VideoOff className="h-3.5 w-3.5" />}
+                      <span>{isCameraOn ? "Camera On" : "Camera Off (Optional)"}</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1651,10 +2040,10 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
                 ) : (
                   <div className="text-center space-y-3 p-6">
                     <div className="h-24 w-24 rounded-full bg-gradient-to-br from-indigo-800 to-indigo-950 text-white font-serif text-4xl font-black flex items-center justify-center mx-auto border-4 border-stone-700 shadow-xl">
-                      {candidateName ? candidateName[0] : "S"}
+                      {candidateName ? candidateName[0] : (user?.displayName ? user.displayName[0] : "C")}
                     </div>
                     <div>
-                      <h4 className="text-sm font-serif font-black text-white">{candidateName || "Mahmud Shopon"}</h4>
+                      <h4 className="text-sm font-serif font-black text-white">{candidateName || user?.displayName || "Candidate"}</h4>
                       <p className="text-[10px] font-mono text-stone-400 uppercase tracking-wider mt-0.5">Camera feed paused or disabled</p>
                     </div>
                   </div>
@@ -1663,7 +2052,7 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
                 {/* Candidate Badge on bottom-left of main video */}
                 <div className="absolute bottom-3 left-3 bg-stone-900/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-stone-700/60 text-white flex items-center space-x-2 z-20">
                   <div className={`h-2 w-2 rounded-full ${userIsSpeaking && !isMuted ? "bg-amber-400 animate-pulse" : "bg-emerald-400"}`} />
-                  <span className="text-xs font-serif font-bold text-stone-100">{candidateName || "Mahmud Shopon"}</span>
+                  <span className="text-xs font-serif font-bold text-stone-100">{candidateName || user?.displayName || "Candidate"}</span>
                   <span className="text-[9px] font-mono text-stone-400 uppercase">(Examinee)</span>
                   {renderVoiceWaveform(userIsSpeaking && !isMuted, "bg-amber-400")}
                 </div>
@@ -1977,6 +2366,164 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
                   </div>
                 </div>
 
+                {/* CANDIDATE AUDIO PLAYBACK & TRANSCRIPT CARD */}
+                <div className="bg-white dark:bg-[#121620] border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-150 dark:border-stone-800 pb-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="h-10 w-10 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-sky-400 flex items-center justify-center">
+                        <Volume2 className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-serif font-black text-stone-900 dark:text-white uppercase tracking-wider">
+                          Candidate Speech Audio Recording
+                        </h3>
+                        <p className="text-[11px] font-mono text-stone-400">
+                          {recordedAudioBlob ? `${(recordedAudioBlob.size / 1024 / 1024).toFixed(2)} MB • ` : ""}
+                          Duration: {Math.floor(totalElapsedTime / 60)}:{(totalElapsedTime % 60).toString().padStart(2, "0")}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-3">
+                      {isUploadingAudio ? (
+                        <span className="text-[10px] font-mono font-bold bg-amber-500/10 text-amber-500 px-3 py-1 rounded-full border border-amber-500/20 uppercase tracking-wider flex items-center space-x-1.5">
+                          <RefreshCw className="h-3 w-3 animate-spin" />
+                          <span>Uploading Recording...</span>
+                        </span>
+                      ) : recordingStoragePath ? (
+                        <span className="text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-500 px-3 py-1 rounded-full border border-emerald-500/20 uppercase tracking-wider flex items-center space-x-1.5">
+                          <Check className="h-3 w-3" />
+                          <span>Cloud Stored</span>
+                        </span>
+                      ) : audioUploadError ? (
+                        <span className="text-[10px] font-mono font-bold bg-amber-500/10 text-amber-500 px-3 py-1 rounded-full border border-amber-500/20 uppercase tracking-wider">
+                          Local Playback
+                        </span>
+                      ) : null}
+
+                      {recordedAudioUrl && (
+                        <a
+                          href={recordedAudioUrl}
+                          download={`IELTS_Speaking_${script.topic.replace(/[^a-zA-Z0-9]/g, "_")}.webm`}
+                          className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl text-xs font-mono font-bold uppercase tracking-wider flex items-center space-x-1.5 transition cursor-pointer border border-stone-200 dark:border-stone-700"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Download Audio</span>
+                        </a>
+                      )}
+
+                      <button
+                        onClick={handleCopyFullTranscript}
+                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-mono font-bold uppercase tracking-wider flex items-center space-x-1.5 transition cursor-pointer shadow-xs"
+                      >
+                        {copiedPart === "ALL" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                        <span>{copiedPart === "ALL" ? "Copied All!" : "Copy Full Transcript"}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Audio Player */}
+                  {recordedAudioUrl ? (
+                    <div className="bg-stone-50 dark:bg-[#161B27] p-4 rounded-2xl border border-stone-200/60 dark:border-stone-800">
+                      <audio controls src={recordedAudioUrl} className="w-full accent-blue-600" />
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-stone-50 dark:bg-[#161B27] rounded-2xl border border-stone-200/60 dark:border-stone-800 text-center text-xs text-stone-400 font-serif">
+                      Audio recording completed. Preparing playback stream...
+                    </div>
+                  )}
+
+                  {/* Transcripts Breakdown */}
+                  <div className="space-y-4 pt-2">
+                    {/* Part 1 */}
+                    <div className="bg-stone-50 dark:bg-[#161B27] rounded-2xl p-5 border border-stone-200/60 dark:border-stone-800 space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-serif font-black text-stone-900 dark:text-white uppercase tracking-wider">
+                          Part 1: Introduction & Interview ({script.part1.length} Questions)
+                        </span>
+                        <button
+                          onClick={() => handleCopyPartTranscript("PART1")}
+                          className="text-[11px] font-mono text-blue-600 dark:text-sky-400 hover:underline flex items-center space-x-1"
+                        >
+                          {copiedPart === "PART1" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                          <span>{copiedPart === "PART1" ? "Copied" : "Copy Part 1"}</span>
+                        </button>
+                      </div>
+                      <div className="space-y-3">
+                        {script.part1.map((q, i) => (
+                          <div key={i} className="text-xs space-y-1">
+                            <p className="font-semibold text-stone-800 dark:text-stone-200">
+                              Q{i+1}: {q}
+                            </p>
+                            <p className="italic text-stone-600 dark:text-stone-400 pl-3 border-l-2 border-blue-500/40">
+                              {answers[`PART1_q_${i}`] || "[No response recorded]"}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Part 2 */}
+                    <div className="bg-stone-50 dark:bg-[#161B27] rounded-2xl p-5 border border-stone-200/60 dark:border-stone-800 space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-serif font-black text-stone-900 dark:text-white uppercase tracking-wider">
+                          Part 2: Long Turn Cue Card Topic
+                        </span>
+                        <button
+                          onClick={() => handleCopyPartTranscript("PART2")}
+                          className="text-[11px] font-mono text-blue-600 dark:text-sky-400 hover:underline flex items-center space-x-1"
+                        >
+                          {copiedPart === "PART2" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                          <span>{copiedPart === "PART2" ? "Copied" : "Copy Part 2"}</span>
+                        </button>
+                      </div>
+                      <div className="text-xs space-y-2">
+                        <p className="font-semibold text-stone-800 dark:text-stone-200">Topic: {script.part2.topic}</p>
+                        {candidateNotes && (
+                          <div className="bg-amber-500/10 dark:bg-amber-950/20 border border-amber-500/20 p-2.5 rounded-xl text-stone-700 dark:text-amber-300">
+                            <span className="font-mono text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 block mb-1">Candidate Scratchpad Notes:</span>
+                            <p className="whitespace-pre-wrap font-mono text-[11px]">{candidateNotes}</p>
+                          </div>
+                        )}
+                        <div>
+                          <span className="font-mono text-[10px] uppercase font-bold text-stone-400 block mb-1">Candidate Speech:</span>
+                          <p className="italic text-stone-600 dark:text-stone-400 pl-3 border-l-2 border-amber-500/40">
+                            {answers[`PART2_SPEAK_q_0`] || "[No response recorded]"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Part 3 */}
+                    <div className="bg-stone-50 dark:bg-[#161B27] rounded-2xl p-5 border border-stone-200/60 dark:border-stone-800 space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-serif font-black text-stone-900 dark:text-white uppercase tracking-wider">
+                          Part 3: Discussion ({script.part3.length} Analytical Prompts)
+                        </span>
+                        <button
+                          onClick={() => handleCopyPartTranscript("PART3")}
+                          className="text-[11px] font-mono text-blue-600 dark:text-sky-400 hover:underline flex items-center space-x-1"
+                        >
+                          {copiedPart === "PART3" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                          <span>{copiedPart === "PART3" ? "Copied" : "Copy Part 3"}</span>
+                        </button>
+                      </div>
+                      <div className="space-y-3">
+                        {script.part3.map((q, i) => (
+                          <div key={i} className="text-xs space-y-1">
+                            <p className="font-semibold text-stone-800 dark:text-stone-200">
+                              Q{i+1}: {q}
+                            </p>
+                            <p className="italic text-stone-600 dark:text-stone-400 pl-3 border-l-2 border-indigo-500/40">
+                              {answers[`PART3_q_${i}`] || "[No response recorded]"}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Examiner General Summary and Improvement Roadmap */}
                 <div className="bg-white dark:bg-[#121620] border border-stone-200 dark:border-stone-800 rounded-3xl p-6 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                   <div className="md:col-span-8 space-y-4">
@@ -1992,7 +2539,7 @@ export default function SpeakingPanel({ darkMode, onGoBack }: SpeakingPanelProps
                   <div className="md:col-span-4 border-l border-stone-200 dark:border-stone-800 pl-6 space-y-4">
                     <div>
                       <p className="text-[10px] font-mono text-stone-400 uppercase tracking-wider">Candidate Profile Name</p>
-                      <p className="text-xs font-serif font-black text-stone-800 dark:text-stone-200 mt-0.5">{candidateName || "Shopon Mahmud"}</p>
+                      <p className="text-xs font-serif font-black text-stone-800 dark:text-stone-200 mt-0.5">{candidateName || user?.displayName || "Candidate"}</p>
                     </div>
 
                     <div>
