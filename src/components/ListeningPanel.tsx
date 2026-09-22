@@ -594,6 +594,7 @@ export default function ListeningPanel({
         noteBtn.onmousedown = function(e) {
           e.preventDefault();
           e.stopPropagation();
+          window.addNoteFromSelection();
         };
         noteBtn.onclick = function(e) {
           e.preventDefault();
@@ -758,16 +759,19 @@ export default function ListeningPanel({
     var hlBtn = document.getElementById('ielts-floating-hl-btn');
     var rmBtn = document.getElementById('ielts-floating-rm-btn');
 
-    // Check if selection intersects or is inside an existing highlight
+    // Check if selection strictly overlaps an existing highlight
     var hasHighlightOverlap = false;
     if (hlTarget) {
       hasHighlightOverlap = true;
-    } else if (range) {
+    } else if (range && !range.collapsed) {
       var allHls = document.querySelectorAll('.highlight, .comment-highlight');
       for (var i = 0; i < allHls.length; i++) {
         var h = allHls[i];
         try {
-          if (range.intersectsNode(h)) {
+          var hlRange = document.createRange();
+          hlRange.selectNodeContents(h);
+          if (range.compareBoundaryPoints(Range.END_TO_START, hlRange) < 0 &&
+              range.compareBoundaryPoints(Range.START_TO_END, hlRange) > 0) {
             hasHighlightOverlap = true;
             break;
           }
@@ -783,13 +787,13 @@ export default function ListeningPanel({
         hlBtn.style.display = 'none';
         rmBtn.style.display = 'inline-flex';
       } else if (hasHighlightOverlap) {
-        // Selection touches highlight: show Add Note and Remove (exact same as Reading)
+        // Selection touches an existing highlight: show Add Note and Remove
         noteBtn.textContent = 'Add Note';
         noteBtn.style.display = 'inline-flex';
         hlBtn.style.display = 'none';
         rmBtn.style.display = 'inline-flex';
       } else {
-        // Fresh selection: show Add Note & Highlight (exact same as Reading)
+        // Fresh unhighlighted selection: show Add Note & Highlight
         noteBtn.textContent = 'Add Note';
         noteBtn.style.display = 'inline-flex';
         hlBtn.style.display = 'inline-flex';
