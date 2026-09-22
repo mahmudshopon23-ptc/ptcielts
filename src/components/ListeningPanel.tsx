@@ -591,7 +591,10 @@ export default function ListeningPanel({
 
       var noteBtn = document.getElementById('ielts-floating-note-btn');
       if (noteBtn) {
-        noteBtn.onmousedown = function(e) { e.preventDefault(); e.stopPropagation(); };
+        noteBtn.onmousedown = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+        };
         noteBtn.onclick = function(e) {
           e.preventDefault();
           e.stopPropagation();
@@ -603,7 +606,11 @@ export default function ListeningPanel({
 
       var hlBtn = document.getElementById('ielts-floating-hl-btn');
       if (hlBtn) {
-        hlBtn.onmousedown = function(e) { e.preventDefault(); e.stopPropagation(); };
+        hlBtn.onmousedown = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.highlightText();
+        };
         hlBtn.onclick = function(e) {
           e.preventDefault();
           e.stopPropagation();
@@ -615,7 +622,11 @@ export default function ListeningPanel({
 
       var rmBtn = document.getElementById('ielts-floating-rm-btn');
       if (rmBtn) {
-        rmBtn.onmousedown = function(e) { e.preventDefault(); e.stopPropagation(); };
+        rmBtn.onmousedown = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.clearHighlight();
+        };
         rmBtn.onclick = function(e) {
           e.preventDefault();
           e.stopPropagation();
@@ -815,59 +826,88 @@ export default function ListeningPanel({
     }
 
     var doc = range.startContainer.ownerDocument || document;
-    var commonAncestor = range.commonAncestorContainer;
-    var root = commonAncestor.nodeType === Node.TEXT_NODE ? commonAncestor.parentNode : commonAncestor;
-    
-    var tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, function(n) {
-      if (!n.textContent || n.textContent.length === 0) return NodeFilter.FILTER_REJECT;
-      try {
-        var r = doc.createRange();
-        r.selectNode(n);
-        return range.intersectsNode(n) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
-      } catch (e) {
-        return NodeFilter.FILTER_REJECT;
-      }
-    });
-
-    var textNodes = [];
-    while (tw.nextNode()) {
-      textNodes.push(tw.currentNode);
-    }
-    if (textNodes.length === 0 && commonAncestor.nodeType === Node.TEXT_NODE) {
-      textNodes.push(commonAncestor);
-    }
-
     var hlId = 'hl_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
 
-    // Wrap exact selected text nodes in reverse order
-    textNodes.slice().reverse().forEach(function(n) {
-      if (n.parentElement && n.parentElement.closest('.highlight')) {
-        return; // Already highlighted
-      }
-      var r = doc.createRange();
-      r.selectNode(n);
-      if (n === range.startContainer) {
-        r.setStart(n, range.startOffset);
-      }
-      if (n === range.endContainer) {
-        r.setEnd(n, range.endOffset);
-      }
-      if (!r.collapsed && r.toString().length > 0) {
+    try {
+      // Direct surroundContents attempt if single DOM boundary
+      if (range.startContainer === range.endContainer && range.startContainer.nodeType === Node.TEXT_NODE) {
         var span = doc.createElement('span');
         span.className = 'highlight';
         span.setAttribute('data-hl-id', hlId);
-        try {
-          var contents = r.extractContents();
-          span.appendChild(contents);
-          r.insertNode(span);
-        } catch (err) {
-          console.warn('Highlight apply error:', err);
+        
+        var subRange = range.cloneRange();
+        var contents = subRange.extractContents();
+        span.appendChild(contents);
+        subRange.insertNode(span);
+      } else {
+        // Multi-node selection: safely collect all overlapping text nodes
+        var commonAncestor = range.commonAncestorContainer;
+        var root = commonAncestor.nodeType === Node.TEXT_NODE ? commonAncestor.parentNode : commonAncestor;
+        
+        var textNodes = [];
+        var tw = doc.createTreeWalker(root || doc.body, NodeFilter.SHOW_TEXT, null);
+        var cur;
+        while ((cur = tw.nextNode())) {
+          if (!cur.textContent || cur.textContent.length === 0) continue;
+          try {
+            if (range.intersectsNode(cur)) {
+              textNodes.push(cur);
+            }
+          } catch (e) {
+            // Fallback check
+            textNodes.push(cur);
+          }
         }
+
+        if (textNodes.length === 0 && range.startContainer.nodeType === Node.TEXT_NODE) {
+          textNodes.push(range.startContainer);
+        }
+
+        // Apply highlighting to text nodes in reverse order
+        textNodes.slice().reverse().forEach(function(n) {
+          if (n.parentElement && n.parentElement.closest('.highlight')) {
+            return;
+          }
+          var r = doc.createRange();
+          r.selectNode(n);
+          if (n === range.startContainer) {
+            r.setStart(n, range.startOffset);
+          }
+          if (n === range.endContainer) {
+            r.setEnd(n, range.endOffset);
+          }
+          if (!r.collapsed && r.toString().length > 0) {
+            var s = doc.createElement('span');
+            s.className = 'highlight';
+            s.setAttribute('data-hl-id', hlId);
+            try {
+              var c = r.extractContents();
+              s.appendChild(c);
+              r.insertNode(s);
+            } catch (err) {
+              console.warn('Highlight node error:', err);
+            }
+          }
+        });
       }
-    });
+    } catch (e) {
+      console.warn('Highlight execution fallback:', e);
+      try {
+        var spanFallback = doc.createElement('span');
+        spanFallback.className = 'highlight';
+        spanFallback.setAttribute('data-hl-id', hlId);
+        var ext = range.extractContents();
+        spanFallback.appendChild(ext);
+        range.insertNode(spanFallback);
+      } catch (errFallback) {
+        console.error('All highlight methods failed:', errFallback);
+      }
+    }
 
     var sel = window.getSelection();
-    if (sel) sel.removeAllRanges();
+    if (sel) {
+      try { sel.removeAllRanges(); } catch (e) {}
+    }
     window.selectedRange = null;
     closeAllMenus();
     return hlId;

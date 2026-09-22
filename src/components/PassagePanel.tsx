@@ -523,12 +523,26 @@ export default function PassagePanel({
     return evidenceQuestions.filter((q) => q.paragraph === paraId);
   };
 
-  const hasOverlappingHighlight = selectionRange && highlights.some((h) => 
-    String(h.passageId) === String(passage.id) &&
-    String(h.paragraphId) === String(selectionRange.paragraphId) &&
-    ((selectionRange.start < (h.end ?? 0) && selectionRange.end > (h.start ?? 0)) ||
-     (h.start === undefined && h.text && selectionRange.text.toLowerCase().includes(h.text.toLowerCase())))
-  );
+  const hasOverlappingHighlight = selectionRange && highlights.some((h) => {
+    if (String(h.passageId) !== String(passage.id) || String(h.paragraphId) !== String(selectionRange.paragraphId)) {
+      return false;
+    }
+
+    // Check if selection is strictly inside or matches an existing highlight
+    if (h.start !== undefined && h.end !== undefined) {
+      const isInside = selectionRange.start >= h.start && selectionRange.end <= h.end;
+      const covers = selectionRange.start <= h.start && selectionRange.end >= h.end;
+      return isInside || covers;
+    }
+
+    if (h.text && selectionRange.text) {
+      const hlText = h.text.trim().toLowerCase();
+      const selText = selectionRange.text.trim().toLowerCase();
+      return hlText === selText || hlText.includes(selText) || selText.includes(hlText);
+    }
+
+    return false;
+  });
 
   return (
     <div

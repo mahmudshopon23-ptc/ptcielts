@@ -81,6 +81,33 @@ export function stripStartingNumber(text: string) {
   return text.replace(/^(One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|\d+)\.?\s+/i, "");
 }
 
+function snapToWordBoundaries(fullText: string, selectedText: string): string {
+  if (!fullText || !selectedText) return selectedText;
+  
+  const selectedLower = selectedText.toLowerCase().trim();
+  if (!selectedLower) return selectedText;
+  
+  const idx = fullText.toLowerCase().indexOf(selectedLower);
+  if (idx === -1) return selectedText;
+  
+  let startIdx = idx;
+  let endIdx = idx + selectedLower.length;
+  
+  const isWordChar = (char: string) => {
+    return /[a-zA-Z0-9]/.test(char);
+  };
+  
+  while (startIdx > 0 && isWordChar(fullText[startIdx - 1])) {
+    startIdx--;
+  }
+  
+  while (endIdx < fullText.length && isWordChar(fullText[endIdx])) {
+    endIdx++;
+  }
+  
+  return fullText.substring(startIdx, endIdx);
+}
+
 function getSelectionCharacterOffsetWithin(element: HTMLElement) {
   let start = 0;
   const sel = window.getSelection();
@@ -191,25 +218,28 @@ export default function QuestionPanel({
       if (questionIdAttr && questionElement) {
         const qId = parseInt(questionIdAttr, 10);
         if (!isNaN(qId)) {
+          const elementText = questionElement.textContent || "";
+          const snappedText = snapToWordBoundaries(elementText, selectedText);
+          if (snappedText.length < 1) return;
+
           // Calculate absolute offset of selection relative to the question element
           const rawStart = getSelectionCharacterOffsetWithin(questionElement);
 
-          // Find closest occurrence of selectedText in element text
-          const elementText = questionElement.textContent || "";
+          // Find closest occurrence of snappedText in element text
           let closestStart = 0;
           let minDiff = Infinity;
-          let pos = elementText.toLowerCase().indexOf(selectedText.toLowerCase());
+          let pos = elementText.toLowerCase().indexOf(snappedText.toLowerCase());
           while (pos !== -1) {
             const diff = Math.abs(pos - rawStart);
             if (diff < minDiff) {
               minDiff = diff;
               closestStart = pos;
             }
-            pos = elementText.toLowerCase().indexOf(selectedText.toLowerCase(), pos + 1);
+            pos = elementText.toLowerCase().indexOf(snappedText.toLowerCase(), pos + 1);
           }
 
           const finalStart = closestStart;
-          const finalEnd = finalStart + selectedText.length;
+          const finalEnd = finalStart + snappedText.length;
 
           // Calculate floating menu positions
           const sel = window.getSelection();
@@ -224,7 +254,7 @@ export default function QuestionPanel({
               const y = rect.top - panelRect.top + containerScrollTop;
 
               setQSelectionRange({
-                text: selectedText,
+                text: snappedText,
                 questionId: qId,
                 start: finalStart,
                 end: finalEnd,
@@ -552,11 +582,25 @@ export default function QuestionPanel({
     return (answers[qId] || "").trim().toLowerCase() === val.trim().toLowerCase();
   };
 
-  const hasOverlappingQHighlight = qSelectionRange && qHighlights.some((h) =>
-    String(h.questionId) === String(qSelectionRange.questionId) &&
-    ((qSelectionRange.start < (h.end ?? 0) && qSelectionRange.end > (h.start ?? 0)) ||
-     (h.start === undefined && h.text && qSelectionRange.text.toLowerCase().includes(h.text.toLowerCase())))
-  );
+  const hasOverlappingQHighlight = qSelectionRange && qHighlights.some((h) => {
+    if (String(h.questionId) !== String(qSelectionRange.questionId)) return false;
+
+    // Check if selection is strictly inside or matches an existing highlight
+    if (h.start !== undefined && h.end !== undefined) {
+      const isInside = qSelectionRange.start >= h.start && qSelectionRange.end <= h.end;
+      const covers = qSelectionRange.start <= h.start && qSelectionRange.end >= h.end;
+      return isInside || covers;
+    }
+
+    // If start/end not defined, compare trimmed text
+    if (h.text && qSelectionRange.text) {
+      const hlText = h.text.trim().toLowerCase();
+      const selText = qSelectionRange.text.trim().toLowerCase();
+      return hlText === selText || hlText.includes(selText) || selText.includes(hlText);
+    }
+
+    return false;
+  });
 
   return (
     <div
