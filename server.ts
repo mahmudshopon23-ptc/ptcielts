@@ -1,6 +1,8 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import https from "https";
+import url from "url";
 import crypto from "crypto";
 import { createServer as createViteServer } from "vite";
 import nodemailer from "nodemailer";
@@ -3111,15 +3113,27 @@ async function authenticateAdminFromJwt(req: express.Request): Promise<{ authent
       .eq("id", auth.user.id)
       .maybeSingle();
 
-    if (profileError || !profile) {
-      return { authenticated: false, status: 403, error: "Forbidden. User profile not found in database." };
-    }
+    const userEmail = (auth.user?.email || profile?.email || "").trim().toLowerCase();
+    const adminEmails = (process.env.ADMIN_EMAILS || "ieltsptcofficial@gmail.com,mahmudshoponbd@gmail.com")
+      .split(",")
+      .map(e => e.trim().toLowerCase())
+      .filter(Boolean);
+    const isDesignatedAdmin = Boolean(userEmail && adminEmails.includes(userEmail));
 
-    if (profile.role !== "admin") {
+    if (!isDesignatedAdmin && (profileError || !profile || profile.role !== "admin")) {
       return { authenticated: false, status: 403, error: "Forbidden. Admin privileges required." };
     }
 
-    return { authenticated: true, status: 200, user: { ...auth.user, role: "admin", profile } };
+    // If designated admin had a non-admin role in profile, sync it
+    if (isDesignatedAdmin && profile && profile.role !== "admin") {
+      try {
+        await adminSb.from("profiles").update({ role: "admin" }).eq("id", auth.user.id);
+      } catch (syncErr) {
+        console.warn("Failed to auto-sync admin role:", syncErr);
+      }
+    }
+
+    return { authenticated: true, status: 200, user: { ...auth.user, role: "admin", profile: profile || { role: "admin", email: userEmail } } };
   } catch (err: any) {
     console.warn("JWT verification error in admin check:", err.message || err);
     return { authenticated: false, status: 401, error: "Unauthorized. Session verification failed." };
@@ -4296,6 +4310,119 @@ app.post("/api/courses/requests/vote", async (req, res) => {
 
   saveLocalStore(store);
   res.json({ success: true, requests: store.course_requests });
+});
+
+// ==========================================
+// COURSE MEDIA STREAMING PROXY (Google Drive direct stream & range support)
+// ==========================================
+app.get("/api/course/stream/:fileId", (req, res) => {
+  const fileId = req.params.fileId;
+  if (!fileId || typeof fileId !== "string" || !/^[a-zA-Z0-9_-]{5,100}$/.test(fileId)) {
+    return res.status(400).send("Invalid file ID");
+  }
+
+  const rangeHeader = req.headers.range;
+  const initialUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
+  let activeReq: any = null;
+
+  function streamFromUrl(targetUrl: string, redirectCount = 0) {
+    if (redirectCount > 5) {
+      return res.status(502).send("Too many redirects from storage provider");
+    }
+
+    const parsed = url.parse(targetUrl);
+    const headers: Record<string, string> = {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "Accept": "*/*"
+    };
+    if (rangeHeader) {
+      headers["Range"] = rangeHeader;
+    }
+
+    activeReq = https.get({
+      protocol: parsed.protocol || "https:",
+      hostname: parsed.hostname,
+      port: parsed.port || 443,
+      path: parsed.path,
+      headers
+    }, (upstreamRes) => {
+      // Handle HTTP redirects (301, 302, 303, 307, 308)
+      if (upstreamRes.statusCode && upstreamRes.statusCode >= 300 && upstreamRes.statusCode < 400 && upstreamRes.headers.location) {
+        let redirectUrl = upstreamRes.headers.location;
+        if (!redirectUrl.startsWith("http")) {
+          redirectUrl = `${parsed.protocol}//${parsed.hostname}${redirectUrl}`;
+        }
+        upstreamRes.resume(); // Discard unused response
+        return streamFromUrl(redirectUrl, redirectCount + 1);
+      }
+
+      const statusCode = upstreamRes.statusCode || 200;
+      const rawContentType = (upstreamRes.headers["content-type"] || "").toLowerCase();
+      const contentDisposition = upstreamRes.headers["content-disposition"] || "";
+
+      // Determine appropriate mime type
+      let finalContentType = "video/webm";
+      const filenameMatch = contentDisposition.match(/filename\*?=['"]?(?:UTF-\d['"]*)?([^;\r\n"']*)['"]?/i);
+      const filename = filenameMatch ? decodeURIComponent(filenameMatch[1]) : "";
+      
+      if (filename.endsWith(".mp4") || filename.includes(".mp4")) {
+        finalContentType = "video/mp4";
+      } else if (filename.endsWith(".webm") || filename.includes(".webm")) {
+        finalContentType = "video/webm";
+      } else if (filename.endsWith(".pdf") || filename.includes(".pdf") || rawContentType.includes("pdf")) {
+        finalContentType = "application/pdf";
+      } else if (rawContentType.includes("video/mp4")) {
+        finalContentType = "video/mp4";
+      } else if (rawContentType.includes("video/webm")) {
+        finalContentType = "video/webm";
+      } else if (rawContentType.includes("application/pdf")) {
+        finalContentType = "application/pdf";
+      }
+
+      // Forward response status & streaming headers
+      res.status(statusCode);
+      res.setHeader("Content-Type", finalContentType);
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+
+      if (upstreamRes.headers["content-length"]) {
+        res.setHeader("Content-Length", upstreamRes.headers["content-length"]);
+      }
+      if (upstreamRes.headers["content-range"]) {
+        res.setHeader("Content-Range", upstreamRes.headers["content-range"]);
+      }
+      if (contentDisposition) {
+        // Use inline disposition so browsers render videos & PDFs directly
+        res.setHeader("Content-Disposition", contentDisposition.replace(/^attachment/i, "inline"));
+      }
+
+      upstreamRes.pipe(res);
+
+      upstreamRes.on("error", (err) => {
+        console.warn("[Course Stream Upstream Error]:", err?.message);
+        if (!res.headersSent) {
+          res.status(500).send("Stream transfer interrupted");
+        }
+      });
+    });
+
+    activeReq.on("error", (err: any) => {
+      console.warn("[Course Stream Request Error]:", err?.message);
+      if (!res.headersSent) {
+        res.status(502).send("Failed to stream video resource");
+      }
+    });
+  }
+
+  // Abort upstream stream when client disconnects (prevents socket leak)
+  res.on("close", () => {
+    if (activeReq && !activeReq.destroyed) {
+      activeReq.destroy();
+    }
+  });
+
+  streamFromUrl(initialUrl);
 });
 
 
