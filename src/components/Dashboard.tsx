@@ -1046,14 +1046,15 @@ export default function Dashboard({
             />
           )}
 
-          {/* 2. Resources (Writing, Speaking, Vocab) */}
-          {(activeNav.startsWith("practice_") || activeNav.startsWith("resources_")) && (
+          {/* 2. Resources (Writing, Speaking, Vocab Practice Stations) */}
+          {activeNav.startsWith("practice_") && (
             <PracticeStation 
               activeNav={activeNav} 
               isPremium={isPremium}
               onUpgradeClick={() => {
                 handleNavClick("subscription");
               }}
+              onNavClick={handleNavClick}
             />
           )}
 

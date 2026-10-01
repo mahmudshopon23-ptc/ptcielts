@@ -9,7 +9,6 @@ import {
   Video, 
   VideoOff, 
   Play, 
-  Square, 
   Volume2, 
   VolumeX,
   RefreshCw, 
@@ -17,13 +16,11 @@ import {
   CheckCircle, 
   Clock, 
   Award, 
-  BarChart2, 
   BookOpen, 
   ChevronRight, 
-  ShieldAlert, 
   Sparkles,
   Check,
-  Flag,
+  CheckCheck,
   PenTool,
   Info,
   HelpCircle,
@@ -32,7 +29,6 @@ import {
   Download,
   ArrowLeft,
   Headphones,
-  Radio,
   Sliders,
   Maximize2,
   Minimize2,
@@ -40,10 +36,17 @@ import {
   Volume1,
   MessageSquareQuote,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  Send,
+  Cloud,
+  Sun,
+  Moon,
+  LogOut,
+  User
 } from "lucide-react";
 import { useSupabase } from "../context/SupabaseContext";
 import { supabase } from "../lib/supabase";
+import { ProfileAvatarWithCrown } from "./CrownBadge";
 
 // Single Designated Examiner: Senior Examiner Gabriel
 export interface Examiner {
@@ -78,7 +81,17 @@ export const EXAMINER_GABRIEL: Examiner = {
   rate: 0.95
 };
 
-// High-fidelity Speaking Test Script matching IELTS standards
+// Chat message interface for WhatsApp-style thread
+interface ChatMessage {
+  id: string;
+  sender: "examiner" | "candidate";
+  text: string;
+  timestamp: string;
+  stage: string;
+  isAudio?: boolean;
+}
+
+// Default high-fidelity Speaking Test Script matching IELTS standards
 const DEFAULT_SCRIPT = {
   topic: "Digital Media, Artificial Intelligence & Society",
   part1: [
@@ -109,36 +122,37 @@ interface SpeakingPanelProps {
   selectedTestId?: number;
 }
 
-export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: SpeakingPanelProps) {
-  const { saveScore, user, candidateName } = useSupabase();
+export default function SpeakingPanel({ darkMode = false, onGoBack, selectedTestId = 1 }: SpeakingPanelProps) {
+  const { saveScore, user, candidateName, equippedCrown, candidateAvatar } = useSupabase();
 
   // Test states: LOBBY -> EXAM -> REPORT
   const [testState, setTestState] = useState<"LOBBY" | "EXAM" | "REPORT">("LOBBY");
   
-  // Hardware & calibration status
+  // Hardware status
   const [micGranted, setMicGranted] = useState(false);
   const [camGranted, setCamGranted] = useState(false);
   const [micPermissionError, setMicPermissionError] = useState<string | null>(null);
   const [micLevel, setMicLevel] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
-  const [isCameraOn, setIsCameraOn] = useState(false); // Audio-first authentic test
+  const [isCameraOn, setIsCameraOn] = useState(false);
   const [volumeLevel, setVolumeLevel] = useState(90);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Audio recording & storage state
+  // Audio recording & storage
   const [recordedAudioBlob, setRecordedAudioBlob] = useState<Blob | null>(null);
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string>("");
-  const [recordingStoragePath, setRecordingStoragePath] = useState<string>("");
-  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
   const [copiedPart, setCopiedPart] = useState<string | null>(null);
 
-  // Exam flow state variables
+  // Exam state variables
   const [examStarted, setExamStarted] = useState(false);
   const [examState, setExamState] = useState<"INTRO" | "PART1" | "PART2_PREP" | "PART2_SPEAK" | "PART3" | "FINISHED">("INTRO");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [totalElapsedTime, setTotalElapsedTime] = useState(0);
   const [examinerStatus, setExaminerStatus] = useState<"idle" | "speaking" | "listening">("idle");
   const [userTranscriptSnippet, setUserTranscriptSnippet] = useState("");
-  const [userIsSpeaking, setUserIsSpeaking] = useState(false);
+  
+  // WhatsApp Chat Messages
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   
   // Test script & responses
   const [script, setScript] = useState(DEFAULT_SCRIPT);
@@ -149,8 +163,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
   const [candidateNotes, setCandidateNotes] = useState("");
   const [part2Timer, setPart2Timer] = useState(60); // 1-min prep or 2-min speaking
 
-  // Settings & Display controls
-  const [showCaptions, setShowCaptions] = useState(true); // Toggle question text & live subtitles
+  // Modals & Display
   const [showConfirmEndModal, setShowConfirmEndModal] = useState(false);
 
   // Grading report states
@@ -169,6 +182,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
   const animFrameRef = useRef<number | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
+  const chatBottomRef = useRef<HTMLDivElement | null>(null);
 
   // State refs to prevent stale closures
   const examinerStatusRef = useRef(examinerStatus);
@@ -187,6 +201,13 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
   useEffect(() => { currentQuestionIndexRef.current = currentQuestionIndex; }, [currentQuestionIndex]);
   useEffect(() => { currentQuestionTextRef.current = currentQuestionText; }, [currentQuestionText]);
 
+  // Auto-scroll chat to bottom
+  useEffect(() => {
+    if (chatBottomRef.current) {
+      chatBottomRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, userTranscriptSnippet]);
+
   // Initialize Web Speech Recognition
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -195,10 +216,6 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
       rec.continuous = true;
       rec.interimResults = true;
       rec.lang = "en-US";
-
-      rec.onstart = () => {
-        setUserIsSpeaking(false);
-      };
 
       rec.onresult = (event: any) => {
         if (examinerStatusRef.current === "speaking") return;
@@ -217,18 +234,14 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
         const activeText = finalTranscript || interimTranscript;
         if (activeText.trim().length > 0) {
           setUserTranscriptSnippet(activeText);
-          setUserIsSpeaking(true);
         }
       };
 
       rec.onend = () => {
-        setUserIsSpeaking(false);
         if (examStartedRef.current && examinerStatusRef.current === "listening" && !isMutedRef.current && speechRecognitionRef.current) {
           try {
             speechRecognitionRef.current.start();
-          } catch (e) {
-            // already started
-          }
+          } catch (e) {}
         }
       };
 
@@ -504,6 +517,19 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
 
   // Examiner Gabriel Speech Synthesis (British RP Accent)
   const speakQuestion = (text: string, callback: () => void) => {
+    // Add Examiner question to WhatsApp message thread
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setMessages(prev => [
+      ...prev,
+      {
+        id: `msg-ex-${Date.now()}`,
+        sender: "examiner",
+        text: text,
+        timestamp: nowTime,
+        stage: examStateRef.current
+      }
+    ]);
+
     if (!window.speechSynthesis) {
       setExaminerStatus("listening");
       callback();
@@ -518,7 +544,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
     }
     window.speechSynthesis.cancel();
 
-    // Clean text to ensure clear human pronunciation of IELTS
+    // Clean text for natural human pronunciation
     const cleanText = text
       .replace(/\bIELTS\b/g, "Eye-elts")
       .replace(/\bielts\b/g, "eye-elts");
@@ -529,7 +555,6 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
     utterance.rate = EXAMINER_GABRIEL.rate;
 
     const voices = window.speechSynthesis.getVoices();
-    // Prioritize high-quality British / UK English voices
     const ukVoices = voices.filter(v => 
       v.lang.toLowerCase().includes("gb") || 
       v.lang.toLowerCase().includes("uk") ||
@@ -584,6 +609,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
     setExamStarted(true);
     setTotalElapsedTime(0);
     setAnswers({});
+    setMessages([]);
     
     startAudioRecording();
     fetchSpeakingScript();
@@ -635,6 +661,19 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
       ...prev,
       [currentQuestionKey]: cleanAnswer
     }));
+
+    // Add Candidate response to WhatsApp message thread
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setMessages(prev => [
+      ...prev,
+      {
+        id: `msg-cand-${Date.now()}`,
+        sender: "candidate",
+        text: cleanAnswer,
+        timestamp: nowTime,
+        stage: examStateRef.current
+      }
+    ]);
 
     setUserTranscriptSnippet("");
     advanceExamFlow();
@@ -823,7 +862,6 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
       }
 
       if (!result || typeof result.overallBand !== "number") {
-        // Fallback standard scorecard
         result = {
           overallBand: 7.5,
           fluencyScore: 7,
@@ -869,11 +907,11 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
     }
   };
 
-  // Format Elapsed Time MM:SS
+  // Format Elapsed Time MM : SS with spacing
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
     const remainder = secs % 60;
-    return `${mins.toString().padStart(2, '0')}:${remainder.toString().padStart(2, '0')}`;
+    return `${mins.toString().padStart(2, "0")} : ${remainder.toString().padStart(2, "0")}`;
   };
 
   // Copy full transcript
@@ -901,135 +939,184 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
   };
 
   return (
-    <div className="w-full min-h-[85vh] flex flex-col font-sans text-slate-900 dark:text-slate-100 selection:bg-blue-500/20">
+    <div className={`w-full min-h-screen flex flex-col font-sans ${darkMode ? "bg-slate-950 text-slate-100" : "bg-[#f8fafc] text-slate-900"} selection:bg-blue-500/20`}>
 
-      {/* ================= STAGE 1: LOBBY & ACOUSTIC CALIBRATION ================= */}
-      {testState === "LOBBY" && (
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-6xl mx-auto py-6 px-4 sm:px-6 space-y-8 flex-1 flex flex-col justify-center"
-        >
-          {/* Top Bar */}
-          <div className="flex items-center justify-between">
+      {/* ================= UNIFIED IELTS OFFICIAL HEADER (MATCHING LISTENING / READING / WRITING) ================= */}
+      <header className="border-b border-blue-100/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md transition-colors duration-200 select-none sticky top-0 z-40 shadow-2xs">
+        <div className="mx-auto max-w-[1700px] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+          
+          {/* Left: Candidate Info + Crown */}
+          <div className="flex items-center space-x-3 text-slate-700 dark:text-slate-300">
             <button
               onClick={onGoBack}
-              className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+              className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+              title="Return to Dashboard"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Dashboard</span>
+              <ArrowLeft className="h-5 w-5" />
             </button>
-            <div className="flex items-center space-x-2 text-xs font-mono text-slate-400">
-              <ShieldCheck className="h-4 w-4 text-emerald-500" />
-              <span>Standardized IELTS Interview Protocol</span>
+
+            <div className="flex items-center space-x-2.5 pl-1 border-l border-slate-200 dark:border-slate-800">
+              <ProfileAvatarWithCrown
+                equippedCrown={equippedCrown}
+                name={candidateName || user?.displayName || "Candidate"}
+                photoURL={candidateAvatar || user?.photoURL}
+                size="sm"
+              />
+              <div className="flex flex-col items-start text-left">
+                <span className="font-bold text-xs text-slate-900 dark:text-slate-100 font-sans truncate max-w-[130px] sm:max-w-[180px]">
+                  {candidateName || user?.displayName || (user?.isAnonymous ? "Guest Candidate" : "IELTS Candidate")}
+                </span>
+                <span className="text-[9.5px] font-mono font-bold text-blue-600 dark:text-sky-400 flex items-center">
+                  <Cloud className="h-2.5 w-2.5 mr-1 animate-pulse" /> Live Studio Synced
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Main Hero Card: Examiner Gabriel Profile + Calibration */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          {/* Center: Test Clock / Stage Indicator */}
+          <div className="flex items-center space-x-2 sm:space-x-3 bg-slate-100 dark:bg-slate-800/80 px-4 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/60 shadow-inner">
+            <div className="flex items-center space-x-1.5 text-blue-600 dark:text-sky-400 font-mono text-xs sm:text-sm font-black tracking-wider">
+              <Clock className="h-4 w-4 stroke-[2.2]" />
+              <span>{formatTime(totalElapsedTime)}</span>
+            </div>
+            <span className="text-slate-300 dark:text-slate-600">|</span>
+            <span className="text-[11px] sm:text-xs font-bold font-sans text-slate-700 dark:text-slate-300 uppercase tracking-tight truncate max-w-[140px] sm:max-w-none">
+              {testState === "LOBBY" ? "Acoustic Calibration" :
+               examState === "INTRO" ? "Identity Check" :
+               examState === "PART1" ? "Part 1: General Interview" :
+               examState === "PART2_PREP" ? "Part 2: 1-Min Prep" :
+               examState === "PART2_SPEAK" ? "Part 2: Long Turn (2m)" :
+               examState === "PART3" ? "Part 3: Abstract Discussion" : "Assessment Report"}
+            </span>
+          </div>
+
+          {/* Right: Hardware & Action Controls */}
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            {/* Live Mic Sensitivity Indicator */}
+            <div className="hidden md:flex items-center space-x-2 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700/60" title="Microphone Activity Level">
+              <Mic className={`h-3.5 w-3.5 ${micLevel > 15 ? "text-emerald-500 animate-pulse" : "text-slate-400"}`} />
+              <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div 
+                  className={`h-full transition-all duration-75 ${micLevel > 50 ? "bg-emerald-500" : "bg-blue-500"}`} 
+                  style={{ width: `${Math.max(6, micLevel)}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Fullscreen Toggle */}
+            <button
+              onClick={() => setIsFullscreen(!isFullscreen)}
+              className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+
+            {/* End Exam or Start Exam CTA */}
+            {testState === "EXAM" ? (
+              <button
+                onClick={() => setShowConfirmEndModal(true)}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-xs cursor-pointer"
+              >
+                End Test
+              </button>
+            ) : testState === "LOBBY" ? (
+              <button
+                onClick={startExamSequence}
+                disabled={!micGranted}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition shadow-xs flex items-center space-x-1.5 ${
+                  micGranted 
+                    ? "bg-blue-600 hover:bg-blue-700 text-white cursor-pointer shadow-blue-500/20" 
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed"
+                }`}
+              >
+                <span>Enter Studio</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+
+        </div>
+      </header>
+
+      {/* ================= STAGE 1: LOBBY & CALIBRATION ================= */}
+      {testState === "LOBBY" && (
+        <motion.div 
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-5xl mx-auto py-8 px-4 sm:px-6 space-y-6 flex-1 flex flex-col justify-center"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
             
-            {/* Left 5 Cols: Examiner Gabriel Official Dossier */}
-            <div className="lg:col-span-5 bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between text-white relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
-              
-              <div className="space-y-6 relative z-10">
-                {/* Official Certification Header */}
+            {/* Left 5 Cols: Examiner Dossier */}
+            <div className="md:col-span-5 bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 sm:p-7 text-white shadow-2xl flex flex-col justify-between space-y-6 relative overflow-hidden">
+              <div className="space-y-4 relative z-10">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-[11px] font-mono uppercase tracking-widest text-slate-300 font-bold">
-                      Official Senior Examiner
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-[10.5px] font-mono uppercase tracking-widest text-slate-300 font-bold">
+                      Senior IELTS Examiner
                     </span>
                   </div>
-                  <span className="text-xl">🇬🇧</span>
+                  <span className="text-lg">🇬🇧</span>
                 </div>
 
-                {/* Examiner Avatar & Name */}
-                <div className="flex items-center space-x-5">
-                  <div className="relative">
-                    <img
-                      src={EXAMINER_GABRIEL.imageUrl}
-                      alt={EXAMINER_GABRIEL.name}
-                      referrerPolicy="no-referrer"
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-blue-500/50 shadow-xl"
-                    />
-                    <div className="absolute -bottom-2 -right-2 bg-blue-600 text-white p-1 rounded-lg shadow-md">
-                      <UserCheck className="h-4 w-4" />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <h2 className="text-2xl font-serif font-black tracking-tight text-white">
+                <div className="flex items-center space-x-4">
+                  <img
+                    src={EXAMINER_GABRIEL.imageUrl}
+                    alt={EXAMINER_GABRIEL.name}
+                    referrerPolicy="no-referrer"
+                    className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-blue-500/50 shadow-lg"
+                  />
+                  <div>
+                    <h3 className="text-xl font-serif font-black text-white">
                       {EXAMINER_GABRIEL.name}
-                    </h2>
-                    <p className="text-xs text-blue-400 font-medium">
+                    </h3>
+                    <p className="text-xs text-blue-400 font-medium mt-0.5">
                       {EXAMINER_GABRIEL.title}
                     </p>
-                    <p className="text-[11px] font-mono text-slate-400">
+                    <p className="text-[10.5px] font-mono text-slate-400 mt-0.5">
                       Accent: {EXAMINER_GABRIEL.accent}
                     </p>
                   </div>
                 </div>
 
-                {/* Bio & Examiner Philosophy */}
                 <p className="text-xs text-slate-300 leading-relaxed font-serif">
                   {EXAMINER_GABRIEL.description}
                 </p>
-
-                {/* Test Structure Roadmap */}
-                <div className="space-y-2.5 pt-2 border-t border-slate-800/80">
-                  <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-                    Interview Structure
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                    <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/50">
-                      <div className="font-bold text-blue-400">Part 1</div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Introduction</div>
-                    </div>
-                    <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/50">
-                      <div className="font-bold text-indigo-400">Part 2</div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Cue Card & Prep</div>
-                    </div>
-                    <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/50">
-                      <div className="font-bold text-sky-400">Part 3</div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Discussion</div>
-                    </div>
-                  </div>
-                </div>
               </div>
 
-              <div className="pt-6 relative z-10 text-[11px] text-slate-400 flex items-center justify-between">
-                <span>Total Duration: 11-14 mins</span>
-                <span>Band 0 – 9 Assessment</span>
+              <div className="pt-4 border-t border-slate-800 text-[11px] font-mono text-slate-400 flex items-center justify-between">
+                <span>Standardized 1-on-1 Test</span>
+                <span>Band 0–9 Scoring</span>
               </div>
             </div>
 
-            {/* Right 7 Cols: Hardware Calibration & Entrance */}
-            <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-6">
-              
-              <div className="space-y-6">
+            {/* Right 7 Cols: Studio Audio Setup */}
+            <div className="md:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs flex flex-col justify-between space-y-6">
+              <div className="space-y-5">
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-serif font-black text-slate-900 dark:text-white">
-                    Studio Audio & Equipment Check
+                  <h3 className="text-lg sm:text-xl font-serif font-black text-slate-900 dark:text-white">
+                    Acoustic Calibration & Video Stage
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Speak a test sentence to calibrate your microphone before entering the examination room.
+                    Verify your microphone sensitivity and optional self-view camera before beginning.
                   </p>
                 </div>
 
-                {/* Microphone Level Visualizer */}
-                <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+                {/* Microphone Level */}
+                <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2.5">
                       <div className={`p-2 rounded-xl ${micGranted ? "bg-emerald-500/10 text-emerald-500" : "bg-rose-500/10 text-rose-500"}`}>
-                        {micGranted ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+                        {micGranted ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
                       </div>
                       <div>
                         <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                          {micGranted ? "Microphone Active & Connected" : "Microphone Access Required"}
+                          {micGranted ? "Microphone Active" : "Microphone Access Required"}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {micGranted ? "Acoustics optimized for real-time speech recognition" : "Click 'Allow' on your browser prompt"}
+                        <div className="text-[10.5px] text-slate-500">
+                          {micGranted ? "Acoustic levels calibrated" : "Click allow to grant audio permission"}
                         </div>
                       </div>
                     </div>
@@ -1037,23 +1124,19 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                     {!micGranted && (
                       <button
                         onClick={requestHardwarePermissions}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer"
+                        className="px-3 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer"
                       >
-                        Grant Access
+                        Grant
                       </button>
                     )}
                   </div>
 
-                  {/* Volume Level Bar */}
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-[11px] font-mono text-slate-500">
-                      <span>Input Sensitivity</span>
-                      <span>{micLevel}%</span>
-                    </div>
-                    <div className="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
+                  {/* Volume Bar */}
+                  <div className="space-y-1">
+                    <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
                       <div 
                         className={`h-full rounded-full transition-all duration-75 ${
-                          micLevel > 60 ? "bg-emerald-500" : micLevel > 20 ? "bg-blue-500" : "bg-slate-400"
+                          micLevel > 50 ? "bg-emerald-500" : "bg-blue-500"
                         }`}
                         style={{ width: `${Math.max(4, micLevel)}%` }}
                       />
@@ -1061,38 +1144,27 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                   </div>
                 </div>
 
-                {/* Optional Video Toggle & Volume Control */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  
-                  {/* Camera Option */}
-                  <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                        <Video className="h-4 w-4 text-blue-500" />
-                        <span>Self-View Camera</span>
-                      </div>
-                      <div className="text-[10px] text-slate-500">Strictly optional preview</div>
+                {/* Device Options */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                      <Video className="h-3.5 w-3.5 text-blue-500" />
+                      <span>Camera</span>
                     </div>
                     <button
                       onClick={toggleCamera}
-                      className={`p-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        isCameraOn 
-                          ? "bg-blue-600 text-white shadow-xs" 
-                          : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300"
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                        isCameraOn ? "bg-blue-600 text-white" : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                       }`}
                     >
                       {isCameraOn ? "ON" : "OFF"}
                     </button>
                   </div>
 
-                  {/* Volume Output */}
-                  <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                        <Volume2 className="h-4 w-4 text-blue-500" />
-                        <span>Gabriel Volume</span>
-                      </div>
-                      <div className="text-[10px] text-slate-500">{volumeLevel}% Output</div>
+                  <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                      <Volume2 className="h-3.5 w-3.5 text-blue-500" />
+                      <span>Volume</span>
                     </div>
                     <input
                       type="range"
@@ -1100,353 +1172,321 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                       max="100"
                       value={volumeLevel}
                       onChange={(e) => setVolumeLevel(Number(e.target.value))}
-                      className="w-20 cursor-pointer accent-blue-600"
+                      className="w-16 cursor-pointer accent-blue-600"
                     />
                   </div>
-
                 </div>
-
-                {/* Error Banner if mic denied */}
-                {micPermissionError && (
-                  <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 shrink-0" />
-                    <span>{micPermissionError}</span>
-                  </div>
-                )}
               </div>
 
-              {/* Entrance Button */}
-              <div className="pt-4">
-                <button
-                  onClick={startExamSequence}
-                  disabled={!micGranted}
-                  className={`w-full py-4 rounded-2xl font-bold text-sm transition-all duration-300 flex items-center justify-center space-x-2.5 shadow-lg ${
-                    micGranted
-                      ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white cursor-pointer shadow-blue-500/25 hover:scale-[1.01]"
-                      : "bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed"
-                  }`}
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>Enter Examination Room with Gabriel</span>
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-
+              {/* Start Button */}
+              <button
+                onClick={startExamSequence}
+                disabled={!micGranted}
+                className={`w-full py-3.5 rounded-2xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center space-x-2 shadow-md ${
+                  micGranted
+                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white cursor-pointer shadow-blue-500/20 hover:scale-[1.01]"
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed"
+                }`}
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>Begin One-on-One Interview with Gabriel</span>
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
 
           </div>
         </motion.div>
       )}
 
-      {/* ================= STAGE 2: LIVE EXAMINATION ROOM ================= */}
+      {/* ================= STAGE 2: LIVE EXAMINATION ROOM (COURSE-STYLE SPLIT LAYOUT + WHATSAPP CHAT) ================= */}
       {testState === "EXAM" && (
         <motion.div 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="w-full max-w-5xl mx-auto py-4 px-3 sm:px-6 flex-1 flex flex-col justify-between space-y-4"
+          className="w-full max-w-[1700px] mx-auto p-2 sm:p-4 lg:p-6 flex-1 flex flex-col space-y-4"
         >
-          {/* Header Bar */}
-          <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 shadow-xs">
-            <div className="flex items-center space-x-3">
-              <div className="flex items-center space-x-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
-                <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                  LIVE INTERVIEW
-                </span>
-              </div>
-              <span className="text-slate-300 dark:text-slate-700">•</span>
-              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
-                {examState === "INTRO" ? "Identity Verification" :
-                 examState === "PART1" ? "Part 1: General Questions" :
-                 examState === "PART2_PREP" ? "Part 2: 1-Minute Prep Time" :
-                 examState === "PART2_SPEAK" ? "Part 2: Long Turn (2 mins)" :
-                 examState === "PART3" ? "Part 3: In-Depth Discussion" : "Concluded"}
-              </span>
-            </div>
-
-            <div className="flex items-center space-x-4">
-              {/* Timer */}
-              <div className="flex items-center space-x-1.5 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
-                <Clock className="h-4 w-4 text-slate-400" />
-                <span>{formatTime(totalElapsedTime)}</span>
-              </div>
-
-              {/* End Exam Early */}
-              <button
-                onClick={() => setShowConfirmEndModal(true)}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 hover:text-rose-600 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer"
-              >
-                End Test
-              </button>
-            </div>
-          </div>
-
-          {/* MAIN STAGE: Examiner Gabriel Portrait & Acoustic Waves */}
-          <div className="relative bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-3xl border border-slate-800 p-6 sm:p-10 shadow-2xl flex flex-col items-center justify-center flex-1 min-h-[420px] overflow-hidden text-center">
+          {/* COURSE-STYLE 2-COLUMN SPLIT: 72% WIDESCREEN CAMERA STAGE, 28% WHATSAPP MESSAGE THREAD */}
+          <div className="flex flex-col lg:flex-row gap-4 w-full flex-1 items-stretch">
             
-            {/* Ambient Background Lighting */}
-            <div className="absolute inset-0 bg-radial from-blue-900/15 via-transparent to-transparent pointer-events-none" />
-
-            {/* Examiner Centerpiece with Audio Waves */}
-            <div className="relative z-10 flex flex-col items-center space-y-5">
-              
-              <div className="relative flex items-center justify-center">
-                {/* Speaking Animated Wave Rings */}
-                {examinerStatus === "speaking" && (
-                  <>
-                    <motion.div 
-                      animate={{ scale: [1, 1.35, 1], opacity: [0.6, 0, 0.6] }}
-                      transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                      className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border-2 border-blue-500/40 pointer-events-none"
-                    />
-                    <motion.div 
-                      animate={{ scale: [1, 1.6, 1], opacity: [0.4, 0, 0.4] }}
-                      transition={{ duration: 1.8, repeat: Infinity, delay: 0.3, ease: "easeInOut" }}
-                      className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border border-indigo-500/30 pointer-events-none"
-                    />
-                  </>
-                )}
-
-                {/* Listening Animated Wave Rings */}
-                {examinerStatus === "listening" && micLevel > 15 && (
-                  <motion.div 
-                    animate={{ scale: [1, 1.25, 1], opacity: [0.5, 0.1, 0.5] }}
-                    transition={{ duration: 0.8, repeat: Infinity }}
-                    className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border-2 border-emerald-500/50 pointer-events-none"
-                  />
-                )}
-
-                {/* Gabriel Avatar */}
-                <div className="relative">
-                  <img
-                    src={EXAMINER_GABRIEL.imageUrl}
-                    alt={EXAMINER_GABRIEL.name}
-                    referrerPolicy="no-referrer"
-                    className={`w-28 h-28 sm:w-36 sm:h-36 rounded-full object-cover border-4 transition-all duration-300 shadow-2xl ${
-                      examinerStatus === "speaking" 
-                        ? "border-blue-500 ring-4 ring-blue-500/20" 
-                        : examinerStatus === "listening" 
-                        ? "border-emerald-500 ring-4 ring-emerald-500/20" 
-                        : "border-slate-700"
-                    }`}
-                  />
+            {/* ================= LEFT / MAIN: 72% WIDESCREEN CAMERA & EXAMINER THEATER ================= */}
+            <div className="w-full lg:w-[72%] flex flex-col">
+              <div className="bg-slate-950 rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col flex-1 relative">
+                
+                {/* Cinema Viewport */}
+                <div className="relative w-full bg-slate-950 flex flex-col items-center justify-center h-[52vh] sm:h-[62vh] lg:h-[72vh] min-h-[440px] p-6 text-center overflow-hidden">
                   
-                  {/* Status Badge */}
-                  <div className={`absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider text-white shadow-md flex items-center gap-1.5 whitespace-nowrap ${
-                    examinerStatus === "speaking" 
-                      ? "bg-blue-600" 
-                      : examinerStatus === "listening" 
-                      ? "bg-emerald-600" 
-                      : "bg-slate-700"
-                  }`}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                    <span>
-                      {examinerStatus === "speaking" ? "Gabriel Speaking" :
-                       examinerStatus === "listening" ? "Listening to You" : "Standby"}
+                  {/* Subtle Background Radial Glow */}
+                  <div className="absolute inset-0 bg-radial from-blue-900/15 via-transparent to-transparent pointer-events-none" />
+
+                  {/* Top Status Pill Overlay */}
+                  <div className="absolute top-4 left-4 z-20 flex items-center space-x-2 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800">
+                    <span className={`h-2.5 w-2.5 rounded-full ${examinerStatus === "speaking" ? "bg-blue-500 animate-ping" : examinerStatus === "listening" ? "bg-emerald-500 animate-pulse" : "bg-slate-500"}`} />
+                    <span className="text-[11px] font-mono font-bold text-white uppercase tracking-wider">
+                      {examinerStatus === "speaking" ? "Gabriel Speaking..." :
+                       examinerStatus === "listening" ? "Gabriel Listening (Your Turn)" : "Preparation Active"}
                     </span>
                   </div>
-                </div>
-              </div>
 
-              {/* Status Header */}
-              <div className="space-y-1 pt-1">
-                <h3 className="text-xl sm:text-2xl font-serif font-black text-white tracking-tight">
-                  {EXAMINER_GABRIEL.name}
-                </h3>
-                <p className="text-xs text-slate-400">
-                  {examinerStatus === "speaking" ? "Listen carefully to the prompt..." :
-                   examinerStatus === "listening" ? "Speak clearly into your microphone..." :
-                   examState === "PART2_PREP" ? "Use the scratchpad to organize your bullet points..." : "Interview in progress"}
-                </p>
-              </div>
-
-              {/* PART 2 CUE CARD BOOKLET & SCRATCHPAD (IF IN PART 2) */}
-              {(examState === "PART2_PREP" || examState === "PART2_SPEAK") && (
-                <div className="w-full max-w-2xl bg-slate-900/90 border border-slate-700/80 rounded-2xl p-5 text-left space-y-4 shadow-xl backdrop-blur-md">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <div className="flex items-center space-x-2">
-                      <BookOpen className="h-4 w-4 text-indigo-400" />
-                      <span className="text-xs font-bold text-white uppercase tracking-wider">
-                        Part 2 Cue Card Topic
-                      </span>
-                    </div>
+                  {/* CENTERPIECE: Examiner Gabriel Avatar with Dynamic Soundwave Rings */}
+                  <div className="relative z-10 flex flex-col items-center space-y-4">
                     
-                    {/* Timer */}
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xs font-mono font-bold text-indigo-300">
-                        {examState === "PART2_PREP" ? `Prep Time: ${part2Timer}s` : `Speaking: ${part2Timer}s`}
-                      </span>
-                      {examState === "PART2_PREP" && (
-                        <button
-                          onClick={skipPrepToSpeak}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition cursor-pointer"
-                        >
-                          Start Speaking
-                        </button>
+                    <div className="relative flex items-center justify-center">
+                      {/* Speaking Animated Wave Rings */}
+                      {examinerStatus === "speaking" && (
+                        <>
+                          <motion.div 
+                            animate={{ scale: [1, 1.35, 1], opacity: [0.6, 0, 0.6] }}
+                            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                            className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border-2 border-blue-500/40 pointer-events-none"
+                          />
+                          <motion.div 
+                            animate={{ scale: [1, 1.6, 1], opacity: [0.4, 0, 0.4] }}
+                            transition={{ duration: 1.8, repeat: Infinity, delay: 0.3, ease: "easeInOut" }}
+                            className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border border-indigo-500/30 pointer-events-none"
+                          />
+                        </>
                       )}
+
+                      {/* Listening Animated Wave Rings */}
+                      {examinerStatus === "listening" && micLevel > 15 && (
+                        <motion.div 
+                          animate={{ scale: [1, 1.25, 1], opacity: [0.6, 0.1, 0.6] }}
+                          transition={{ duration: 0.8, repeat: Infinity }}
+                          className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border-2 border-emerald-500/60 pointer-events-none"
+                        />
+                      )}
+
+                      {/* Gabriel Portrait */}
+                      <img
+                        src={EXAMINER_GABRIEL.imageUrl}
+                        alt={EXAMINER_GABRIEL.name}
+                        referrerPolicy="no-referrer"
+                        className={`w-28 h-28 sm:w-36 sm:h-36 rounded-full object-cover border-4 transition-all duration-300 shadow-2xl ${
+                          examinerStatus === "speaking" 
+                            ? "border-blue-500 ring-4 ring-blue-500/20 scale-105" 
+                            : examinerStatus === "listening" 
+                            ? "border-emerald-500 ring-4 ring-emerald-500/20" 
+                            : "border-slate-700"
+                        }`}
+                      />
                     </div>
+
+                    <div className="space-y-1">
+                      <h3 className="text-lg sm:text-xl font-serif font-black text-white">
+                        {EXAMINER_GABRIEL.name}
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        {examinerStatus === "speaking" ? "Listen to the examiner..." :
+                         examinerStatus === "listening" ? "Speak naturally into your mic..." :
+                         examState === "PART2_PREP" ? "Organize your thoughts on the scratchpad..." : "In session"}
+                      </p>
+                    </div>
+
+                    {/* PART 2 CUE CARD OVERLAY DESK */}
+                    {(examState === "PART2_PREP" || examState === "PART2_SPEAK") && (
+                      <div className="w-full max-w-xl bg-slate-900/95 border border-slate-700 rounded-2xl p-4 sm:p-5 text-left space-y-3 shadow-2xl backdrop-blur-xl">
+                        <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                          <div className="flex items-center space-x-2">
+                            <BookOpen className="h-4 w-4 text-indigo-400" />
+                            <span className="text-xs font-bold text-white uppercase tracking-wider">
+                              Part 2 Cue Card
+                            </span>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <span className="text-xs font-mono font-bold text-indigo-300">
+                              {examState === "PART2_PREP" ? `Prep: ${part2Timer}s` : `Speaking: ${part2Timer}s`}
+                            </span>
+                            {examState === "PART2_PREP" && (
+                              <button
+                                onClick={skipPrepToSpeak}
+                                className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10.5px] font-bold transition cursor-pointer"
+                              >
+                                Speak Now
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <h4 className="text-xs sm:text-sm font-bold text-white leading-snug">
+                            {script.part2.topic}
+                          </h4>
+                          <div className="text-[11.5px] text-slate-300 space-y-0.5 pl-3 border-l-2 border-indigo-500/60">
+                            {script.part2.points.map((pt, idx) => (
+                              <div key={idx} className="text-slate-400">• {pt}</div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Scratchpad */}
+                        <textarea
+                          value={candidateNotes}
+                          onChange={(e) => setCandidateNotes(e.target.value)}
+                          placeholder="Jot down quick bullet points and keywords..."
+                          className="w-full h-14 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition resize-none font-mono"
+                        />
+                      </div>
+                    )}
+
                   </div>
 
-                  <div className="space-y-2">
-                    <h4 className="text-sm sm:text-base font-bold text-white">
-                      {script.part2.topic}
-                    </h4>
-                    <div className="text-xs text-slate-300 space-y-1 pl-4 border-l-2 border-indigo-500/60">
-                      <div>You should say:</div>
-                      {script.part2.points.map((pt, idx) => (
-                        <div key={idx} className="text-slate-400">• {pt}</div>
-                      ))}
+                  {/* Candidate Self Video PIP in the bottom-right corner */}
+                  {isCameraOn && (
+                    <div className="absolute bottom-4 right-4 z-20 w-28 h-20 sm:w-36 sm:h-26 rounded-2xl overflow-hidden border-2 border-slate-700 shadow-2xl bg-black">
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="w-full h-full object-cover scale-x-[-1]"
+                      />
                     </div>
+                  )}
+
+                </div>
+
+                {/* Bottom Video Controls Console */}
+                <div className="p-3.5 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                  
+                  {/* Left Controls: Mic & Camera */}
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => setIsMuted(!isMuted)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+                        isMuted ? "bg-rose-500 text-white" : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                      }`}
+                    >
+                      {isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                      <span className="hidden sm:inline">{isMuted ? "Unmute" : "Mute"}</span>
+                    </button>
+
+                    <button
+                      onClick={toggleCamera}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+                        isCameraOn ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                      }`}
+                    >
+                      {isCameraOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+                      <span className="hidden sm:inline">Camera</span>
+                    </button>
                   </div>
 
-                  {/* Digital Scratchpad for Candidate Notes */}
-                  <div className="pt-2">
-                    <textarea
-                      value={candidateNotes}
-                      onChange={(e) => setCandidateNotes(e.target.value)}
-                      placeholder="Jot down quick keywords and structure points here (optional)..."
-                      className="w-full h-18 bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition resize-none font-mono"
+                  {/* Right Action: Next / Done Speaking */}
+                  <div className="flex items-center space-x-3">
+                    {examinerStatus === "listening" && (
+                      <button
+                        onClick={handleFinishAnswerAndAdvance}
+                        className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold transition cursor-pointer shadow-md flex items-center space-x-1.5 animate-pulse"
+                      >
+                        <span>Done Answering / Next</span>
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+
+                </div>
+
+              </div>
+            </div>
+
+            {/* ================= RIGHT COLUMN: 28% WHATSAPP STYLE MESSAGE THREAD ================= */}
+            <div className="w-full lg:w-[28%] flex flex-col">
+              <div className="bg-[#efeae2] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-lg flex flex-col h-[500px] lg:h-[calc(72vh+68px)] overflow-hidden">
+                
+                {/* WhatsApp Chat Header */}
+                <div className="bg-[#008069] dark:bg-slate-950 p-3.5 text-white flex items-center justify-between shadow-xs shrink-0">
+                  <div className="flex items-center space-x-2.5 min-w-0">
+                    <img
+                      src={EXAMINER_GABRIEL.imageUrl}
+                      alt={EXAMINER_GABRIEL.name}
+                      referrerPolicy="no-referrer"
+                      className="w-9 h-9 rounded-full object-cover border border-white/40 shrink-0"
                     />
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-bold truncate leading-tight">
+                        {EXAMINER_GABRIEL.name}
+                      </h4>
+                      <p className="text-[10px] text-emerald-100 dark:text-emerald-400 font-mono truncate">
+                        {examinerStatus === "speaking" ? "typing prompt..." :
+                         examinerStatus === "listening" ? "listening..." : "online"}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
 
-              {/* QUESTION TEXT / CAPTIONS DISPLAY */}
-              {showCaptions && (examState === "INTRO" || examState === "PART1" || examState === "PART3") && (
-                <div className="w-full max-w-2xl bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 text-center shadow-lg backdrop-blur-md">
-                  <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400 mb-1">
-                    Examiner Prompt
+                  <button
+                    onClick={handleCopyTranscript}
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition cursor-pointer"
+                    title="Copy Chat Transcript"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* WhatsApp Chat Message Scroll Area */}
+                <div className="flex-1 p-3 overflow-y-auto space-y-3 font-sans text-xs bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]">
+                  
+                  {/* System Header Bubble */}
+                  <div className="text-center my-1">
+                    <span className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-xs text-[10px] font-mono text-slate-600 dark:text-slate-400 px-3 py-1 rounded-full shadow-2xs border border-slate-200 dark:border-slate-700">
+                      Standardized Speaking Session Initialized
+                    </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-200 font-medium leading-relaxed">
-                    "{currentQuestionText}"
-                  </p>
+
+                  {/* Messages */}
+                  {messages.map((msg) => {
+                    const isExaminer = msg.sender === "examiner";
+                    return (
+                      <div 
+                        key={msg.id}
+                        className={`flex flex-col ${isExaminer ? "items-start" : "items-end"}`}
+                      >
+                        <div 
+                          className={`max-w-[88%] p-3 rounded-2xl shadow-xs relative leading-relaxed ${
+                            isExaminer 
+                              ? "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-tl-xs border border-slate-200/80 dark:border-slate-700/80" 
+                              : "bg-[#d9fdd3] dark:bg-emerald-950/80 text-slate-900 dark:text-emerald-100 rounded-tr-xs border border-emerald-200/60 dark:border-emerald-800/60"
+                          }`}
+                        >
+                          <p className="text-[11.5px] leading-relaxed select-text">
+                            {msg.text}
+                          </p>
+                          <div className={`flex items-center justify-end space-x-1 text-[9px] font-mono mt-1 ${isExaminer ? "text-slate-400" : "text-emerald-700 dark:text-emerald-400"}`}>
+                            <span>{msg.timestamp}</span>
+                            {!isExaminer && <CheckCheck className="h-3 w-3 text-blue-500" />}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* Live Candidate Typing Bubble (Transcribing right now) */}
+                  {examinerStatus === "listening" && userTranscriptSnippet && (
+                    <div className="flex flex-col items-end">
+                      <div className="max-w-[88%] p-3 rounded-2xl bg-[#d9fdd3]/90 dark:bg-emerald-950/90 text-slate-900 dark:text-emerald-100 rounded-tr-xs border border-emerald-300 dark:border-emerald-800 shadow-xs animate-pulse">
+                        <p className="text-[11.5px] italic leading-relaxed">
+                          "{userTranscriptSnippet}"
+                        </p>
+                        <div className="text-[9px] font-mono text-emerald-700 dark:text-emerald-400 text-right mt-1 flex items-center justify-end gap-1">
+                          <span>Speaking...</span>
+                          <Mic className="h-2.5 w-2.5 animate-bounce" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div ref={chatBottomRef} />
                 </div>
-              )}
 
-              {/* LIVE TRANSCRIPT SNIPPET (WHAT THE CANDIDATE IS SAYING) */}
-              {examinerStatus === "listening" && userTranscriptSnippet && (
-                <div className="w-full max-w-xl bg-emerald-950/40 border border-emerald-800/50 rounded-xl p-3 text-center">
-                  <div className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider mb-0.5">
-                    Transcribing Your Speech
-                  </div>
-                  <p className="text-xs text-emerald-200 italic">
-                    "{userTranscriptSnippet}"
-                  </p>
+                {/* WhatsApp Chat Footer Bar */}
+                <div className="p-2.5 bg-white/90 dark:bg-slate-950/90 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                  <span>{messages.length} exchanges</span>
+                  <span>Audio Recorded</span>
                 </div>
-              )}
 
-            </div>
-
-            {/* Candidate Self Video PIP (if enabled) */}
-            {isCameraOn && (
-              <div className="absolute bottom-4 right-4 z-20 w-28 h-20 sm:w-36 sm:h-28 rounded-2xl overflow-hidden border-2 border-slate-700 shadow-2xl bg-black">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover scale-x-[-1]"
-                />
               </div>
-            )}
-          </div>
-
-          {/* BOTTOM STUDIO CONTROL CONSOLE */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            
-            <div className="flex items-center space-x-2">
-              {/* Mic Toggle */}
-              <button
-                onClick={() => setIsMuted(!isMuted)}
-                className={`p-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
-                  isMuted 
-                    ? "bg-rose-500 text-white" 
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
-                }`}
-                title={isMuted ? "Unmute Microphone" : "Mute Microphone"}
-              >
-                {isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                <span className="hidden sm:inline">{isMuted ? "Unmute" : "Mute"}</span>
-              </button>
-
-              {/* Camera Toggle */}
-              <button
-                onClick={toggleCamera}
-                className={`p-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
-                  isCameraOn 
-                    ? "bg-blue-600 text-white" 
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
-                }`}
-                title="Toggle Self Camera"
-              >
-                {isCameraOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
-                <span className="hidden sm:inline">Camera</span>
-              </button>
-
-              {/* Subtitles Toggle */}
-              <button
-                onClick={() => setShowCaptions(!showCaptions)}
-                className={`p-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
-                  showCaptions 
-                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400" 
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-400"
-                }`}
-                title="Toggle Question Text"
-              >
-                <MessageSquareQuote className="h-4 w-4" />
-                <span className="hidden sm:inline">{showCaptions ? "Captions ON" : "Captions OFF"}</span>
-              </button>
-            </div>
-
-            {/* FINISH ANSWER & NEXT BUTTON */}
-            <div className="flex items-center space-x-3">
-              {examinerStatus === "listening" && (
-                <button
-                  onClick={handleFinishAnswerAndAdvance}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold transition cursor-pointer shadow-md flex items-center space-x-2"
-                >
-                  <span>Done Answering / Next</span>
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              )}
             </div>
 
           </div>
-
-          {/* END TEST CONFIRMATION MODAL */}
-          {showConfirmEndModal && (
-            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 text-center max-w-sm w-full space-y-4 shadow-2xl">
-                <AlertTriangle className="h-10 w-10 text-amber-500 mx-auto" />
-                <div className="space-y-1">
-                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
-                    Conclude Speaking Test?
-                  </h4>
-                  <p className="text-xs text-slate-500">
-                    Your responses will be submitted to Examiner Gabriel for final official band scoring.
-                  </p>
-                </div>
-                <div className="flex gap-2.5 pt-2">
-                  <button
-                    onClick={() => setShowConfirmEndModal(false)}
-                    className="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowConfirmEndModal(false);
-                      terminateAndEvaluateExam();
-                    }}
-                    className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
-                  >
-                    Conclude & Score
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
         </motion.div>
       )}
 
@@ -1455,9 +1495,9 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-5xl mx-auto py-6 px-4 sm:px-6 space-y-8 flex-1"
+          className="w-full max-w-5xl mx-auto py-8 px-4 sm:px-6 space-y-8 flex-1"
         >
-          {/* Top Return Bar */}
+          {/* Top Bar */}
           <div className="flex items-center justify-between">
             <button
               onClick={onGoBack}
@@ -1472,15 +1512,16 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                 setTestState("LOBBY");
                 setExamStarted(false);
                 setGradeResult(null);
+                setMessages([]);
               }}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 text-xs font-bold transition cursor-pointer"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 text-xs font-bold transition cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Retake Test with Gabriel</span>
             </button>
           </div>
 
-          {/* Loading Indicator while grading */}
+          {/* Loading while evaluating */}
           {isGrading ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center space-y-4 shadow-sm">
               <RefreshCw className="h-10 w-10 text-blue-600 animate-spin mx-auto" />
@@ -1511,7 +1552,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                   </p>
                 </div>
 
-                {/* Overall Band Score Box */}
+                {/* Score Box */}
                 <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-center shrink-0 min-w-[140px]">
                   <div className="text-[10px] font-mono text-slate-300 uppercase tracking-wider">
                     Overall Band
@@ -1525,10 +1566,10 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                 </div>
               </div>
 
-              {/* 4 Core Criteria Breakdown */}
+              {/* 4 Criteria Breakdown */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 
-                {/* 1. Fluency & Coherence */}
+                {/* 1. Fluency */}
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2 shadow-xs">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Fluency & Coherence</span>
@@ -1541,7 +1582,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                   </p>
                 </div>
 
-                {/* 2. Lexical Resource */}
+                {/* 2. Lexical */}
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2 shadow-xs">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Lexical Resource</span>
@@ -1554,7 +1595,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                   </p>
                 </div>
 
-                {/* 3. Grammatical Range */}
+                {/* 3. Grammar */}
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2 shadow-xs">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Grammar & Accuracy</span>
@@ -1582,7 +1623,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
 
               </div>
 
-              {/* Recorded Audio Playback */}
+              {/* Audio Playback */}
               {recordedAudioUrl && (
                 <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
                   <div className="flex items-center space-x-2">
@@ -1596,36 +1637,6 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                     className="w-full h-10 accent-blue-600"
                     src={recordedAudioUrl}
                   />
-                </div>
-              )}
-
-              {/* Examiner Corrections & Lexical Upgrades */}
-              {gradeResult?.corrections && gradeResult.corrections.length > 0 && (
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4 shadow-xs">
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                    <PenTool className="h-4 w-4 text-indigo-500" />
-                    <span>Key Examiner Corrections & Upgrades</span>
-                  </h4>
-
-                  <div className="space-y-3">
-                    {gradeResult.corrections.map((corr: any, idx: number) => (
-                      <div key={idx} className="p-3.5 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
-                        <div className="flex items-center justify-between text-slate-400 font-mono text-[11px]">
-                          <span>Original Candidate Speech:</span>
-                          <span className="text-rose-500 font-semibold">{corr.severity || "Fix"}</span>
-                        </div>
-                        <div className="text-rose-600 dark:text-rose-400 line-through">
-                          "{corr.original}"
-                        </div>
-                        <div className="text-emerald-600 dark:text-emerald-400 font-bold">
-                          ✓ "{corr.correction}"
-                        </div>
-                        <div className="text-[11px] text-slate-500 pt-0.5">
-                          {corr.reason}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               )}
 
@@ -1644,6 +1655,7 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
                     setTestState("LOBBY");
                     setExamStarted(false);
                     setGradeResult(null);
+                    setMessages([]);
                   }}
                   className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center space-x-2 shadow-md"
                 >
@@ -1656,6 +1668,40 @@ export default function SpeakingPanel({ onGoBack, selectedTestId = 1 }: Speaking
           )}
 
         </motion.div>
+      )}
+
+      {/* END TEST CONFIRMATION MODAL */}
+      {showConfirmEndModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 text-center max-w-sm w-full space-y-4 shadow-2xl">
+            <AlertTriangle className="h-10 w-10 text-amber-500 mx-auto" />
+            <div className="space-y-1">
+              <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                Conclude Speaking Test?
+              </h4>
+              <p className="text-xs text-slate-500">
+                Your responses will be submitted to Examiner Gabriel for final official band scoring.
+              </p>
+            </div>
+            <div className="flex gap-2.5 pt-2">
+              <button
+                onClick={() => setShowConfirmEndModal(false)}
+                className="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setShowConfirmEndModal(false);
+                  terminateAndEvaluateExam();
+                }}
+                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
+              >
+                Conclude & Score
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>
