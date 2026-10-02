@@ -679,16 +679,10 @@ export default function Dashboard({
   };
 
   const onSelectModule = (module: "reading" | "writing" | "listening" | "speaking" | "submission-desk" | "full-mock" | "full-mock-results" | "full-mock-report", testId: number) => {
-    // Guest Free Trial Handling
+    // Candidates MUST sign up / log in first before taking any test (including the Free Mock Test)
     if (!user || user.isAnonymous) {
-      if (testId === 1) {
-        handleStartModuleWith24hCheck(module, testId);
-        return;
-      } else {
-        setActiveNav("subscription");
-        setUnlockSuccessMessage(`Mock Test ${testId} is locked. You are on the Free Trial (Test 1). Please upgrade to unlock all 10 mock practice tests!`);
-        return;
-      }
+      setShowAuthModal(true);
+      return;
     }
 
     if (!isFolderUnlocked(testId)) {
@@ -713,19 +707,10 @@ export default function Dashboard({
     const isLoggedIn = Boolean(user && !user.isAnonymous);
     if (!isLoggedIn) {
       if (testId === 1) {
-        const isCompleted = checkIsTestCompleted(moduleType, testId);
-        if (isCompleted) {
-          return (
-            <span className="text-[9px] font-mono font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 px-2.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-800 flex items-center gap-1 shadow-2xs">
-              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 stroke-[3]" />
-              <span>DONE</span>
-            </span>
-          );
-        }
         return (
           <span className="text-[9px] font-mono font-extrabold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded border border-blue-300/60 dark:border-blue-800 flex items-center gap-1">
-            <Unlock className="h-3 w-3 text-blue-500" />
-            <span>FREE TRIAL</span>
+            <Lock className="h-3 w-3 text-blue-500" />
+            <span>SIGN UP FOR FREE</span>
           </span>
         );
       }
@@ -782,36 +767,24 @@ export default function Dashboard({
     const isLoggedIn = Boolean(user && !user.isAnonymous);
     if (!isLoggedIn) {
       if (testId === 1) {
-        const isCompleted = checkIsTestCompleted(moduleType, testId);
-        if (isCompleted) {
-          return (
-            <button
-              onClick={onClick}
-              className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shadow-2xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
-              title="This test has already been completed. Click to view detailed explanations and answers."
-            >
-              <FileText className="h-3.5 w-3.5 text-white" />
-              <span>VIEW EXPLANATION</span>
-            </button>
-          );
-        }
         return (
           <button
-            onClick={onClick}
+            onClick={() => setShowAuthModal(true)}
             className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold transition shadow-3xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
           >
-            <span>FREE TRIAL (TEST 1)</span>
+            <Lock className="h-3.5 w-3.5" />
+            <span>SIGN UP FOR FREE MOCK</span>
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
         );
       }
       return (
         <button
-          onClick={onClick}
+          onClick={() => setShowAuthModal(true)}
           className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold transition shadow-2xs cursor-pointer uppercase tracking-wider font-mono text-[9px]"
         >
           <Lock className="h-3.5 w-3.5 text-stone-950" />
-          <span>UPGRADE TO UNLOCK</span>
+          <span>SIGN UP / UNLOCK</span>
         </button>
       );
     }

@@ -2,6 +2,7 @@ import React from "react";
 import OfficialWritingTestsBank from "./OfficialWritingTestsBank";
 import OfficialSpeakingTestsBank from "./OfficialSpeakingTestsBank";
 import OfficialVocabTestsBank from "./OfficialVocabTestsBank";
+import PremiumResourceLockedState from "./PremiumResourceLockedState";
 import ResourcesCenter from "./ResourcesCenter";
 
 interface PracticeStationProps {
@@ -13,10 +14,22 @@ interface PracticeStationProps {
 
 export default function PracticeStation({ 
   activeNav, 
-  isPremium = true, 
+  isPremium = false, 
   onUpgradeClick = () => {},
   onNavClick
 }: PracticeStationProps) {
+  // If user does not have an active premium subscription, lock the resources
+  if (!isPremium) {
+    return (
+      <PremiumResourceLockedState
+        activeNav={activeNav}
+        onUpgradeClick={onUpgradeClick}
+        onNavClick={onNavClick}
+      />
+    );
+  }
+
+  // Premium subscribers get direct access to official test banks & PDFs
   if (activeNav === "practice_writing") {
     return <OfficialWritingTestsBank />;
   }

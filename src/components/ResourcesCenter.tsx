@@ -23,6 +23,7 @@ import { cambridgeBooks, studyMaterials, studyTips } from "../data/dashboardData
 import OfficialWritingTestsBank from "./OfficialWritingTestsBank";
 import OfficialSpeakingTestsBank from "./OfficialSpeakingTestsBank";
 import OfficialVocabTestsBank from "./OfficialVocabTestsBank";
+import PremiumResourceLockedState from "./PremiumResourceLockedState";
 
 interface ResourcesCenterProps {
   activeNav?: string; // "resources_materials" | "resources_books" | "resources_tips" | "practice_writing" | "practice_speaking" | "practice_vocab"
@@ -343,21 +344,45 @@ export default function ResourcesCenter({
       {/* ================= VIEW 3: 100 WRITING PRACTICE TESTS ================= */}
       {currentTab === "writing" && (
         <div className="w-full">
-          <OfficialWritingTestsBank />
+          {isPremium ? (
+            <OfficialWritingTestsBank />
+          ) : (
+            <PremiumResourceLockedState 
+              activeNav="practice_writing" 
+              onUpgradeClick={onUpgradeClick} 
+              onNavClick={onNavClick} 
+            />
+          )}
         </div>
       )}
 
       {/* ================= VIEW 4: 100 SPEAKING PRACTICE TESTS ================= */}
       {currentTab === "speaking" && (
         <div className="w-full">
-          <OfficialSpeakingTestsBank />
+          {isPremium ? (
+            <OfficialSpeakingTestsBank />
+          ) : (
+            <PremiumResourceLockedState 
+              activeNav="practice_speaking" 
+              onUpgradeClick={onUpgradeClick} 
+              onNavClick={onNavClick} 
+            />
+          )}
         </div>
       )}
 
       {/* ================= VIEW 5: 2500 IELTS VOCABULARY BANK ================= */}
       {currentTab === "vocab" && (
         <div className="w-full">
-          <OfficialVocabTestsBank />
+          {isPremium ? (
+            <OfficialVocabTestsBank />
+          ) : (
+            <PremiumResourceLockedState 
+              activeNav="practice_vocab" 
+              onUpgradeClick={onUpgradeClick} 
+              onNavClick={onNavClick} 
+            />
+          )}
         </div>
       )}
 

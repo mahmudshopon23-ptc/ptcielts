@@ -141,12 +141,12 @@ export default function StudentDashboardRedesign({
         if (item) {
           const parsed = JSON.parse(item);
           const alreadyExists = list.some((x) => x.testName === `Full Mock Test #${i}`);
-          if (!alreadyExists) {
+          if (!alreadyExists && (parsed.overall || parsed.band)) {
             list.push({
               id: `local_fm_${i}`,
               testName: `Full Mock Test #${i}`,
               module: "FullMock",
-              score: Number(parsed.overall || parsed.band || 7.0),
+              score: Number(parsed.overall || parsed.band || 0),
               date: parsed.timestamp ? new Date(parsed.timestamp).toLocaleDateString([], { month: "short", day: "numeric" }) : "Recent",
               testId: i
             });
@@ -160,12 +160,12 @@ export default function StudentDashboardRedesign({
       historicalScores.forEach((hs, idx) => {
         const name = hs.testName || `IELTS Practice Test #${idx + 1}`;
         const alreadyExists = list.some((x) => x.testName === name);
-        if (!alreadyExists) {
+        if (!alreadyExists && (hs.score || hs.band || hs.overallBand || hs.band_score)) {
           list.push({
             id: hs.id || `hs_${idx}`,
             testName: name,
             module: hs.module || "Mock",
-            score: Number(hs.score || hs.band || hs.overallBand || 7.0),
+            score: Number(hs.score || hs.band || hs.overallBand || hs.band_score || 0),
             date: hs.date || (hs.timestamp ? new Date(hs.timestamp).toLocaleDateString([], { month: "short", day: "numeric" }) : "Recent"),
             testId: hs.testId || 1
           });
@@ -184,14 +184,15 @@ export default function StudentDashboardRedesign({
     let speakingScores: number[] = [];
 
     realRecentTests.forEach((t) => {
-      const nameLower = t.testName.toLowerCase();
+      const nameLower = (t.testName || "").toLowerCase();
+      const modLower = (t.module || "").toLowerCase();
       const score = Number(t.score);
       if (!isNaN(score) && score > 0) {
-        if (nameLower.includes("listening")) listeningScores.push(score);
-        else if (nameLower.includes("reading")) readingScores.push(score);
-        else if (nameLower.includes("writing")) writingScores.push(score);
-        else if (nameLower.includes("speaking")) speakingScores.push(score);
-        else if (nameLower.includes("full mock")) {
+        if (nameLower.includes("listening") || modLower.includes("listening")) listeningScores.push(score);
+        else if (nameLower.includes("reading") || modLower.includes("reading")) readingScores.push(score);
+        else if (nameLower.includes("writing") || modLower.includes("writing")) writingScores.push(score);
+        else if (nameLower.includes("speaking") || modLower.includes("speaking")) speakingScores.push(score);
+        else if (nameLower.includes("full mock") || modLower.includes("full")) {
           listeningScores.push(score);
           readingScores.push(score);
           writingScores.push(score);
@@ -200,26 +201,24 @@ export default function StudentDashboardRedesign({
       }
     });
 
-    const getAvg = (arr: number[], fallback: number) => {
-      if (arr.length === 0) return fallback;
+    const getAvg = (arr: number[]) => {
+      if (arr.length === 0) return 0.0;
       const sum = arr.reduce((a, b) => a + b, 0);
       return Number((sum / arr.length).toFixed(1));
     };
 
-    // If candidate has real test scores, use exact averages; otherwise provide standard diagnostic baseline
-    const hasAnyRealTests = realRecentTests.length > 0;
     return {
-      listening: getAvg(listeningScores, hasAnyRealTests ? 7.0 : 7.5),
-      reading: getAvg(readingScores, hasAnyRealTests ? 7.5 : 8.0),
-      writing: getAvg(writingScores, hasAnyRealTests ? 6.5 : 7.0),
-      speaking: getAvg(speakingScores, hasAnyRealTests ? 7.0 : 7.5),
+      listening: getAvg(listeningScores),
+      reading: getAvg(readingScores),
+      writing: getAvg(writingScores),
+      speaking: getAvg(speakingScores),
       totalTestsCount: realRecentTests.length
     };
   }, [realRecentTests]);
 
   // Overall Average Band Score out of 9.0
   const realOverallAverageBand = useMemo(() => {
-    if (realRecentTests.length === 0) return "7.5";
+    if (realRecentTests.length === 0) return "0.0";
     const total = realRecentTests.reduce((acc, curr) => acc + (Number(curr.score) || 0), 0);
     const avg = total / realRecentTests.length;
     return avg.toFixed(1);
@@ -263,7 +262,8 @@ export default function StudentDashboardRedesign({
 
   // Target progress percentage (out of Band 9.0)
   const band9ProgressPercentage = useMemo(() => {
-    const scoreNum = Number(realOverallAverageBand) || 7.5;
+    const scoreNum = Number(realOverallAverageBand) || 0;
+    if (scoreNum <= 0) return 0;
     return Math.min(100, Math.round((scoreNum / 9.0) * 100));
   }, [realOverallAverageBand]);
 
@@ -355,7 +355,7 @@ export default function StudentDashboardRedesign({
             {/* Stat 2: Real Tests Completed Count */}
             <div className="text-left">
               <div className="text-3xl sm:text-4xl lg:text-5xl font-serif font-black text-slate-900 dark:text-white">
-                {skillsBandScores.totalTestsCount || 10}
+                {skillsBandScores.totalTestsCount}
               </div>
               <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                 Tests Taken
@@ -688,48 +688,47 @@ export default function StudentDashboardRedesign({
                 ))}
               </div>
 
-              {/* Timeline Time Slots with Sleek Event Badges */}
+              {/* Timeline Time Slots with Authentic Activity */}
               <div className="space-y-3 pt-2 text-xs">
-                
-                {/* 8:00 am Slot */}
-                <div className="flex items-center space-x-4">
-                  <span className="w-14 font-mono text-[10.5px] text-slate-400 shrink-0">8:00 am</span>
-                  <div className="flex-1 bg-slate-900 dark:bg-slate-950 text-white p-2.5 rounded-2xl flex items-center justify-between shadow-md">
-                    <div className="min-w-0 pr-2">
-                      <div className="font-bold text-xs truncate">Weekly Full Mock Exam</div>
-                      <div className="text-[9.5px] text-slate-400 truncate">Listening & Reading Sections</div>
-                    </div>
-                    <div className="flex -space-x-1.5 shrink-0">
-                      <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=60" className="w-5 h-5 rounded-full border border-slate-800 object-cover" />
-                      <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=60" className="w-5 h-5 rounded-full border border-slate-800 object-cover" />
-                    </div>
-                  </div>
-                </div>
+                {realRecentTests.length > 0 ? (
+                  realRecentTests.slice(0, 3).map((test, index) => {
+                    const times = ["8:00 am", "11:30 am", "3:00 pm"];
+                    const timeLabel = times[index % times.length];
+                    const isFull = test.module === "FullMock" || test.testName.toLowerCase().includes("full mock");
 
-                {/* 10:00 am Slot */}
-                <div className="flex items-center space-x-4">
-                  <span className="w-14 font-mono text-[10.5px] text-slate-400 shrink-0">10:00 am</span>
-                  <div className="flex-1 bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-900/60 p-2.5 rounded-2xl flex items-center justify-between">
-                    <div className="min-w-0 pr-2">
-                      <div className="font-bold text-xs text-blue-900 dark:text-blue-100 truncate">
-                        Speaking 1-on-1 Session
+                    return (
+                      <div key={test.id || index} className="flex items-center space-x-4">
+                        <span className="w-14 font-mono text-[10.5px] text-slate-400 shrink-0">{timeLabel}</span>
+                        <div className={`flex-1 p-2.5 rounded-2xl flex items-center justify-between shadow-2xs border ${
+                          isFull 
+                            ? "bg-slate-900 dark:bg-slate-950 text-white border-slate-800" 
+                            : "bg-blue-50 dark:bg-blue-950/60 text-slate-800 dark:text-slate-200 border-blue-200/70 dark:border-blue-900/60"
+                        }`}>
+                          <div className="min-w-0 pr-2">
+                            <div className="font-bold text-xs truncate">{test.testName}</div>
+                            <div className="text-[9.5px] text-slate-400 dark:text-slate-400 truncate">
+                              Completed • {test.date}
+                            </div>
+                          </div>
+                          <span className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold ${
+                            isFull ? "bg-blue-600 text-white" : "bg-blue-600/10 text-blue-700 dark:text-sky-300"
+                          }`}>
+                            Band {test.score?.toFixed(1) || "0.0"}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-[9.5px] text-blue-600 dark:text-sky-300 truncate">
-                        Examiner Gabriel • Cambridge Cue Cards
-                      </div>
-                    </div>
-                    <div className="flex -space-x-1.5 shrink-0">
-                      <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=60" className="w-5 h-5 rounded-full border border-white object-cover" />
-                    </div>
+                    );
+                  })
+                ) : (
+                  <div className="py-6 px-4 text-center bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-100 dark:border-slate-800/60">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      No test activities recorded yet.
+                    </p>
+                    <p className="text-[10px] font-mono text-slate-400 mt-1">
+                      Complete a full mock or practice test to view your authentic activity history.
+                    </p>
                   </div>
-                </div>
-
-                {/* 11:00 am Slot */}
-                <div className="flex items-center space-x-4">
-                  <span className="w-14 font-mono text-[10.5px] text-slate-400 shrink-0">11:00 am</span>
-                  <span className="text-[11px] font-mono text-slate-400 italic">No conflicting sessions</span>
-                </div>
-
+                )}
               </div>
 
             </div>

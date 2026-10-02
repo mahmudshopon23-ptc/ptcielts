@@ -24,7 +24,8 @@ import {
   X,
   MessageSquare,
   Trophy,
-  BookMarked
+  BookMarked,
+  Lock
 } from "lucide-react";
 import { motion } from "motion/react";
 import SoftwareLogo from "./SoftwareLogo";
@@ -195,6 +196,12 @@ export default function DashboardSidebar({
                       <span className="ml-auto flex items-center gap-0.5 text-[8px] font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-md border border-amber-500/20 animate-pulse">
                         <Sparkles className="h-2 w-2" />
                         PRO
+                      </span>
+                    )}
+                    {item.id.startsWith("practice_") && !isPremium && (
+                      <span className="ml-auto flex items-center gap-0.5 text-[8px] font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-md border border-amber-500/20">
+                        <Lock className="h-2 w-2" />
+                        LOCKED
                       </span>
                     )}
                   </motion.button>
