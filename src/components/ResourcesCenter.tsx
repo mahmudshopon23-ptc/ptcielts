@@ -10,68 +10,192 @@ import {
   ExternalLink,
   Lock,
   Unlock,
-  FolderOpen
+  FolderOpen,
+  FileText,
+  PenTool,
+  Mic,
+  BookMarked,
+  Layers,
+  Sparkles
 } from "lucide-react";
 import { motion } from "motion/react";
 import { cambridgeBooks, studyMaterials, studyTips } from "../data/dashboardData";
+import OfficialWritingTestsBank from "./OfficialWritingTestsBank";
+import OfficialSpeakingTestsBank from "./OfficialSpeakingTestsBank";
+import OfficialVocabTestsBank from "./OfficialVocabTestsBank";
 
 interface ResourcesCenterProps {
-  activeNav: string; // "resources_materials" | "resources_books" | "resources_tips"
-  isPremium: boolean;
-  onUpgradeClick: () => void;
+  activeNav?: string; // "resources_materials" | "resources_books" | "resources_tips" | "practice_writing" | "practice_speaking" | "practice_vocab"
+  isPremium?: boolean;
+  onUpgradeClick?: () => void;
+  onNavClick?: (navId: string) => void;
 }
 
 export default function ResourcesCenter({
-  activeNav,
-  isPremium,
-  onUpgradeClick
+  activeNav = "resources_materials",
+  isPremium = true,
+  onUpgradeClick = () => {},
+  onNavClick
 }: ResourcesCenterProps) {
   
+  const getInitialTab = () => {
+    if (activeNav.includes("writing")) return "writing";
+    if (activeNav.includes("speaking")) return "speaking";
+    if (activeNav.includes("vocab")) return "vocab";
+    if (activeNav === "resources_books") return "books";
+    if (activeNav === "resources_tips") return "tips";
+    return "materials";
+  };
+
+  const [currentTab, setCurrentTab] = useState<"materials" | "books" | "writing" | "speaking" | "vocab" | "tips">(getInitialTab());
   const [downloadedIds, setDownloadedIds] = useState<Record<string, boolean>>({});
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  const handleDownload = (id: string, isPremiumOption: boolean) => {
+  React.useEffect(() => {
+    setCurrentTab(getInitialTab());
+  }, [activeNav]);
+
+  const handleDownload = (id: string, isPremiumOption: boolean, directUrl?: string) => {
     if (isPremiumOption && !isPremium) {
       onUpgradeClick();
       return;
     }
+    
     setDownloadingId(id);
+    
+    if (directUrl) {
+      const link = document.createElement("a");
+      link.href = directUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.download = `${id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
     setTimeout(() => {
       setDownloadingId(null);
       setDownloadedIds(prev => ({ ...prev, [id]: true }));
-    }, 1500);
+    }, 1200);
   };
 
   return (
     <div className="space-y-6 text-left animate-fade-in">
       
-      {/* ================= HEADER CONTROL ================= */}
-      <div className="pb-4 border-b border-stone-200/50 dark:border-stone-850">
-        <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold tracking-widest bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-sky-400 uppercase">
-          ACADEMIC MATERIALS
-        </span>
-        <h2 className="font-serif text-2xl font-black text-stone-900 dark:text-stone-50 mt-1 flex items-center gap-2">
-          {activeNav === "resources_materials" && <FolderOpen className="h-6 w-6 text-blue-600 shrink-0" />}
-          {activeNav === "resources_books" && <BookOpen className="h-6 w-6 text-emerald-600 shrink-0" />}
-          {activeNav === "resources_tips" && <Lightbulb className="h-6 w-6 text-amber-600 shrink-0" />}
-          <span>
-            {activeNav === "resources_materials" && "DOWNLOADABLE STUDY WORKBOOKS"}
-            {activeNav === "resources_books" && "OFFICIAL CAMBRIDGE IELTS PREP BOOKS"}
-            {activeNav === "resources_tips" && "HIGH-YIELD SCORE BOOSTING TIPS"}
-          </span>
-        </h2>
+      {/* ================= HEADER CONTROL & TABS ================= */}
+      <div className="pb-4 border-b border-stone-200/60 dark:border-stone-800 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold tracking-widest bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-sky-400 uppercase">
+              Official IELTS Academic Resource Vault
+            </span>
+            <h2 className="font-serif text-2xl font-black text-stone-900 dark:text-stone-50 mt-1 flex items-center gap-2">
+              <FolderOpen className="h-6 w-6 text-blue-600 shrink-0" />
+              <span>ACADEMIC STUDY RESOURCES &amp; MASTER WORKBOOKS</span>
+            </h2>
+          </div>
+        </div>
+
+        {/* Unified Tab Switcher */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 shadow-xs flex flex-wrap items-center gap-1.5">
+          
+          {/* Tab 1: Downloadable Study Workbooks */}
+          <button
+            onClick={() => setCurrentTab("materials")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+              currentTab === "materials"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Study Workbooks ({studyMaterials.length})</span>
+          </button>
+
+          {/* Tab 2: Cambridge IELTS Prep Books */}
+          <button
+            onClick={() => setCurrentTab("books")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+              currentTab === "books"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>Cambridge Books ({cambridgeBooks.length})</span>
+          </button>
+
+          {/* Tab 3: 100 Writing Tests */}
+          <button
+            onClick={() => setCurrentTab("writing")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+              currentTab === "writing"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <PenTool className="h-3.5 w-3.5" />
+            <span>100 Writing Tests</span>
+          </button>
+
+          {/* Tab 4: 100 Speaking Tests */}
+          <button
+            onClick={() => setCurrentTab("speaking")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+              currentTab === "speaking"
+                ? "bg-rose-600 text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <Mic className="h-3.5 w-3.5" />
+            <span>100 Speaking Tests</span>
+          </button>
+
+          {/* Tab 5: 2500 Vocab */}
+          <button
+            onClick={() => setCurrentTab("vocab")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+              currentTab === "vocab"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <BookMarked className="h-3.5 w-3.5" />
+            <span>2500 IELTS Vocab</span>
+          </button>
+
+          {/* Tab 6: High Yield Tips */}
+          <button
+            onClick={() => setCurrentTab("tips")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+              currentTab === "tips"
+                ? "bg-amber-600 text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <Lightbulb className="h-3.5 w-3.5" />
+            <span>Study Tips</span>
+          </button>
+
+        </div>
       </div>
 
-      {/* ================= VIEW 1: STUDY MATERIALS ================= */}
-      {activeNav === "resources_materials" && (
-        <div className="bg-white dark:bg-stone-900 border border-stone-200/50 dark:border-stone-850 rounded-3xl overflow-hidden shadow-3xs">
-          <div className="px-6 py-4.5 border-b border-stone-100 dark:border-stone-850 bg-stone-50/50 dark:bg-stone-950/20">
-            <h3 className="font-serif text-sm font-black text-stone-850 dark:text-stone-200">Task 1 &amp; Task 2 PDF Templates ({studyMaterials.length})</h3>
+      {/* ================= VIEW 1: DOWNLOADABLE STUDY WORKBOOKS ================= */}
+      {currentTab === "materials" && (
+        <div className="bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-850 rounded-3xl overflow-hidden shadow-3xs">
+          <div className="px-6 py-4.5 border-b border-stone-100 dark:border-stone-850 bg-stone-50/50 dark:bg-stone-950/20 flex items-center justify-between">
+            <h3 className="font-serif text-sm font-black text-stone-850 dark:text-stone-200">
+              Task 1 &amp; Task 2 PDF Templates &amp; Master Handouts ({studyMaterials.length})
+            </h3>
+            <span className="text-[11px] font-mono text-stone-400">Authentic PDF Downloads</span>
           </div>
           <div className="divide-y divide-stone-100 dark:divide-stone-850">
             {studyMaterials.map((mat) => {
               const isDownloaded = downloadedIds[mat.id];
               const isDownloading = downloadingId === mat.id;
+              const directUrl = mat.downloadUrl || mat.previewUrl;
+              
               return (
                 <div key={mat.id} className="px-6 py-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-stone-50/30 dark:hover:bg-stone-950/15 transition duration-150">
                   <div className="text-left">
@@ -81,11 +205,24 @@ export default function ResourcesCenter({
                     <h4 className="text-xs font-bold text-stone-900 dark:text-stone-150 mt-2 font-serif leading-snug">{mat.title}</h4>
                     <span className="text-[10px] font-mono text-stone-450 mt-1 block">File Size: {mat.size} • Downloads: {mat.downloads}</span>
                   </div>
-                  <div className="shrink-0 flex items-center justify-end">
+                  
+                  <div className="shrink-0 flex items-center justify-end space-x-2">
+                    {directUrl && (
+                      <a
+                        href={directUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-xl text-stone-600 dark:text-stone-400 hover:text-blue-600 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+                        title="Open & Preview Document in New Tab"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+
                     <button
-                      onClick={() => handleDownload(mat.id, false)}
+                      onClick={() => handleDownload(mat.id, false, directUrl)}
                       disabled={isDownloaded || isDownloading}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wider transition font-mono ${
+                      className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wider transition font-mono flex items-center gap-1.5 ${
                         isDownloaded 
                           ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
                           : isDownloading
@@ -93,7 +230,8 @@ export default function ResourcesCenter({
                           : "bg-stone-950 text-white dark:bg-stone-800 hover:bg-blue-600 dark:hover:bg-blue-600 cursor-pointer shadow-3xs"
                       }`}
                     >
-                      {isDownloaded ? "DOWNLOADED ✓" : isDownloading ? "DOWNLOADING..." : "DOWNLOAD PDF ↓"}
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{isDownloaded ? "DOWNLOADED ✓" : isDownloading ? "DOWNLOADING..." : "DOWNLOAD PDF"}</span>
                     </button>
                   </div>
                 </div>
@@ -103,15 +241,15 @@ export default function ResourcesCenter({
         </div>
       )}
 
-      {/* ================= VIEW 2: CAMBRIDGE BOOKS ================= */}
-      {activeNav === "resources_books" && (
+      {/* ================= VIEW 2: CAMBRIDGE PREP BOOKS ================= */}
+      {currentTab === "books" && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200/50 dark:border-stone-850 p-6 rounded-3xl shadow-3xs text-left space-y-4">
-            <h3 className="font-serif text-lg font-black text-stone-900 dark:text-stone-50 pb-3 border-b border-stone-100 dark:border-stone-850">
-              Official Prep Catalog
+          <div className="bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-850 p-6 rounded-3xl shadow-3xs text-left space-y-3">
+            <h3 className="font-serif text-lg font-black text-stone-900 dark:text-stone-50 pb-2 border-b border-stone-100 dark:border-stone-850">
+              Official Cambridge Academic Prep Catalog
             </h3>
             <p className="text-xs text-stone-500 dark:text-stone-400 font-serif leading-relaxed">
-              Official Cambridge Academic practice materials are the gold standard for mock testing. We've compiled the full downloadable books series with complete transcripts, audio links, and model speaking recordings.
+              Official Cambridge Academic practice materials with complete transcripts, audio links, and model speaking recordings.
             </p>
           </div>
 
@@ -121,11 +259,12 @@ export default function ResourcesCenter({
               const isDownloading = downloadingId === book.id;
               const isPremiumOption = book.status === "Premium Option";
               const hasAccess = !isPremiumOption || isPremium;
+              const directUrl = book.downloadUrl || book.previewUrl;
               
               return (
                 <div 
                   key={book.id} 
-                  className="bg-white dark:bg-stone-900 border border-stone-200/50 dark:border-stone-850/80 p-5 rounded-2xl shadow-3xs flex flex-col justify-between h-52 text-left hover:border-emerald-400/50 dark:hover:border-stone-750 transition duration-200"
+                  className="bg-white dark:bg-stone-900 border border-stone-200/60 dark:border-stone-850 p-5 rounded-3xl shadow-3xs flex flex-col justify-between h-54 text-left hover:border-emerald-400/50 dark:hover:border-stone-750 transition duration-200"
                 >
                   <div className="space-y-2.5">
                     <div className="flex justify-between items-center">
@@ -152,32 +291,47 @@ export default function ResourcesCenter({
 
                   <div className="border-t border-stone-100 dark:border-stone-850 pt-3 flex items-center justify-between text-[10px] font-mono font-bold">
                     <span className="text-stone-400">{book.downloads} downloads</span>
-                    <button
-                      onClick={() => handleDownload(book.id, isPremiumOption)}
-                      disabled={(isDownloaded || isDownloading) && hasAccess}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-mono font-bold uppercase tracking-wider transition ${
-                        isDownloaded && hasAccess
-                          ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
-                          : isDownloading
-                          ? "bg-stone-100 text-stone-400 dark:bg-stone-850 cursor-wait animate-pulse"
-                          : isPremiumOption && !isPremium
-                          ? "bg-amber-500 text-white hover:bg-amber-600 cursor-pointer shadow-3xs flex items-center gap-1"
-                          : "bg-stone-950 text-white dark:bg-stone-800 hover:bg-emerald-600 dark:hover:bg-emerald-600 cursor-pointer shadow-3xs"
-                      }`}
-                    >
-                      {isPremiumOption && !isPremium ? (
-                        <>
-                          <Lock className="h-3 w-3 shrink-0" />
-                          <span>UNLOCK</span>
-                        </>
-                      ) : isDownloaded ? (
-                        "DOWNLOADED ✓"
-                      ) : isDownloading ? (
-                        "DOWNLOADING..."
-                      ) : (
-                        "DOWNLOAD NOW ↓"
+                    
+                    <div className="flex items-center space-x-1.5">
+                      {directUrl && hasAccess && (
+                        <a
+                          href={directUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-lg text-stone-500 hover:text-emerald-600 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+                          title="Open PDF"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
                       )}
-                    </button>
+
+                      <button
+                        onClick={() => handleDownload(book.id, isPremiumOption, directUrl)}
+                        disabled={(isDownloaded || isDownloading) && hasAccess}
+                        className={`px-3 py-1.5 rounded-xl text-[9px] font-mono font-bold uppercase tracking-wider transition ${
+                          isDownloaded && hasAccess
+                            ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                            : isDownloading
+                            ? "bg-stone-100 text-stone-400 dark:bg-stone-850 cursor-wait animate-pulse"
+                            : isPremiumOption && !isPremium
+                            ? "bg-amber-500 text-white hover:bg-amber-600 cursor-pointer shadow-3xs flex items-center gap-1"
+                            : "bg-stone-950 text-white dark:bg-stone-800 hover:bg-emerald-600 dark:hover:bg-emerald-600 cursor-pointer shadow-3xs"
+                        }`}
+                      >
+                        {isPremiumOption && !isPremium ? (
+                          <>
+                            <Lock className="h-3 w-3 shrink-0" />
+                            <span>UNLOCK</span>
+                          </>
+                        ) : isDownloaded ? (
+                          "DOWNLOADED ✓"
+                        ) : isDownloading ? (
+                          "DOWNLOADING..."
+                        ) : (
+                          "DOWNLOAD NOW ↓"
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -186,13 +340,34 @@ export default function ResourcesCenter({
         </div>
       )}
 
-      {/* ================= VIEW 3: TIPS & STRATEGIES ================= */}
-      {activeNav === "resources_tips" && (
+      {/* ================= VIEW 3: 100 WRITING PRACTICE TESTS ================= */}
+      {currentTab === "writing" && (
+        <div className="w-full">
+          <OfficialWritingTestsBank />
+        </div>
+      )}
+
+      {/* ================= VIEW 4: 100 SPEAKING PRACTICE TESTS ================= */}
+      {currentTab === "speaking" && (
+        <div className="w-full">
+          <OfficialSpeakingTestsBank />
+        </div>
+      )}
+
+      {/* ================= VIEW 5: 2500 IELTS VOCABULARY BANK ================= */}
+      {currentTab === "vocab" && (
+        <div className="w-full">
+          <OfficialVocabTestsBank />
+        </div>
+      )}
+
+      {/* ================= VIEW 6: TIPS & STRATEGIES ================= */}
+      {currentTab === "tips" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {studyTips.map((tip) => (
             <div 
               key={tip.id} 
-              className="bg-white dark:bg-stone-900 border border-stone-200/50 dark:border-stone-850 p-5 rounded-2xl shadow-3xs flex flex-col justify-between text-left hover:border-amber-400/50 dark:hover:border-stone-700 transition duration-200"
+              className="bg-white dark:bg-stone-900 border border-stone-200/60 dark:border-stone-850 p-5 rounded-3xl shadow-3xs flex flex-col justify-between text-left hover:border-amber-400/50 dark:hover:border-stone-700 transition duration-200"
             >
               <div className="space-y-3">
                 <div className="flex justify-between items-baseline">

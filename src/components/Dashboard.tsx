@@ -998,7 +998,7 @@ export default function Dashboard({
         />
 
         {/* Content View Routing Area */}
-        <div className="p-6 md:p-8 space-y-8 flex-1">
+        <div className={`${activeNav.startsWith("practice_") ? "p-0" : "p-6 md:p-8 space-y-8"} flex-1`}>
           {unlockSuccessMessage && (
             <motion.div 
               initial={{ opacity: 0, y: -10 }}

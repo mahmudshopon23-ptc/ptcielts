@@ -54,14 +54,61 @@ export interface CambridgeBook {
   lessons: number;
   year: string;
   downloads: string;
+  downloadUrl?: string;
+  previewUrl?: string;
 }
 
 export const cambridgeBooks: CambridgeBook[] = [
-  { id: "cam-19", title: "Cambridge IELTS 19 Academic", status: "Unlocked", lessons: 4, year: "2024", downloads: "12,450" },
-  { id: "cam-18", title: "Cambridge IELTS 18 Academic", status: "Unlocked", lessons: 4, year: "2023", downloads: "18,920" },
-  { id: "cam-17", title: "Cambridge IELTS 17 Academic", status: "Downloadable", lessons: 4, year: "2022", downloads: "24,110" },
-  { id: "cam-16", title: "Cambridge IELTS 16 Academic", status: "Downloadable", lessons: 4, year: "2021", downloads: "29,540" },
-  { id: "cam-15", title: "Cambridge IELTS 15 Academic", status: "Premium Option", lessons: 4, year: "2020", downloads: "35,100" }
+  { 
+    id: "cam-19", 
+    title: "Cambridge IELTS 19 Academic", 
+    status: "Unlocked", 
+    lessons: 4, 
+    year: "2024", 
+    downloads: "12,450",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA"
+  },
+  { 
+    id: "cam-18", 
+    title: "Cambridge IELTS 18 Academic", 
+    status: "Unlocked", 
+    lessons: 4, 
+    year: "2023", 
+    downloads: "18,920",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA"
+  },
+  { 
+    id: "cam-17", 
+    title: "Cambridge IELTS 17 Academic", 
+    status: "Downloadable", 
+    lessons: 4, 
+    year: "2022", 
+    downloads: "24,110",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/ADVANCE%20VOCAB/IELTS_Vocab_2500.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9BRFZBTkNFIFZPQ0FCL0lFTFRTX1ZvY2FiXzI1MDAucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4OTc5ODQ2MSwiZXhwIjoyMTA1MTU4NDYxfQ.eNVTdI9VosibwOekQNpwRkv7EFaYF74hBjoJNYtyd6c",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/ADVANCE%20VOCAB/IELTS_Vocab_2500.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9BRFZBTkNFIFZPQ0FCL0lFTFRTX1ZvY2FiXzI1MDAucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4OTc5ODQ2MSwiZXhwIjoyMTA1MTU4NDYxfQ.eNVTdI9VosibwOekQNpwRkv7EFaYF74hBjoJNYtyd6c"
+  },
+  { 
+    id: "cam-16", 
+    title: "Cambridge IELTS 16 Academic", 
+    status: "Downloadable", 
+    lessons: 4, 
+    year: "2021", 
+    downloads: "29,540",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA"
+  },
+  { 
+    id: "cam-15", 
+    title: "Cambridge IELTS 15 Academic", 
+    status: "Premium Option", 
+    lessons: 4, 
+    year: "2020", 
+    downloads: "35,100",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA"
+  }
 ];
 
 export interface StudyMaterial {
@@ -70,16 +117,74 @@ export interface StudyMaterial {
   title: string;
   size: string;
   downloads: string;
+  downloadUrl?: string;
+  previewUrl?: string;
 }
 
 export const studyMaterials: StudyMaterial[] = [
-  { id: "mat-50-writing", category: "Writing Templates", title: "50 Official Sample Answers (Band 6.0 - Band 8.5 Master Collection for Task 1 & Task 2)", size: "4.8 MB", downloads: "24,800" },
-  { id: "mat-1", category: "Writing Templates", title: "IELTS Writing Task 2 - Band 9.0 Complete Essay Structures", size: "1.4 MB", downloads: "8,920" },
-  { id: "mat-2", category: "Writing Templates", title: "Task 1 Chart Descriptions - Key Connectors & Vocab Ledger", size: "850 KB", downloads: "6,510" },
-  { id: "mat-3", category: "Speaking Sheets", title: "Part 2 Cue Card Scaffolding - The 1-Minute Brainstorm Guide", size: "1.1 MB", downloads: "9,340" },
-  { id: "mat-4", category: "Speaking Sheets", title: "Idiomatic Expressions & Speech Markers for Band 8.5 Fluency", size: "640 KB", downloads: "5,110" },
-  { id: "mat-5", category: "Vocabulary Logs", title: "500 Essential Academic Words with Contextual Collocations", size: "2.2 MB", downloads: "14,500" },
-  { id: "mat-6", category: "Listening Prep", title: "Prepositions, Spelling Rules, and Dictation Traps Workbook", size: "1.8 MB", downloads: "7,430" }
+  { 
+    id: "mat-50-writing", 
+    category: "Writing Templates", 
+    title: "50 Official Sample Answers (Band 6.0 - Band 8.5 Master Collection for Task 1 & Task 2)", 
+    size: "4.8 MB", 
+    downloads: "24,800",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA"
+  },
+  { 
+    id: "mat-1", 
+    category: "Writing Templates", 
+    title: "IELTS Writing Task 2 - Band 9.0 Complete Essay Structures", 
+    size: "1.4 MB", 
+    downloads: "8,920",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA"
+  },
+  { 
+    id: "mat-2", 
+    category: "Writing Templates", 
+    title: "Task 1 Chart Descriptions - Key Connectors & Vocab Ledger", 
+    size: "850 KB", 
+    downloads: "6,510",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA"
+  },
+  { 
+    id: "mat-3", 
+    category: "Speaking Sheets", 
+    title: "Part 2 Cue Card Scaffolding - The 1-Minute Brainstorm Guide", 
+    size: "1.1 MB", 
+    downloads: "9,340",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA"
+  },
+  { 
+    id: "mat-4", 
+    category: "Speaking Sheets", 
+    title: "Idiomatic Expressions & Speech Markers for Band 8.5 Fluency", 
+    size: "640 KB", 
+    downloads: "5,110",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA"
+  },
+  { 
+    id: "mat-5", 
+    category: "Vocabulary Logs", 
+    title: "500 Essential Academic Words with Contextual Collocations", 
+    size: "2.2 MB", 
+    downloads: "14,500",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/ADVANCE%20VOCAB/IELTS_Vocab_2500.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9BRFZBTkNFIFZPQ0FCL0lFTFRTX1ZvY2FiXzI1MDAucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4OTc5ODQ2MSwiZXhwIjoyMTA1MTU4NDYxfQ.eNVTdI9VosibwOekQNpwRkv7EFaYF74hBjoJNYtyd6c",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/ADVANCE%20VOCAB/IELTS_Vocab_2500.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9BRFZBTkNFIFZPQ0FCL0lFTFRTX1ZvY2FiXzI1MDAucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4OTc5ODQ2MSwiZXhwIjoyMTA1MTU4NDYxfQ.eNVTdI9VosibwOekQNpwRkv7EFaYF74hBjoJNYtyd6c"
+  },
+  { 
+    id: "mat-6", 
+    category: "Listening Prep", 
+    title: "Prepositions, Spelling Rules, and Dictation Traps Workbook", 
+    size: "1.8 MB", 
+    downloads: "7,430",
+    downloadUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA",
+    previewUrl: "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA"
+  }
 ];
 
 export interface StudyTip {
