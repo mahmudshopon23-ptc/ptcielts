@@ -93,23 +93,26 @@ export default function MonthlyLeaderboard({
           }
           if (json.leaderboard && Array.isArray(json.leaderboard)) {
             json.leaderboard.forEach((sp: any) => {
-              if (!sp.email && !sp.id) return;
+              if (!sp.id) return;
               const spName = sp.name || "IELTS Candidate";
               const spAvatar = sp.avatar || null;
               const validSpAvatar = (spAvatar && typeof spAvatar === "string" && spAvatar.length > 5 && (spAvatar.startsWith("http") || spAvatar.startsWith("data:") || spAvatar.startsWith("/"))) ? spAvatar : null;
 
-              const isCurrentUser = Boolean(user && (user.uid === sp.id || (user.email && sp.email && user.email.toLowerCase() === sp.email.toLowerCase())));
+              // Match signed-in user strictly by id
+              const isCurrentUser = Boolean(user && user.uid === sp.id);
 
               const totalPoints = Number(sp.totalPoints ?? sp.weeklyScore) || 0;
               const modulesCompleted = Number(sp.modulesCompleted ?? sp.weeklyMocksCount) || 0;
               const testsCompleted = Number(sp.testsCompleted ?? sp.weeklyMocksCount) || 0;
-              const rawAverageBand = Number(sp.rawAverageBand ?? sp.rawAvg) || (modulesCompleted > 0 ? totalPoints / 4 : 0);
+              const rawAverageBand = Number(sp.rawAverageBand ?? sp.rawAvg) || (modulesCompleted > 0 ? totalPoints / modulesCompleted : 0);
               const displayedAverageBand = Number(sp.displayedAverageBand) || roundToIeltsBand(rawAverageBand);
 
-              userMap.set(sp.id || sp.email, {
-                id: sp.id || sp.email,
+              // Exclude candidates with zero points and zero modules completed
+              if (totalPoints === 0 && modulesCompleted === 0) return;
+
+              userMap.set(sp.id, {
+                id: sp.id,
                 name: spName,
-                email: sp.email,
                 avatar: validSpAvatar,
                 equippedCrown: sp.equippedCrown || null,
                 targetBand: sp.targetBand || "7.5",
@@ -146,12 +149,11 @@ export default function MonthlyLeaderboard({
         [...(pRes.data || []), ...(uRes.data || [])].forEach((p: any) => {
           if (!p.id || seenCandidates.has(p.id)) return;
           seenCandidates.add(p.id);
-          const pName = p.candidate_name || p.full_name || p.name || p.email?.split("@")[0] || "IELTS Candidate";
+          const pName = p.candidate_name || p.full_name || p.name || "IELTS Candidate";
           const pAvatar = p.avatar_url || p.avatar || p.photo_url || p.picture || null;
           candidatesPool.push({
             id: p.id,
             name: pName,
-            email: p.email || "",
             avatar: pAvatar,
             equippedCrown: p.equipped_crown || null,
             targetBand: p.target_band || "7.5",
@@ -164,7 +166,6 @@ export default function MonthlyLeaderboard({
           candidatesPool.push({
             id: user.uid,
             name: candidateName || user.displayName || "IELTS Candidate",
-            email: user.email || "",
             avatar: candidateAvatar || user.photoURL || null,
             equippedCrown: equippedCrown,
             targetBand: targetBand || "7.5",
@@ -195,8 +196,11 @@ export default function MonthlyLeaderboard({
         const computed = calculateMonthlyLeaderboard(candidatesPool, allScoresCombined, selectedMonth);
 
         computed.forEach((c) => {
-          const isCurrentUser = Boolean(user && (user.uid === c.id || (user.email && c.email && user.email.toLowerCase() === c.email.toLowerCase())));
-          const existing = userMap.get(c.id) || (c.email ? userMap.get(c.email) : undefined);
+          const isCurrentUser = Boolean(user && user.uid === c.id);
+          const existing = userMap.get(c.id);
+
+          // Exclude zero activity users in fallback
+          if (c.totalPoints === 0 && c.modulesCompleted === 0) return;
 
           if (!existing || (c.totalPoints >= existing.totalPoints && c.modulesCompleted >= existing.modulesCompleted)) {
             userMap.set(c.id, {
@@ -209,11 +213,9 @@ export default function MonthlyLeaderboard({
         console.warn("Client-side fallback query note:", sbErr);
       }
 
-      // 3. Ensure current user profile is up-to-date
+      // 3. Ensure current user profile is up-to-date if present in leaderboard
       if (user) {
-        const curUserEntry = Array.from(userMap.values()).find(
-          u => u.id === user.uid || (user.email && u.email && u.email.toLowerCase() === user.email.toLowerCase())
-        );
+        const curUserEntry = userMap.get(user.uid);
         if (curUserEntry) {
           curUserEntry.isCurrentUser = true;
           if (candidateName && candidateName !== "IELTS Candidate") curUserEntry.name = candidateName;
@@ -222,12 +224,14 @@ export default function MonthlyLeaderboard({
         }
       }
 
-      // 4. Sort with Official Multi-Tier Business Logic:
+      // 4. Sort with Official Multi-Tier Business Logic & exclude zero-activity users:
       // Primary: Total Points desc
       // 1st Tie-Breaker: Higher Average Band Score (raw)
       // 2nd Tie-Breaker: Higher Modules Completed
       // 3rd Tie-Breaker: Earlier Achievement (timestamp)
-      const list = Array.from(userMap.values());
+      const list = Array.from(userMap.values()).filter(
+        u => u.totalPoints > 0 || u.modulesCompleted > 0
+      );
       list.sort((a, b) => {
         if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
         if (b.rawAverageBand !== a.rawAverageBand) return b.rawAverageBand - a.rawAverageBand;
@@ -289,8 +293,7 @@ export default function MonthlyLeaderboard({
     if (!searchQuery.trim()) return leaderboardUsers;
     const q = searchQuery.toLowerCase().trim();
     return leaderboardUsers.filter(u => 
-      u.name.toLowerCase().includes(q) || 
-      (u.email && u.email.toLowerCase().includes(q))
+      u.name.toLowerCase().includes(q)
     );
   }, [leaderboardUsers, searchQuery]);
 
@@ -478,9 +481,11 @@ export default function MonthlyLeaderboard({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] font-mono text-slate-400 uppercase">Avg Band</div>
+                      <div className="text-[9px] font-mono text-slate-400 uppercase">
+                        Avg ({filteredUsers[1].modulesCompleted} {filteredUsers[1].modulesCompleted === 1 ? "mod" : "mods"})
+                      </div>
                       <div className="font-mono font-bold text-xs text-slate-900 dark:text-white">
-                        {formatIeltsBand(filteredUsers[1].displayedAverageBand)}
+                        Band {formatIeltsBand(filteredUsers[1].displayedAverageBand)}
                       </div>
                     </div>
                     <div>
@@ -530,9 +535,11 @@ export default function MonthlyLeaderboard({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] font-mono text-blue-900/60 dark:text-blue-300/60 uppercase font-bold">Avg Band</div>
+                      <div className="text-[9px] font-mono text-blue-900/60 dark:text-blue-300/60 uppercase font-bold">
+                        Avg ({filteredUsers[0].modulesCompleted} {filteredUsers[0].modulesCompleted === 1 ? "mod" : "mods"})
+                      </div>
                       <div className="font-mono font-black text-sm text-blue-700 dark:text-sky-300">
-                        {formatIeltsBand(filteredUsers[0].displayedAverageBand)}
+                        Band {formatIeltsBand(filteredUsers[0].displayedAverageBand)}
                       </div>
                     </div>
                     <div>
@@ -581,9 +588,11 @@ export default function MonthlyLeaderboard({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] font-mono text-slate-400 uppercase">Avg Band</div>
+                      <div className="text-[9px] font-mono text-slate-400 uppercase">
+                        Avg ({filteredUsers[2].modulesCompleted} {filteredUsers[2].modulesCompleted === 1 ? "mod" : "mods"})
+                      </div>
                       <div className="font-mono font-bold text-xs text-slate-900 dark:text-white">
-                        {formatIeltsBand(filteredUsers[2].displayedAverageBand)}
+                        Band {formatIeltsBand(filteredUsers[2].displayedAverageBand)}
                       </div>
                     </div>
                     <div>
@@ -620,7 +629,7 @@ export default function MonthlyLeaderboard({
                     <th className="py-3 px-4">Equipped Crown</th>
                     <th className="py-3 px-4 text-center">Modules</th>
                     <th className="py-3 px-4 text-center">Tests</th>
-                    <th className="py-3 px-4 text-center">Average Band</th>
+                    <th className="py-3 px-4 text-center">Avg Band (Completed Modules)</th>
                     <th className="py-3 px-4 text-right">Total Points</th>
                   </tr>
                 </thead>
@@ -707,9 +716,14 @@ export default function MonthlyLeaderboard({
                           {candidate.testsCompleted}
                         </td>
 
-                        {/* Average Band (Strictly formatted IELTS 0.5 Band) */}
-                        <td className="py-4 px-4 text-center font-mono font-extrabold text-xs text-blue-800 dark:text-blue-300">
-                          Band {formatIeltsBand(candidate.displayedAverageBand)}
+                        {/* Average Band: Avg Band (X modules) */}
+                        <td className="py-4 px-4 text-center font-mono">
+                          <span className="font-extrabold text-xs text-blue-800 dark:text-blue-300 block">
+                            Band {formatIeltsBand(candidate.displayedAverageBand)}
+                          </span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans block">
+                            Avg Band ({candidate.modulesCompleted} {candidate.modulesCompleted === 1 ? "module" : "modules"})
+                          </span>
                         </td>
 
                         {/* Total Points (Primary Ranking Metric) */}
@@ -769,7 +783,7 @@ export default function MonthlyLeaderboard({
                   <span>2. Average Band Calculation & Rounding</span>
                 </div>
                 <p>
-                  Average Band is calculated from all module scores divided by 4: <code className="font-mono font-bold bg-white dark:bg-slate-900 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600">Total Points / 4</code>. Since IELTS consists of 4 distinct modules (Listening, Reading, Writing, Speaking), the overall band is always divided by 4. 1 Band = 1 Point.
+                  Average Band is calculated from total points divided by the number of completed modules: <code className="font-mono font-bold bg-white dark:bg-slate-900 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-600">Total Points / Modules Completed</code>. If a candidate completed all 4 modules, this equals the overall band; for fewer modules it represents the true average across completed modules.
                 </p>
                 <p className="pt-1">
                   <strong>Official Rounding Rule:</strong>

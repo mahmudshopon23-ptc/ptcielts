@@ -278,10 +278,10 @@ export function calculateMonthlyLeaderboard(
     }
     const testsCompleted = standaloneTestsCount + fullMockIds.size;
 
-    // Calculate Raw Average Band: Always divide by 4 (Official IELTS Rule: 4 modules - Listening, Reading, Writing, Speaking)
-    // Regardless of whether candidate took 1, 2, 3 or 4 modules, the average band is divided by 4. 1 Band = 1 Point.
+    // Calculate Raw Average Band: Divide by modules completed (or 0 if none)
+    // If user completed all 4 modules, this equals the true overall band; for fewer modules it is the average of completed modules.
     const rawAverageBand = modulesCompleted > 0
-      ? parseFloat((totalPoints / 4).toFixed(4))
+      ? parseFloat((totalPoints / modulesCompleted).toFixed(4))
       : 0.0;
 
     // Convert raw average to valid IELTS band (rounded according to IELTS rules)
@@ -295,7 +295,6 @@ export function calculateMonthlyLeaderboard(
     userMap.set(key, {
       id: c.id,
       name: c.name || "IELTS Candidate",
-      email: c.email || "",
       avatar: c.avatar || null,
       equippedCrown: c.equippedCrown || null,
       targetBand: c.targetBand || "7.5",
@@ -310,13 +309,18 @@ export function calculateMonthlyLeaderboard(
     });
   }
 
-  // 3. Sort according to Multi-Tier Tie-Breaker Business Logic:
+  // 3. Exclude zero-point users (months where a user has totalPoints = 0, modulesCompleted = 0)
+  // An empty month should show the "No Candidates Found For <month>" state
+  const activeCandidates = Array.from(userMap.values()).filter(
+    (u) => u.totalPoints > 0 || u.modulesCompleted > 0
+  );
+
+  // 4. Sort according to Multi-Tier Tie-Breaker Business Logic:
   // Primary: Higher Total Points = Higher Rank
   // 1st Tie-Breaker: Higher Average Band Score (raw precision)
   // 2nd Tie-Breaker: Higher Modules Completed
   // 3rd Tie-Breaker: Earlier Achievement Timestamp (lastUpdatedAt)
-  const sorted = Array.from(userMap.values());
-  sorted.sort((a, b) => {
+  activeCandidates.sort((a, b) => {
     // 1. Primary ranking: Total Points desc
     if (b.totalPoints !== a.totalPoints) {
       return b.totalPoints - a.totalPoints;
@@ -337,9 +341,9 @@ export function calculateMonthlyLeaderboard(
   });
 
   // Assign sequential ranks (1-indexed)
-  sorted.forEach((u, idx) => {
+  activeCandidates.forEach((u, idx) => {
     u.rank = idx + 1;
   });
 
-  return sorted;
+  return activeCandidates;
 }

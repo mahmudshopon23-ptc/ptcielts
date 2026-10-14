@@ -47,6 +47,73 @@ app.get(["/api/health", "/healthz", "/health"], (req, res) => {
   });
 });
 
+// Centralized SMTP Transporter resolver with auto space trimming for App Passwords
+export function getSmtpTransporter() {
+  const user = (process.env.SMTP_USER || process.env.EMAIL_USER || "ieltsptcofficial@gmail.com").trim();
+  const rawPass = (process.env.SMTP_PASS || process.env.EMAIL_PASS || "").trim();
+  const pass = rawPass.replace(/\s+/g, ""); // Remove spaces in Google App Password
+  const host = (process.env.SMTP_HOST || "smtp.gmail.com").trim();
+  const port = parseInt(process.env.SMTP_PORT || "587");
+  const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465;
+
+  if (!user || !pass) {
+    return null;
+  }
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: { user, pass },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000
+  });
+
+  return { transporter, user, host, port, secure };
+}
+
+// Live SMTP status diagnostic endpoint
+app.get("/api/smtp-status", (req, res) => {
+  const smtp = getSmtpTransporter();
+  if (!smtp) {
+    return res.status(200).json({
+      configured: false,
+      working: false,
+      message: "SMTP credentials missing (SMTP_USER or SMTP_PASS not set in environment)",
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port: process.env.SMTP_PORT || "587"
+    });
+  }
+
+  smtp.transporter.verify((err, success) => {
+    if (err) {
+      return res.status(200).json({
+        configured: true,
+        working: false,
+        user: smtp.user,
+        host: smtp.host,
+        port: smtp.port,
+        secure: smtp.secure,
+        error: err.message,
+        hint: err.message.includes("BadCredentials") || err.message.includes("535")
+          ? "Google rejected username/password. A fresh 16-character Google App Password (myaccount.google.com/apppasswords) is required."
+          : "SMTP connection failed"
+      });
+    }
+
+    return res.status(200).json({
+      configured: true,
+      working: true,
+      user: smtp.user,
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.secure,
+      message: "SMTP is fully connected and ready to send emails!"
+    });
+  });
+});
+
 // OpenRouter API Helpers for AI Writing and Speaking evaluation
 async function callOpenRouterJSON(prompt: string, systemInstruction: string) {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -612,6 +679,80 @@ app.get("/api/audio-proxy", async (req, res) => {
     console.error("Audio proxy error:", err?.message || err);
     if (!res.headersSent) {
       res.status(500).send("Error streaming audio");
+    }
+  }
+});
+
+// Examiner British Voice TTS streaming endpoint (Natural British Female Voice)
+app.get("/api/tts/examiner", async (req, res) => {
+  try {
+    const text = req.query.text;
+    if (!text || typeof text !== "string") {
+      return res.status(400).send("Text is required for Examiner TTS");
+    }
+
+    const cleanText = text.slice(0, 300).trim();
+    if (!cleanText) {
+      return res.status(400).send("Text cannot be empty");
+    }
+
+    // Cache based on hash of cleanText
+    const hash = crypto.createHash("md5").update(cleanText).digest("hex");
+    const cacheDir = "/tmp/tts_cache";
+    if (!fs.existsSync(cacheDir)) {
+      try { fs.mkdirSync(cacheDir, { recursive: true }); } catch (_) {}
+    }
+    const cachedFilePath = path.join(cacheDir, `female_${hash}.mp3`);
+
+    // Return cached audio if already generated
+    if (fs.existsSync(cachedFilePath)) {
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cache-Control", "public, max-age=604800");
+      return fs.createReadStream(cachedFilePath).pipe(res);
+    }
+
+    // Fetch pure British English base voice from Google TTS (en-GB)
+    const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(cleanText)}&tl=en-GB&client=tw-ob`;
+    const audioRes = await fetch(googleTtsUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+        "Referer": "https://translate.google.com/"
+      }
+    });
+
+    if (!audioRes.ok) {
+      return res.status(audioRes.status).send("Failed to synthesize Examiner voice");
+    }
+
+    const rawBuf = Buffer.from(await audioRes.arrayBuffer());
+    const rawFilePath = path.join(cacheDir, `raw_${hash}.mp3`);
+    fs.writeFileSync(rawFilePath, rawBuf);
+
+    // Studio audio mastering filter:
+    // 1. volume=2.2 + loudnorm: Solves the "খুবই কম" (low volume) issue completely, matching broadcast audio loudness (-14 LUFS)
+    // 2. equalizer=f=220:width_type=o:width=1.5:g=4: Warm chest resonance gives maturity and body (solves the "বাচ্চাদের মতো" childish thinness)
+    // 3. atempo=0.92: Measured, dignified British academic cadence, eliminating rush
+    const { execSync } = await import("child_process");
+    const adultFemaleFilter = "volume=2.2,equalizer=f=220:width_type=o:width=1.5:g=4,equalizer=f=3200:width_type=o:width=2:g=2,atempo=0.94,loudnorm=I=-14:TP=-1:LRA=7";
+    try {
+      execSync(`ffmpeg -y -i "${rawFilePath}" -af "${adultFemaleFilter}" "${cachedFilePath}" 2>/dev/null`);
+    } catch (ffmpegErr) {
+      console.warn("FFmpeg female audio mastering warning, falling back to raw:", ffmpegErr);
+      fs.copyFileSync(rawFilePath, cachedFilePath);
+    }
+
+    // Clean up temporary raw file
+    try { if (fs.existsSync(rawFilePath)) fs.unlinkSync(rawFilePath); } catch (_) {}
+
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "public, max-age=604800");
+    return fs.createReadStream(cachedFilePath).pipe(res);
+  } catch (err: any) {
+    console.error("Examiner TTS error:", err?.message || err);
+    if (!res.headersSent) {
+      res.status(500).send("Error streaming Examiner TTS");
     }
   }
 });
@@ -2687,16 +2828,10 @@ app.post("/api/notify-purchase", async (req, res) => {
   `;
 
   try {
-    const user = process.env.SMTP_USER || process.env.EMAIL_USER || "ieltsptcofficial@gmail.com";
-    const pass = process.env.SMTP_PASS || process.env.EMAIL_PASS;
+    const smtp = getSmtpTransporter();
 
-    if (user && pass) {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST || "smtp.gmail.com",
-        port: parseInt(process.env.SMTP_PORT || "465"),
-        secure: process.env.SMTP_SECURE !== "false",
-        auth: { user, pass }
-      });
+    if (smtp) {
+      const { transporter, user } = smtp;
 
       // 1. Send alert notification to PTC IELTS owner (ieltsptcofficial@gmail.com)
       await transporter.sendMail({
@@ -3993,11 +4128,10 @@ const handleLeaderboardRequest = async (req: express.Request, res: express.Respo
     const candidates = Array.from(userMap.values());
     const monthlyList = calculateMonthlyLeaderboard(candidates, allRecords, targetMonthKey);
 
-    // Map to include both new monthly fields & backwards-compatible properties
+    // Map to public leaderboard rows (strictly excluding email and any PII fields)
     const rankedLeaderboard = monthlyList.map((u) => ({
       id: u.id,
       name: u.name,
-      email: u.email,
       avatar: u.avatar,
       equippedCrown: u.equippedCrown,
       targetBand: u.targetBand,
@@ -4010,7 +4144,7 @@ const handleLeaderboardRequest = async (req: express.Request, res: express.Respo
       displayedAverageBand: u.displayedAverageBand,
       lastUpdatedAt: u.lastUpdatedAt,
       rank: u.rank,
-      // Backwards-compatible legacy props
+      // Backwards-compatible legacy props (no email/PII)
       weeklyScore: u.totalPoints,
       weeklyAvgBand: u.displayedAverageBand.toFixed(1),
       weeklyMocksCount: u.testsCompleted,
@@ -4562,13 +4696,10 @@ app.post("/api/payments/manual-submit", async (req, res) => {
   `;
 
   try {
-    if (user && pass) {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST || "smtp.gmail.com",
-        port: parseInt(process.env.SMTP_PORT || "465"),
-        secure: process.env.SMTP_SECURE !== "false",
-        auth: { user, pass }
-      });
+    const smtp = getSmtpTransporter();
+
+    if (smtp) {
+      const { transporter, user } = smtp;
 
       transporter.sendMail({
         from: `"PTC IELTS Billing" <${user}>`,
@@ -5018,23 +5149,21 @@ app.post("/api/payments/manual-approve", async (req, res) => {
         </div>
       `;
 
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST || "smtp.gmail.com",
-        port: parseInt(process.env.SMTP_PORT || "465"),
-        secure: process.env.SMTP_SECURE !== "false",
-        auth: { user, pass }
-      });
+      const smtp = getSmtpTransporter();
+      if (smtp) {
+        const { transporter, user } = smtp;
 
-      transporter.sendMail({
-        from: `"PTC IELTS Support" <${user}>`,
-        to: studentEmail,
-        subject: "🎉 Premium Access Unlocked! bKash Payment Approved",
-        html: studentEmailHtml,
-      }).then(() => {
-        console.log(`[Approval Notification] Sent email to student ${studentEmail}`);
-      }).catch((err: any) => {
-        console.warn("[Approval Notification] Error sending email to student (ignored):", err.message || err);
-      });
+        transporter.sendMail({
+          from: `"PTC IELTS Support" <${user}>`,
+          to: studentEmail,
+          subject: "🎉 Premium Access Unlocked! bKash Payment Approved",
+          html: studentEmailHtml,
+        }).then(() => {
+          console.log(`[Approval Notification] Sent email to student ${studentEmail}`);
+        }).catch((err: any) => {
+          console.warn("[Approval Notification] Error sending email to student (ignored):", err.message || err);
+        });
+      }
     } catch (err: any) {
       console.warn("[Approval Notification] Error initializing email transporter (ignored):", err.message || err);
     }
