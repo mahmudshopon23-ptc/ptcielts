@@ -1,12 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { AlertCircle, RefreshCw, FileText } from 'lucide-react';
 
-// Configure PDF.js worker
+// Configure PDF.js worker using self-hosted asset from same origin
 if (typeof window !== 'undefined') {
   try {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '4.0.379'}/build/pdf.worker.min.mjs`;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl || '/pdf.worker.min.mjs';
   } catch {
-    // Fallback
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
   }
 }
 
@@ -70,7 +72,7 @@ function PDFPageItem({ pageNumber, pdfDoc }: PDFPageItemProps) {
         renderTaskRef.current = null;
       } catch (err: any) {
         if (err?.name !== 'RenderingCancelledException') {
-          // ignore
+          // ignore page-level cancelled render
         }
       }
     };
@@ -96,10 +98,21 @@ export default function DirectPDFViewer({ pdfUrl }: DirectPDFViewerProps) {
   const [pdfDoc, setPdfDoc] = useState<any>(null);
   const [numPages, setNumPages] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState<number>(0);
+
+  const handleRetry = useCallback(() => {
+    setError(null);
+    setLoading(true);
+    setPdfDoc(null);
+    setNumPages(0);
+    setRetryKey((prev) => prev + 1);
+  }, []);
 
   useEffect(() => {
     let isCancelled = false;
     setLoading(true);
+    setError(null);
 
     const abortController = new AbortController();
 
@@ -109,15 +122,24 @@ export default function DirectPDFViewer({ pdfUrl }: DirectPDFViewerProps) {
           signal: abortController.signal,
         });
 
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (!isCancelled) {
+            setError(`Failed to fetch PDF document (HTTP ${response.status}).`);
+            setLoading(false);
+          }
+          return;
+        }
 
         const arrayBuffer = await response.arrayBuffer();
         if (isCancelled) return;
 
+        // Ensure worker is configured before loading
+        if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl || '/pdf.worker.min.mjs';
+        }
+
         const loadingTask = pdfjsLib.getDocument({
           data: new Uint8Array(arrayBuffer),
-          cMapUrl: 'https://unpkg.com/pdfjs-dist@4.0.379/cmaps/',
-          cMapPacked: true,
         });
 
         const doc = await loadingTask.promise;
@@ -125,13 +147,18 @@ export default function DirectPDFViewer({ pdfUrl }: DirectPDFViewerProps) {
         if (!isCancelled) {
           setPdfDoc(doc);
           setNumPages(doc.numPages);
+          setError(null);
           setLoading(false);
         }
       } catch (err: any) {
         if (isCancelled || err?.name === 'AbortError' || err?.name === 'AbortException' || err?.message?.includes('aborted')) {
           return;
         }
-        setLoading(false);
+        console.error('[DirectPDFViewer] Failed to load PDF:', err);
+        if (!isCancelled) {
+          setError(err?.message || 'PDF could not load. Check your connection and try again.');
+          setLoading(false);
+        }
       }
     };
 
@@ -141,12 +168,59 @@ export default function DirectPDFViewer({ pdfUrl }: DirectPDFViewerProps) {
       isCancelled = true;
       abortController.abort();
     };
-  }, [pdfUrl]);
+  }, [pdfUrl, retryKey]);
 
   if (loading) {
     return (
-      <div className="w-full min-h-[80vh] flex flex-col items-center justify-center space-y-3">
-        <div className="w-8 h-8 border-2 border-slate-300 border-t-slate-700 rounded-full animate-spin" />
+      <div className="w-full min-h-[70vh] flex flex-col items-center justify-center space-y-4 text-center p-6">
+        <div className="w-9 h-9 border-3 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+        <div className="space-y-1">
+          <p className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
+            Loading official practice booklet...
+          </p>
+          <p className="text-[11px] text-slate-400 font-sans">
+            Preparing high-resolution exam pages
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-6 text-center select-none animate-fade-in">
+        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-lg space-y-4">
+          <div className="h-12 w-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-100 dark:border-rose-900/50">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="font-serif font-black text-base text-slate-900 dark:text-white">
+              PDF Could Not Load
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-sans">
+              PDF could not load. Check your connection and try again.
+            </p>
+          </div>
+
+          <div className="pt-2 flex items-center justify-center gap-3">
+            <button
+              onClick={handleRetry}
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-mono font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-sm"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry</span>
+            </button>
+            <a
+              href={pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-mono font-bold text-xs flex items-center gap-2 transition cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Open Direct Link</span>
+            </a>
+          </div>
+        </div>
       </div>
     );
   }
