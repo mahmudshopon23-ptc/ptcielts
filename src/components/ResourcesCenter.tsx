@@ -24,6 +24,7 @@ import OfficialWritingTestsBank from "./OfficialWritingTestsBank";
 import OfficialSpeakingTestsBank from "./OfficialSpeakingTestsBank";
 import OfficialVocabTestsBank from "./OfficialVocabTestsBank";
 import PremiumResourceLockedState from "./PremiumResourceLockedState";
+import { supabase } from "../lib/supabase";
 
 interface ResourcesCenterProps {
   activeNav?: string; // "resources_materials" | "resources_books" | "resources_tips" | "practice_writing" | "practice_speaking" | "practice_vocab"
@@ -56,7 +57,7 @@ export default function ResourcesCenter({
     setCurrentTab(getInitialTab());
   }, [activeNav]);
 
-  const handleDownload = (id: string, isPremiumOption: boolean, directUrl?: string) => {
+  const handleDownload = async (id: string, isPremiumOption: boolean, directUrl?: string) => {
     if (isPremiumOption && !isPremium) {
       onUpgradeClick();
       return;
@@ -64,21 +65,44 @@ export default function ResourcesCenter({
     
     setDownloadingId(id);
     
-    if (directUrl) {
+    try {
+      let token = "";
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        token = sessionData?.session?.access_token || "";
+      } catch (e) {}
+
+      const fetchUrl = directUrl || "/api/resource-pdf?type=writing";
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      const res = await fetch(fetchUrl, { headers });
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          onUpgradeClick();
+          return;
+        }
+        throw new Error(`Download failed with status ${res.status}`);
+      }
+
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = directUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
+      link.href = blobUrl;
       link.download = `${id}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 
-    setTimeout(() => {
-      setDownloadingId(null);
       setDownloadedIds(prev => ({ ...prev, [id]: true }));
-    }, 1200);
+    } catch (err) {
+      console.error("[ResourcesCenter] Authenticated download error:", err);
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   return (
@@ -209,15 +233,13 @@ export default function ResourcesCenter({
                   
                   <div className="shrink-0 flex items-center justify-end space-x-2">
                     {directUrl && (
-                      <a
-                        href={directUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 rounded-xl text-stone-600 dark:text-stone-400 hover:text-blue-600 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
-                        title="Open & Preview Document in New Tab"
+                      <button
+                        onClick={() => handleDownload(mat.id, false, directUrl)}
+                        className="p-2 rounded-xl text-stone-600 dark:text-stone-400 hover:text-blue-600 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
+                        title="Download Document"
                       >
                         <ExternalLink className="h-4 w-4" />
-                      </a>
+                      </button>
                     )}
 
                     <button
@@ -295,15 +317,13 @@ export default function ResourcesCenter({
                     
                     <div className="flex items-center space-x-1.5">
                       {directUrl && hasAccess && (
-                        <a
-                          href={directUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1.5 rounded-lg text-stone-500 hover:text-emerald-600 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+                        <button
+                          onClick={() => handleDownload(book.id, isPremiumOption, directUrl)}
+                          className="p-1.5 rounded-lg text-stone-500 hover:text-emerald-600 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
                           title="Open PDF"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
+                        </button>
                       )}
 
                       <button

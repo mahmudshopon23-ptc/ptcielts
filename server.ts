@@ -17,6 +17,7 @@ import {
   parseRecordTimestamp,
   roundToIeltsBand
 } from "./src/utils/leaderboardScoring";
+import { getSanitizedReadingTest, scoreReadingTest } from "./server/data/readingTests";
 
 dotenv.config();
 
@@ -2700,7 +2701,30 @@ app.get("/api/supabase/progress/:userId/:testId", async (req, res) => {
 });
 
 // Endpoint to send real-time email alerts for subscriber plan upgrades/orders
-app.post("/api/notify-purchase", async (req, res) => {
+app.all("/api/notify-purchase", async (req, res, next) => {
+  if (req.method === "OPTIONS") return next();
+
+  // 1. Authenticate user via Supabase Bearer JWT guard (401 without valid session)
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status || 401).json({
+      success: false,
+      error: auth.error || "Unauthorized. Valid Supabase Bearer session token required."
+    });
+  }
+
+  if (req.method !== "POST") {
+    return res.status(405).json({ success: false, error: `Method ${req.method} not allowed on /api/notify-purchase` });
+  }
+
+  // 2. Validate request body strictly: reject empty or invalid payloads with 400
+  if (!req.body || typeof req.body !== "object" || Object.keys(req.body).length === 0) {
+    return res.status(400).json({
+      success: false,
+      error: "Bad Request: Request payload cannot be empty."
+    });
+  }
+
   const {
     candidateName,
     candidateEmail,
@@ -2713,7 +2737,32 @@ app.post("/api/notify-purchase", async (req, res) => {
     walletNumber
   } = req.body;
 
-  console.log(`[Order Notification] Received order for ${planId} from ${candidateName} (${candidateEmail})`);
+  if (!planId || typeof planId !== "string" || !planId.trim()) {
+    return res.status(400).json({
+      success: false,
+      error: "Bad Request: Missing or invalid required field 'planId'."
+    });
+  }
+
+  if (!candidateEmail || typeof candidateEmail !== "string" || !candidateEmail.trim() || !candidateEmail.includes("@")) {
+    return res.status(400).json({
+      success: false,
+      error: "Bad Request: Missing or invalid required field 'candidateEmail'."
+    });
+  }
+
+  const safePlanId = String(planId).trim();
+  const safePlanUpper = safePlanId.toUpperCase();
+  const safeName = String(candidateName || "").trim() || "Student Candidate";
+  const safeEmail = String(candidateEmail).trim();
+  const safeMobile = String(candidateMobile || "").trim() || "Not provided";
+  const safeTargetBand = String(targetBand || "").trim() || "7.5";
+  const safeExamDate = String(examDate || "").trim() || "Not scheduled";
+  const safeAmountPaid = String(amountPaid || "").trim() || "Paid";
+  const safePaymentMethod = String(paymentMethod || "bKash").trim();
+  const safeWalletNumber = String(walletNumber || "").trim();
+
+  console.log(`[Order Notification] Received order for ${safePlanId} from ${safeName} (${safeEmail})`);
 
   const ownerEmail = "ieltsptcofficial@gmail.com";
 
@@ -2730,20 +2779,20 @@ app.post("/api/notify-purchase", async (req, res) => {
         <table style="width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5;">
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b; width: 140px;">Plan Purchased:</td>
-            <td style="padding: 6px 0; color: #0f172a; font-weight: 800; text-transform: uppercase; font-size: 14px;">${planId || "Premium Package"}</td>
+            <td style="padding: 6px 0; color: #0f172a; font-weight: 800; text-transform: uppercase; font-size: 14px;">${safePlanId}</td>
           </tr>
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Amount:</td>
-            <td style="padding: 6px 0; color: #10b981; font-weight: 800; font-size: 14px;">${amountPaid || "Paid"}</td>
+            <td style="padding: 6px 0; color: #10b981; font-weight: 800; font-size: 14px;">${safeAmountPaid}</td>
           </tr>
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Payment Method:</td>
-            <td style="padding: 6px 0; color: #0f172a; text-transform: uppercase; font-weight: 600;">${paymentMethod || "Card / Mobile Wallet"}</td>
+            <td style="padding: 6px 0; color: #0f172a; text-transform: uppercase; font-weight: 600;">${safePaymentMethod}</td>
           </tr>
-          ${walletNumber ? `
+          ${safeWalletNumber ? `
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Wallet Account:</td>
-            <td style="padding: 6px 0; color: #0f172a; font-family: monospace; font-weight: 600;">${walletNumber}</td>
+            <td style="padding: 6px 0; color: #0f172a; font-family: monospace; font-weight: 600;">${safeWalletNumber}</td>
           </tr>
           ` : ""}
           <tr>
@@ -2758,30 +2807,30 @@ app.post("/api/notify-purchase", async (req, res) => {
         <table style="width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5;">
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b; width: 140px;">Student Name:</td>
-            <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${candidateName || "Anonymous Scholar"}</td>
+            <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${safeName}</td>
           </tr>
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Email Address:</td>
-            <td style="padding: 6px 0; color: #0f172a;"><a href="mailto:${candidateEmail}" style="color: #2563eb; text-decoration: none; font-weight: 600;">${candidateEmail}</a></td>
+            <td style="padding: 6px 0; color: #0f172a;"><a href="mailto:${safeEmail}" style="color: #2563eb; text-decoration: none; font-weight: 600;">${safeEmail}</a></td>
           </tr>
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Mobile Number:</td>
-            <td style="padding: 6px 0; color: #0f172a;">${candidateMobile || "Not provided"}</td>
+            <td style="padding: 6px 0; color: #0f172a;">${safeMobile}</td>
           </tr>
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Target Band Score:</td>
-            <td style="padding: 6px 0; color: #0f172a; font-weight: 700; background-color: #eff6ff; padding: 2px 8px; border-radius: 4px; display: inline-block;">Band ${targetBand || "7.5"}</td>
+            <td style="padding: 6px 0; color: #0f172a; font-weight: 700; background-color: #eff6ff; padding: 2px 8px; border-radius: 4px; display: inline-block;">Band ${safeTargetBand}</td>
           </tr>
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Exam Target Date:</td>
-            <td style="padding: 6px 0; color: #0f172a;">${examDate || "Not scheduled"}</td>
+            <td style="padding: 6px 0; color: #0f172a;">${safeExamDate}</td>
           </tr>
         </table>
       </div>
 
       <div style="border-top: 1px solid #e2e8f0; padding-top: 15px; text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.4;">
         <p style="margin: 0; font-weight: 600;">Automated workflow notification sent directly to PTC IELTS owner email.</p>
-        <p style="margin: 4px 0 0 0;">Please follow up with the student at <a href="mailto:${candidateEmail}" style="color: #2563eb; text-decoration: none;">${candidateEmail}</a> to assist their preparation.</p>
+        <p style="margin: 4px 0 0 0;">Please follow up with the student at <a href="mailto:${safeEmail}" style="color: #2563eb; text-decoration: none;">${safeEmail}</a> to assist their preparation.</p>
       </div>
     </div>
   `;
@@ -2794,7 +2843,7 @@ app.post("/api/notify-purchase", async (req, res) => {
         <p style="margin: 5px 0 0 0; font-size: 13px; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;">🎉 ORDER CONFIRMED</p>
       </div>
 
-      <p style="font-size: 15px; line-height: 1.6; color: #0f172a; font-weight: 600;">Dear ${candidateName || "Student"},</p>
+      <p style="font-size: 15px; line-height: 1.6; color: #0f172a; font-weight: 600;">Dear ${safeName},</p>
       <p style="font-size: 14px; line-height: 1.6; color: #334155;">Thank you for upgrading your account on <strong>PTC IELTS</strong>! Your transaction was completed successfully, and your premium plan has been unlocked immediately.</p>
       
       <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 18px; margin: 20px 0;">
@@ -2802,7 +2851,7 @@ app.post("/api/notify-purchase", async (req, res) => {
         <table style="width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5;">
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #166534; width: 140px;">Upgraded Plan:</td>
-            <td style="padding: 6px 0; color: #14532d; font-weight: 800; text-transform: uppercase;">${planId || "Premium Package"}</td>
+            <td style="padding: 6px 0; color: #14532d; font-weight: 800; text-transform: uppercase;">${safePlanId}</td>
           </tr>
           <tr>
             <td style="padding: 6px 0; font-weight: bold; color: #166534;">Access Level:</td>
@@ -2815,7 +2864,7 @@ app.post("/api/notify-purchase", async (req, res) => {
         </table>
       </div>
 
-      <p style="font-size: 14px; line-height: 1.6; color: #334155;">Your target score of <strong>Band ${targetBand || "7.5"}</strong> is now our joint objective. Take advantage of full interactive mock tests, real evaluation panels, and instant speech / writing grades to maximize your scores.</p>
+      <p style="font-size: 14px; line-height: 1.6; color: #334155;">Your target score of <strong>Band ${safeTargetBand}</strong> is now our joint objective. Take advantage of full interactive mock tests, real evaluation panels, and instant speech / writing grades to maximize your scores.</p>
 
       <p style="font-size: 14px; line-height: 1.6; color: #334155; margin-top: 25px;">If you have any questions or require onboard assistance, please reach out to us at <a href="mailto:${ownerEmail}" style="color: #2563eb; text-decoration: none; font-weight: 600;">${ownerEmail}</a>.</p>
 
@@ -2833,50 +2882,52 @@ app.post("/api/notify-purchase", async (req, res) => {
     if (smtp) {
       const { transporter, user } = smtp;
 
-      // 1. Send alert notification to PTC IELTS owner (ieltsptcofficial@gmail.com)
-      await transporter.sendMail({
-        from: `"PTC IELTS Platform" <${user}>`,
-        to: ownerEmail,
-        subject: `🔔 New Order: ${candidateName || "Student"} - ${planId.toUpperCase()}`,
-        html: emailHtmlForOwner,
-      });
-
-      // 2. Send purchase receipt to the student candidate
-      if (candidateEmail && candidateEmail !== "guest@ptcielts.com" && !candidateEmail.includes("guest")) {
+      try {
+        // 1. Send alert notification to PTC IELTS owner (ieltsptcofficial@gmail.com)
         await transporter.sendMail({
-          from: `"PTC IELTS Support" <${user}>`,
-          to: candidateEmail,
-          subject: `🎉 Subscription Unlocked - PTC IELTS Premium`,
-          html: emailHtmlForStudent,
+          from: `"PTC IELTS Platform" <${user}>`,
+          to: ownerEmail,
+          subject: `🔔 New Order: ${safeName} - ${safePlanUpper}`,
+          html: emailHtmlForOwner,
+        });
+
+        // 2. Send purchase receipt to the student candidate
+        if (safeEmail && safeEmail !== "guest@ptcielts.com" && !safeEmail.toLowerCase().includes("guest")) {
+          try {
+            await transporter.sendMail({
+              from: `"PTC IELTS Support" <${user}>`,
+              to: safeEmail,
+              subject: `🎉 Subscription Unlocked - PTC IELTS Premium`,
+              html: emailHtmlForStudent,
+            });
+          } catch (studentMailErr: any) {
+            console.warn("[Order Notification] Student receipt email failed:", studentMailErr.message || studentMailErr);
+          }
+        }
+
+        console.log(`[Order Notification] Confirmation emails dispatched successfully for ${safeName}`);
+        return res.status(200).json({ success: true, emailSent: true, message: "Order emails dispatched successfully!" });
+      } catch (smtpErr: any) {
+        console.error("[Order Notification] SMTP delivery error:", smtpErr.message || smtpErr);
+        return res.status(200).json({
+          success: true,
+          emailSent: false,
+          warning: "Order received, but notification email delivery failed: " + (smtpErr.message || "SMTP error")
         });
       }
-
-      console.log(`[Order Notification] Confirmation emails dispatched successfully for ${candidateName}`);
-      return res.json({ success: true, message: "Order emails dispatched successfully!" });
     } else {
-      console.log("--------------------------------------------------------------------------------");
-      console.log("[SMTP Service] Credentials missing in environment variables.");
-      console.log(`[SMTP Service] Automated Order Notification Log:`);
-      console.log(`  Purchased Plan: ${planId.toUpperCase()}`);
-      console.log(`  Student Name:   ${candidateName}`);
-      console.log(`  Student Email:  ${candidateEmail}`);
-      console.log(`  Student Mobile: ${candidateMobile}`);
-      console.log(`  Target Band:    ${targetBand}`);
-      console.log(`  Exam Date:      ${examDate}`);
-      console.log(`  Forwarding alert to owner at: ${ownerEmail}`);
-      console.log("--------------------------------------------------------------------------------");
-      return res.json({
+      console.warn(`[Order Notification] SMTP credentials not configured in environment variables. Email notification skipped for order: ${safePlanUpper} by ${safeName}`);
+      return res.status(200).json({
         success: true,
-        message: "Order received and successfully logged. Set SMTP_USER and SMTP_PASS to send real emails.",
-        loggedToConsole: true
+        emailSent: false,
+        message: "Order verified and processed. Note: Notification email was skipped because SMTP credentials are not configured in environment variables."
       });
     }
   } catch (err: any) {
-    console.warn("[Order Notification] Transporter warning (ignoring SMTP failure, check credentials):", err.message || err);
-    return res.json({ 
-      success: true, 
-      message: "Order verified and processed successfully. Note: SMTP connection was bypassed due to credentials check.",
-      warning: err.message || err 
+    console.error("[Order Notification] Unexpected error:", err.message || err);
+    return res.status(500).json({
+      success: false,
+      error: "Internal server error while processing order notification."
     });
   }
 });
@@ -3790,6 +3841,116 @@ app.post("/api/community/messages/:id/pin", async (req, res) => {
   }
 
   res.json({ success: true, message: store.community_messages[msgIndex] });
+});
+
+// Admin Broadcast Announcement Endpoint
+app.all("/api/broadcast", async (req, res, next) => {
+  if (req.method === "OPTIONS") return next();
+
+  // 1. Same admin guard as other admin routes (401 if unauthenticated, 403 if non-admin)
+  const auth = await authenticateAdminFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status || 401).json({
+      success: false,
+      error: auth.error || "Unauthorized. Valid Supabase Bearer JWT with admin privileges required."
+    });
+  }
+
+  // 2. Handle GET request: list announcements/broadcasts
+  if (req.method === "GET") {
+    try {
+      const store = getLocalStore();
+      const broadcasts = (store.community_messages || []).filter(
+        (m: any) => m.channelId === "announcements" || m.isBroadcast === true || m.isPinned === true
+      );
+      return res.status(200).json({
+        success: true,
+        count: broadcasts.length,
+        broadcasts
+      });
+    } catch (err: any) {
+      console.error("[Broadcast] Fetch error:", err);
+      return res.status(500).json({ success: false, error: err.message || "Failed to retrieve broadcasts." });
+    }
+  }
+
+  // 3. Handle POST request: publish a new broadcast announcement
+  if (req.method === "POST") {
+    try {
+      const { title, message, content, channelId = "announcements", isPinned = true, priority = "high" } = req.body || {};
+      const broadcastText = String(content || message || title || "").trim();
+
+      if (!broadcastText) {
+        return res.status(400).json({
+          success: false,
+          error: "Bad Request: Broadcast message or content is required."
+        });
+      }
+
+      const store = getLocalStore();
+      if (!store.community_messages) store.community_messages = [];
+      if (!store.notifications) store.notifications = [];
+
+      const adminName = auth.user.user_metadata?.full_name || auth.user.profile?.full_name || "PTC IELTS Admin";
+      const adminEmail = auth.user.email || "ieltsptcofficial@gmail.com";
+      const logoUrl = "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/public/PTC%20IELTS/WEB%20LOGO.jpg";
+
+      const broadcastMsg = {
+        id: `broadcast-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        channelId: channelId || "announcements",
+        senderName: adminName,
+        senderEmail: adminEmail,
+        senderAvatar: logoUrl,
+        senderIsPremium: true,
+        senderIsAdmin: true,
+        content: broadcastText,
+        title: title ? String(title).trim() : undefined,
+        timestamp: new Date().toISOString(),
+        reactions: [],
+        isPinned: Boolean(isPinned),
+        isBroadcast: true,
+        priority: String(priority || "high")
+      };
+
+      store.community_messages.push(broadcastMsg);
+      saveLocalStore(store);
+
+      // Attempt Supabase insert if tables exist
+      try {
+        const supabase = getSupabase();
+        if (supabase) {
+          await supabase.from("community_messages").insert({
+            channel_id: broadcastMsg.channelId,
+            sender_id: auth.user.id && auth.user.id.length === 36 ? auth.user.id : null,
+            sender_name: broadcastMsg.senderName,
+            sender_email: broadcastMsg.senderEmail,
+            sender_avatar: broadcastMsg.senderAvatar,
+            sender_is_premium: true,
+            sender_is_admin: true,
+            content: broadcastMsg.content,
+            is_pinned: broadcastMsg.isPinned,
+            created_at: broadcastMsg.timestamp
+          });
+        }
+      } catch (sbErr: any) {
+        console.warn("[Broadcast] Supabase persistence notice:", sbErr.message || sbErr);
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Broadcast announcement published successfully.",
+        broadcast: broadcastMsg
+      });
+    } catch (err: any) {
+      console.error("[Broadcast] Publishing error:", err);
+      return res.status(500).json({
+        success: false,
+        error: err.message || "Failed to publish broadcast."
+      });
+    }
+  }
+
+  return res.status(405).json({ success: false, error: `Method ${req.method} not allowed on /api/broadcast` });
 });
 
 // 10. Get Profiles with integrated Statistics, Streaks, and Achievements
@@ -5411,6 +5572,249 @@ app.get("/api/listening-test/:id", async (req, res) => {
 app.post("/api/admin/sync-listening-storage", async (req, res) => {
   const result = await syncSupabaseListeningStorage();
   res.json(result);
+});
+
+// Verification helper for premium practice PDF assets (Writing, Speaking, Vocab)
+async function verifyResourceEntitlement(req: express.Request): Promise<{
+  entitled: boolean;
+  status: number;
+  error?: string;
+  reason?: string;
+}> {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const headerUserId = (req.headers["x-user-id"] as string) || "";
+
+  if (!token) {
+    return {
+      entitled: false,
+      status: 401,
+      error: "Unauthorized. Valid Supabase Bearer session token required.",
+      reason: "Missing authentication token"
+    };
+  }
+
+  const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtoZ2xybnhyanJlZ3Jxamxjd2liIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM4NTU2MzEsImV4cCI6MjA5OTQzMTYzMX0.F-nxLy6VL_WbpmOslsBb5yTd0RxGGeOxoPOMEtUvOes";
+
+  try {
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      }
+    });
+
+    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+    if (userError || !userData?.user) {
+      return {
+        entitled: false,
+        status: 401,
+        error: "Unauthorized. Session token is invalid or expired.",
+        reason: "Invalid token"
+      };
+    }
+
+    const user = userData.user;
+    const userId = user.id || headerUserId;
+    const userEmail = (user.email || "").toLowerCase();
+
+    const adminEmails = (process.env.ADMIN_EMAILS || "ieltsptcofficial@gmail.com,mahmudshoponbd@gmail.com")
+      .split(",")
+      .map(e => e.trim().toLowerCase())
+      .filter(Boolean);
+
+    if (adminEmails.includes(userEmail)) {
+      return { entitled: true, status: 200, reason: "Admin email entitlement" };
+    }
+
+    let profile: any = null;
+    const { data: profData } = await userClient
+      .from("profiles")
+      .select("id, role, subscription_status, plan")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profData) {
+      profile = profData;
+    } else if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const adminClient = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false }
+      });
+      const { data: adminProf } = await adminClient
+        .from("profiles")
+        .select("id, role, subscription_status, plan")
+        .eq("id", userId)
+        .maybeSingle();
+      if (adminProf) profile = adminProf;
+    }
+
+    if (!profile) {
+      return { entitled: false, status: 403, error: "Upgrade required. Profile not found or inactive.", reason: "No profile found" };
+    }
+
+    const role = (profile.role || "").toLowerCase();
+    const status = (profile.subscription_status || "").toLowerCase();
+    const plan = (profile.plan || "").toLowerCase();
+
+    const isAdmin = role === "admin";
+    const isActive = status === "active";
+    const isPaidPlan = plan !== "" && plan !== "free";
+
+    if (isAdmin || isActive || isPaidPlan) {
+      return {
+        entitled: true,
+        status: 200,
+        reason: `Allowed (admin: ${isAdmin}, active: ${isActive}, paidPlan: ${isPaidPlan})`
+      };
+    }
+
+    return {
+      entitled: false,
+      status: 403,
+      error: "Upgrade required. Premium subscription required to access official practice PDF assets.",
+      reason: `Denied (role: ${role}, status: ${status}, plan: ${plan})`
+    };
+  } catch (err: any) {
+    console.error("[Resource PDF Security] Entitlement verification error:", err);
+    return {
+      entitled: false,
+      status: 403,
+      error: "Upgrade required",
+      reason: err?.message || "Internal error"
+    };
+  }
+}
+
+// Authenticated endpoint to stream premium practice PDFs server-side without exposing storage URLs
+app.get("/api/resource-pdf", async (req, res) => {
+  const type = String(req.query.type || "").trim().toLowerCase();
+  const validTypes = ["writing", "speaking", "vocab"];
+  if (!validTypes.includes(type)) {
+    return res.status(400).json({ error: "Invalid type parameter. Supported: writing, speaking, vocab" });
+  }
+
+  // 1. Requires valid Supabase Bearer session token (401 otherwise) + checks premium/admin (403)
+  const entitlement = await verifyResourceEntitlement(req);
+  if (!entitlement.entitled) {
+    return res.status(entitlement.status || 401).json({ error: entitlement.error || "Unauthorized" });
+  }
+
+  // 2. Map to secure file paths inside private bucket
+  const pathMap: Record<string, string> = {
+    writing: "WRITING PRACTICE ASSET/1OO WRITING TEST.pdf",
+    speaking: "SPEAKING PRACTICE ASSET/100 SPEAKING TEST.pdf",
+    vocab: "ADVANCE VOCAB/IELTS_Vocab_2500.pdf"
+  };
+  const storagePath = pathMap[type];
+
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return res.status(500).json({ error: "Server storage service role key not configured." });
+  }
+
+  try {
+    const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+    const adminClient = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+
+    const { data, error } = await adminClient.storage.from("Practice Asset").download(storagePath);
+    if (error || !data) {
+      console.error(`[Resource PDF] Failed to download ${storagePath}:`, error);
+      return res.status(404).json({ error: `Resource PDF for ${type} not found in storage.` });
+    }
+
+    const buffer = Buffer.from(await data.arrayBuffer());
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename="PTC_IELTS_${type.toUpperCase()}_TESTS.pdf"`);
+    res.setHeader("Content-Length", buffer.length);
+    res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+    return res.send(buffer);
+  } catch (err: any) {
+    console.error(`[Resource PDF] Error streaming ${type}:`, err);
+    return res.status(500).json({ error: "Internal server error streaming PDF resource." });
+  }
+});
+
+// Endpoint to stream course cover image server-side
+app.get("/api/course-cover", async (req, res) => {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return res.status(500).json({ error: "Server storage service role key not configured." });
+  }
+
+  try {
+    const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+    const adminClient = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+
+    const { data, error } = await adminClient.storage.from("FULL IELTS COURSE").download("IMAGE/photo_2026-08-23_00-24-51.jpg");
+    if (error || !data) {
+      return res.status(404).json({ error: "Course cover image not found." });
+    }
+
+    const buffer = Buffer.from(await data.arrayBuffer());
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Content-Length", buffer.length);
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.send(buffer);
+  } catch (err: any) {
+    return res.status(500).json({ error: "Error streaming course cover image." });
+  }
+});
+
+// Authenticated endpoint to serve sanitized reading tests (WITHOUT answers, evidence, explanations)
+app.get("/api/reading-test/:id", async (req, res) => {
+  const rawId = req.params.id;
+  const testNum = parseInt(rawId, 10);
+
+  if (isNaN(testNum) || testNum < 1 || testNum > 10) {
+    return res.status(404).json({ error: `Reading test ${rawId} not found.` });
+  }
+
+  // Premium gating matching listening tests: Test 1 is free; 2-10 require valid Bearer JWT and premium/admin
+  const entitlement = await verifyListeningEntitlement(req, testNum);
+  if (!entitlement.entitled) {
+    return res.status(entitlement.status || 403).json({ error: entitlement.error || "Upgrade required" });
+  }
+
+  const testData = getSanitizedReadingTest(testNum);
+  if (!testData) {
+    return res.status(404).json({ error: `Reading test ${testNum} content not found.` });
+  }
+
+  res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+  return res.json({ success: true, ...testData });
+});
+
+// Authenticated endpoint to submit reading test answers, score server-side, and return results + explanations
+app.post("/api/reading-test/:id/submit", async (req, res) => {
+  const rawId = req.params.id;
+  const testNum = parseInt(rawId, 10);
+
+  if (isNaN(testNum) || testNum < 1 || testNum > 10) {
+    return res.status(404).json({ error: `Reading test ${rawId} not found.` });
+  }
+
+  // Entitlement check matching listening tests
+  const entitlement = await verifyListeningEntitlement(req, testNum);
+  if (!entitlement.entitled) {
+    return res.status(entitlement.status || 403).json({ error: entitlement.error || "Upgrade required" });
+  }
+
+  const answers = req.body?.answers || {};
+  const result = scoreReadingTest(testNum, answers);
+  if (!result) {
+    return res.status(404).json({ error: `Reading test ${testNum} not found.` });
+  }
+
+  res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+  return res.json({ success: true, ...result });
 });
 
 // Auto-sync storage on startup if service role key is present

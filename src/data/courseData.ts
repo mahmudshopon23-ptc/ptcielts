@@ -5,7 +5,7 @@ export interface CourseLesson {
   duration?: string;
 }
 
-export const IELTS_FULL_COURSE_COVER_IMAGE = "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/FULL%20IELTS%20COURSE/IMAGE/photo_2026-08-23_00-24-51.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8wNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJGVUxMIElFTFRTIENPVVJTRS9JTUFHRS9waG90b18yMDI2LTA4LTIzXzAwLTI0LTUxLmpwZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3ODc0MjMxMzAsImV4cCI6MjEwMjc4MzEzMH0.Y-DH-5QWTr6Yus069CDMahXVgGfTcU7UI4at0P8BzBI";
+export const IELTS_FULL_COURSE_COVER_IMAGE = "/api/course-cover";
 
 export interface CourseModule {
   id: string;
@@ -30,13 +30,13 @@ export const OFFICIAL_COURSE_MODULES: CourseModule[] = [
     lessons: [
       {
         id: "1xw83xTjNSN5k22RnW_gxxBJ2jThFyIwM",
-        title: "লেকচার ১ (IELTS Academic vs IELTS General Training)",
+        title: "Lecture 1 (IELTS Academic vs IELTS General Training)",
         type: "video",
         duration: "18 mins"
       },
       {
         id: "1pW9EZSEu6dnh0vORbmaM0G17Kw_6fqzW",
-        title: "লেকচার ২ (Computer Based IELTS vs Paper Based IELTS)",
+        title: "Lecture 2 (Computer Based IELTS vs Paper Based IELTS)",
         type: "video",
         duration: "22 mins"
       },
@@ -63,49 +63,49 @@ export const OFFICIAL_COURSE_MODULES: CourseModule[] = [
     lessons: [
       {
         id: "1JJRxX5JuXTPE0rLmmRzhlJn-wpDdKxsT",
-        title: "লেকচার ১ (Tricks & Techniques)",
+        title: "Lecture 1 (Tricks & Techniques)",
         type: "video",
         duration: "25 mins"
       },
       {
         id: "1lrhhSjVNU6akIsIojFi8h_lKVbuTVpKw",
-        title: "লেকচার ২ (Multiple Choice Question)",
+        title: "Lecture 2 (Multiple Choice Question)",
         type: "video",
         duration: "28 mins"
       },
       {
         id: "107caL4QELXvEfZk8XC5A0_CbYHzz8dDr",
-        title: "লেকচার ৩ (Summary Completion)",
+        title: "Lecture 3 (Summary Completion)",
         type: "video",
         duration: "24 mins"
       },
       {
         id: "1tmTfw4FeMchqZvO1PfGdp0RKZ9aqPjXG",
-        title: "লেকচার ৪ (Sentence Completion)",
+        title: "Lecture 4 (Sentence Completion)",
         type: "video",
         duration: "26 mins"
       },
       {
         id: "1idsJdLE8WLHNDuzQ-5PURbE6lE5_fMBq",
-        title: "লেকচার ৫ (Classification Questions)",
+        title: "Lecture 5 (Classification Questions)",
         type: "video",
         duration: "21 mins"
       },
       {
         id: "1pnHyIJ58iyXEjU03WJ4CDClbGbuZiagb",
-        title: "লেকচার ৬ (Forms or Tables)",
+        title: "Lecture 6 (Forms or Tables)",
         type: "video",
         duration: "29 mins"
       },
       {
         id: "1rx-DuOhEhPryUpYg1JD1zLNysoq-xtxp",
-        title: "লেকচার ৭ (Short Answer Question)",
+        title: "Lecture 7 (Short Answer Question)",
         type: "video",
         duration: "23 mins"
       },
       {
         id: "1A6lhbl4fx4e_8gWnl9hPFF4BU2pQR-SE",
-        title: "লেকচার ৮ (Maps or Diagrams)",
+        title: "Lecture 8 (Maps or Diagrams)",
         type: "video",
         duration: "31 mins"
       },
@@ -130,49 +130,49 @@ export const OFFICIAL_COURSE_MODULES: CourseModule[] = [
     lessons: [
       {
         id: "1fGs5xjmFweCuz6rGIALrmTRea3DOL1QE",
-        title: "লেকচার ১ (Matching Heading)",
+        title: "Lecture 1 (Matching Heading)",
         type: "video",
         duration: "30 mins"
       },
       {
         id: "1YEWjkdt8Y_schL9v9xvuzZaqnco6tINC",
-        title: "লেকচার ২ (Multiple Choice Question)",
+        title: "Lecture 2 (Multiple Choice Question)",
         type: "video",
         duration: "27 mins"
       },
       {
         id: "1QiEwFxUVBl8iypPafIXbwlPdOUnLsfDS",
-        title: "লেকচার ৩ (Summary Completion)",
+        title: "Lecture 3 (Summary Completion)",
         type: "video",
         duration: "26 mins"
       },
       {
         id: "1NQR9ax5aq4F6PGwpAKV4p4-7b5bVJak9",
-        title: "লেকচার ৪ (Sentence Completion)",
+        title: "Lecture 4 (Sentence Completion)",
         type: "video",
         duration: "25 mins"
       },
       {
         id: "1m27TdRztdhg90k9qH_5YrfpdvlygrJBQ",
-        title: "লেকচার ৫ (Classification Questions)",
+        title: "Lecture 5 (Classification Questions)",
         type: "video",
         duration: "22 mins"
       },
       {
         id: "1SEnp0yy3IN_4NzyEno-gYbEyf3KIsTeL",
-        title: "লেকচার ৬ (True False Not Given)",
+        title: "Lecture 6 (True False Not Given)",
         type: "video",
         duration: "35 mins"
       },
       {
         id: "1vhhWlXBLN7zN0MD6NtbQGUiIVs_GjJIp",
-        title: "লেকচার ৭ (Short Answer Question)",
+        title: "Lecture 7 (Short Answer Question)",
         type: "video",
         duration: "20 mins"
       },
       {
         id: "1J1ldFhKT3LZb71zaaFTkT9BCXj-y9IXt",
-        title: "লেকচার ৮ (Selecting Factors or Sentence Endings)",
+        title: "Lecture 8 (Selecting Factors or Sentence Endings)",
         type: "video",
         duration: "28 mins"
       },
@@ -196,49 +196,49 @@ export const OFFICIAL_COURSE_MODULES: CourseModule[] = [
     lessons: [
       {
         id: "116HgyxXNyekPEgKFHz47XTIpQLEIgAMe",
-        title: "লেকচার ১ (Misconception of IELTS Speaking)",
+        title: "Lecture 1 (Misconception of IELTS Speaking)",
         type: "video",
         duration: "19 mins"
       },
       {
         id: "1Qmi45fX7xYQX2NCkCINozJ9JHjJ9kAcD",
-        title: "লেকচার ২ (Frequently Asked Question Part-1)",
+        title: "Lecture 2 (Frequently Asked Question Part-1)",
         type: "video",
         duration: "25 mins"
       },
       {
         id: "1-k8XpSr8Pek9CHzBlsL34ZmWC3t84Y4-",
-        title: "লেকচার ৩ (Frequently Asked Question Part-2)",
+        title: "Lecture 3 (Frequently Asked Question Part-2)",
         type: "video",
         duration: "24 mins"
       },
       {
         id: "1kjqf9GTCspglrkUIE2CvSGpewp2CHFTl",
-        title: "লেকচার ৪ (IELTS Speaking Marking Criteria)",
+        title: "Lecture 4 (IELTS Speaking Marking Criteria)",
         type: "video",
         duration: "23 mins"
       },
       {
         id: "1PmfbwUU85hDv-dRvQTKV5_pFkDbZFtjx",
-        title: "লেকচার ৫ (Introduction)",
+        title: "Lecture 5 (Introduction)",
         type: "video",
         duration: "20 mins"
       },
       {
         id: "1aTfegk3wghzsa8L-jGm39rNZS2_WR-iO",
-        title: "লেকচার ৬ (Question Card / Cue Card)",
+        title: "Lecture 6 (Question Card / Cue Card)",
         type: "video",
         duration: "32 mins"
       },
       {
         id: "1pxk3mg3SwCmE91G0xCSVybYi5ryUiyWF",
-        title: "লেকচার ৭ (Two Way Discussion)",
+        title: "Lecture 7 (Two Way Discussion)",
         type: "video",
         duration: "26 mins"
       },
       {
         id: "1MWaWdYTuNPozPtShPFjJDtrxAN9yQN7s",
-        title: "লেকচার ৮ (Misconception About Marking Criteria)",
+        title: "Lecture 8 (Misconception About Marking Criteria)",
         type: "video",
         duration: "21 mins"
       },
@@ -262,43 +262,43 @@ export const OFFICIAL_COURSE_MODULES: CourseModule[] = [
     lessons: [
       {
         id: "1L-fywo3kJzbrW91y4KfEOgG-9Oz8G_67",
-        title: "লেকচার ১ (Marking Criteria)",
+        title: "Lecture 1 (Marking Criteria)",
         type: "video",
         duration: "22 mins"
       },
       {
         id: "1_9USy0ds3AOWJ7nGKSnoEV_Lb90G1pDH",
-        title: "লেকচার ২ (Different Types of Letter)",
+        title: "Lecture 2 (Different Types of Letter)",
         type: "video",
         duration: "27 mins"
       },
       {
         id: "1O-Y9f7agdU3w9xnjk9mtw0VbY1F1IkWh",
-        title: "লেকচার ৩ (Formal Letter)",
+        title: "Lecture 3 (Formal Letter)",
         type: "video",
         duration: "25 mins"
       },
       {
         id: "1D4TD1BEkmibKwQQXMSblUizisBAdd5z2",
-        title: "লেকচার ৪ (Informal Letter)",
+        title: "Lecture 4 (Informal Letter)",
         type: "video",
         duration: "24 mins"
       },
       {
         id: "1zVUDuWVZTJLMynjUaToTsP_8hZreHrAr",
-        title: "লেকচার ৫ (Semi Formal Letter)",
+        title: "Lecture 5 (Semi Formal Letter)",
         type: "video",
         duration: "26 mins"
       },
       {
         id: "1xHaqpUcsGPeCLwoc-l66W6nz_WzXvpUX",
-        title: "লেকচার ৬ (Tricks To Get High Score In Letter Writing)",
+        title: "Lecture 6 (Tricks To Get High Score In Letter Writing)",
         type: "video",
         duration: "30 mins"
       },
       {
         id: "1tB1_4eZSZLZaOBVBeAQ5H8x8HfR1n_HH",
-        title: "লেকচার ৭ (Misconception In Writing)",
+        title: "Lecture 7 (Misconception In Writing)",
         type: "video",
         duration: "18 mins"
       }
@@ -315,37 +315,37 @@ export const OFFICIAL_COURSE_MODULES: CourseModule[] = [
     lessons: [
       {
         id: "1aQZnUUmsCictUIe2MNWPIpinI-wznEmt",
-        title: "লেকচার ১ (Marking Criteria)",
+        title: "Lecture 1 (Marking Criteria)",
         type: "video",
         duration: "23 mins"
       },
       {
         id: "1MgEplXwItQwoFBhifGeFBDO_z5aqS2ur",
-        title: "লেকচার ২ (Introduction)",
+        title: "Lecture 2 (Introduction)",
         type: "video",
         duration: "28 mins"
       },
       {
         id: "1VQ0eXh7XzSK1hIV2SlSG4D7fPPjXNNww",
-        title: "লেকচার ৩ (Body Paragraphs)",
+        title: "Lecture 3 (Body Paragraphs)",
         type: "video",
         duration: "32 mins"
       },
       {
         id: "1y6WNVuRvnIAcV7mvEaxQcjkGaR5bP9gV",
-        title: "লেকচার ৪ (Conclusion)",
+        title: "Lecture 4 (Conclusion)",
         type: "video",
         duration: "24 mins"
       },
       {
         id: "1S0H0aYh9ljYXKNUQgnxPkvPyOy3oCVTc",
-        title: "লেকচার ৫ (Misconceptions)",
+        title: "Lecture 5 (Misconceptions)",
         type: "video",
         duration: "20 mins"
       },
       {
         id: "15-G7RbsGBEvieNZ57Y5mh4uBcSuEVdIE",
-        title: "লেকচার ৬ (Key points you must follow for Writing Task 2)",
+        title: "Lecture 6 (Key points you must follow for Writing Task 2)",
         type: "video",
         duration: "33 mins"
       }

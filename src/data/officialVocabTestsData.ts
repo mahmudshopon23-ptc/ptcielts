@@ -11,7 +11,7 @@ export interface VocabWordItem {
   exampleSentence: string;
 }
 
-export const VOCAB_2500_PDF_URL = "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/ADVANCE%20VOCAB/IELTS_Vocab_2500.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9BRFZBTkNFIFZPQ0FCL0lFTFRTX1ZvY2FiXzI1MDAucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4OTc5ODQ2MSwiZXhwIjoyMTA1MTU4NDYxfQ.eNVTdI9VosibwOekQNpwRkv7EFaYF74hBjoJNYtyd6c";
+export const VOCAB_2500_PDF_URL = "/api/resource-pdf?type=vocab";
 
 export const officialVocabList: VocabWordItem[] = [
   {

@@ -261,6 +261,19 @@
       "is_submitted": true,
       "is_simulated": false,
       "updated_at": "2026-09-08T06:17:37.613Z"
+    },
+    "ptc_guest_n3fl6d16o_3": {
+      "user_id": "ptc_guest_n3fl6d16o",
+      "test_id": 3,
+      "answers": {},
+      "flags": {},
+      "highlights": [],
+      "q_highlights": [],
+      "time_left": 3361,
+      "elapsed_time": 0,
+      "is_submitted": false,
+      "is_simulated": false,
+      "updated_at": "2026-10-15T12:34:33.071Z"
     }
   },
   "manual_payments": [

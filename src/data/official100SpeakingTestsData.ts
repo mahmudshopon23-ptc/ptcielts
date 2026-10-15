@@ -11,7 +11,7 @@ export interface OfficialSpeakingTestItem {
   part3: string[];
 }
 
-export const OFFICIAL_100_SPEAKING_PDF_URL = "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/SPEAKING%20PRACTICE%20ASSET/100%20SPEAKING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9TUEVBS0lORyBQUkFDVElDRSBBU1NFVC8xMDAgU1BFQUtJTkcgVEVTVC5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzg4MjY2NDk1LCJleHAiOjIxMDM2MjY0OTV9.q-QU2nGsVB87tHBd9sDe51EcQ7C3qCadMg9pz-NMXDA";
+export const OFFICIAL_100_SPEAKING_PDF_URL = "/api/resource-pdf?type=speaking";
 
 export const official100SpeakingTestsList: OfficialSpeakingTestItem[] = [
   {

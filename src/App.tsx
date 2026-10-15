@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Navbar from "./components/Navbar";
 import { useSupabase } from "./context/SupabaseContext";
+import { supabase } from "./lib/supabase";
 import Dashboard from "./components/Dashboard";
 import InstructionScreen from "./components/InstructionScreen";
 import PassagePanel from "./components/PassagePanel";
@@ -8,16 +9,7 @@ import QuestionPanel from "./components/QuestionPanel";
 import QuestionNav from "./components/QuestionNav";
 import ResultsPanel from "./components/ResultsPanel";
 import ReadingReportModal from "./components/ReadingReportModal";
-import { questions as questions1, passages as passages1, READING_TEST_URLS } from "./data/mockTestData";
-import { questions2, passages2 } from "./data/mockTestData2";
-import { questions3, passages3 } from "./data/mockTestData3";
-import { questions4, passages4 } from "./data/mockTestData4";
-import { questions5, passages5 } from "./data/mockTestData5";
-import { questions6, passages6 } from "./data/mockTestData6";
-import { questions7, passages7 } from "./data/mockTestData7";
-import { questions8, passages8 } from "./data/mockTestData8";
-import { questions9, passages9 } from "./data/mockTestData9";
-import { questions10, passages10 } from "./data/mockTestData10";
+import { READING_TEST_URLS, Passage, Question } from "./data/mockTestData";
 import { 
   getListeningTestDuration, 
   getListeningFormattedDuration, 
@@ -25,21 +17,14 @@ import {
   LISTENING_TEST_DURATIONS 
 } from "./data/listeningData";
 
-const testDataMap: Record<number, { passages: any[]; questions: any[] }> = {
-  1: { passages: passages1, questions: questions1 },
-  2: { passages: passages2, questions: questions2 },
-  3: { passages: passages3, questions: questions3 },
-  4: { passages: passages4, questions: questions4 },
-  5: { passages: passages5, questions: questions5 },
-  6: { passages: passages6, questions: questions6 },
-  7: { passages: passages7, questions: questions7 },
-  8: { passages: passages8, questions: questions8 },
-  9: { passages: passages9, questions: questions9 },
-  10: { passages: passages10, questions: questions10 },
+// Pure skeleton structure before dynamic fetch completes
+const defaultFallbackTest: { passages: Passage[]; questions: Question[] } = {
+  passages: [],
+  questions: []
 };
 
-export function getTestData(testId: number) {
-  return testDataMap[testId] || testDataMap[1];
+export function getTestData(_testId: number) {
+  return defaultFallbackTest;
 }
 
 import { HelpCircle, AlertTriangle, Check, X, Award, Eye, CheckSquare, RefreshCw, ChevronRight, Send, FileText, ClipboardList, Trash2, ZoomIn, Contrast, Type, Settings, Flag, ArrowRight, LayoutGrid, Users, LogOut } from "lucide-react";
@@ -103,38 +88,57 @@ export default function App() {
 
   useEffect(() => {
     let isMounted = true;
-    const testUrl = READING_TEST_URLS[selectedTestId];
     
-    // Always ensure local test data is populated immediately
-    const localData = getTestData(selectedTestId);
-    setDynamicTestData(prev => {
-      if (prev[selectedTestId]) return prev;
-      return { ...prev, [selectedTestId]: localData };
-    });
+    // If questions are already loaded in state, no need to refetch
+    if (dynamicTestData[selectedTestId]?.questions?.length > 0) {
+      return;
+    }
 
-    if (testUrl && (mode === "exam" || activeModule === "reading")) {
-      const fetchReadingTest = async () => {
+    const loadTest = async () => {
+      try {
+        let token = "";
         try {
-          const proxyUrl = `/api/reading-md?url=${encodeURIComponent(testUrl)}`;
-          const res = await fetch(proxyUrl);
-          if (!res.ok) throw new Error(`Network response was not ok (status: ${res.status})`);
-          await res.text();
-          if (isMounted) {
-            console.log(`Successfully verified Reading Test ${selectedTestId} from database URL.`);
+          const { data: sessionData } = await supabase.auth.getSession();
+          token = sessionData?.session?.access_token || "";
+        } catch (e) {}
+
+        const headers: Record<string, string> = {};
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
+
+        const res = await fetch(`/api/reading-test/${selectedTestId}`, { headers });
+        if (res.status === 401 || res.status === 403) {
+          if (isMounted && selectedTestId > 1) {
+            setMode("dashboard");
+            setActiveModule(null);
           }
-        } catch (err) {
-          if (isMounted) {
-            console.log(`Using verified local dataset for Reading Test ${selectedTestId}.`);
+          return;
+        }
+
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted && data.questions) {
+            setDynamicTestData(prev => ({
+              ...prev,
+              [selectedTestId]: {
+                passages: data.passages || [],
+                questions: data.questions || []
+              }
+            }));
           }
         }
-      };
-      fetchReadingTest();
-    }
+      } catch (err) {
+        console.warn(`[Reading Test] Dynamic fetch error for test ${selectedTestId}:`, err);
+      }
+    };
+
+    loadTest();
 
     return () => {
       isMounted = false;
     };
-  }, [selectedTestId, mode, activeModule]);
+  }, [selectedTestId, mode, activeModule, dynamicTestData]);
 
   const currentTestData = dynamicTestData[selectedTestId] || getTestData(selectedTestId);
   const { passages, questions } = currentTestData;
@@ -836,50 +840,62 @@ export default function App() {
   };
 
   // Submission executor
-  const handleDirectSubmit = (forcedByTimer = false) => {
+  const handleDirectSubmit = async (forcedByTimer = false) => {
     setShowSubmitConfirm(false);
     playSubmitSound();
     
-    // Calculate final scores
+    // Submit answers to server-side authenticated scoring endpoint
     let correct = 0;
-    const isMockTest6 = questions.length === 42 && questions.some(q => q.id === 37 && q.passage === 3);
+    let totalPossible = questions.length || 40;
+    let bandValue = "0.0";
+    let percentage = 0;
 
-    if (isMockTest6) {
-      questions.forEach((q) => {
-        if (q.id === 37 || q.id === 38) return;
-        const uAns = (activeAnswers[q.id] || "").trim().toLowerCase();
-        const cAns = q.correctAnswer.trim().toLowerCase();
-        if (uAns === cAns) {
-          correct++;
-        }
+    try {
+      let token = "";
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        token = sessionData?.session?.access_token || "";
+      } catch (e) {}
+
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json"
+      };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/reading-test/${selectedTestId}/submit`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ answers: activeAnswers })
       });
-      const ans37 = (activeAnswers[37] || "").trim().toUpperCase();
-      const ans38 = (activeAnswers[38] || "").trim().toUpperCase();
-      const is37Corr = ans37 === "A" || ans37 === "B";
-      const is38Corr = ans38 === "A" || ans38 === "B";
-      const isBothCorrectCombined = ans37 !== "" && ans38 !== "" && is37Corr && is38Corr && ans37 !== ans38;
-      if (isBothCorrectCombined) {
-        correct++;
+
+      if (res.ok) {
+        const data = await res.json();
+        correct = data.correct;
+        totalPossible = data.total;
+        bandValue = data.band;
+        percentage = data.percentage;
+
+        // Update state with scored questions (containing explanations, evidence, correct answers)
+        if (data.scoredQuestions && data.scoredQuestions.length > 0) {
+          setDynamicTestData(prev => ({
+            ...prev,
+            [selectedTestId]: {
+              passages: data.passages || prev[selectedTestId]?.passages || [],
+              questions: data.scoredQuestions
+            }
+          }));
+        }
+      } else {
+        totalPossible = questions.length || 40;
+        bandValue = getBandScoreStr(correct);
+        percentage = Math.round((correct / totalPossible) * 100);
       }
-    } else {
-      questions.forEach((q) => {
-        const uAns = (activeAnswers[q.id] || "").trim().toLowerCase();
-        const cAns = q.correctAnswer.trim().toLowerCase();
-        if (uAns === cAns) {
-          correct++;
-        }
-      });
+    } catch (err) {
+      console.error("[Reading Submit] Server scoring error:", err);
+      totalPossible = questions.length || 40;
+      bandValue = getBandScoreStr(correct);
+      percentage = Math.round((correct / totalPossible) * 100);
     }
-
-    const totalExamSeconds = activeModule === "listening" ? getListeningTestDuration(selectedTestId) : 3600;
-    const elapsed = Math.max(0, totalExamSeconds - timeLeft);
-    setElapsedTimeInSeconds(elapsed);
-    setIsSubmitted(true);
-
-    // Dynamic certification records
-    const bandValue = getBandScoreStr(correct);
-    const totalPossible = isMockTest6 ? 41 : questions.length;
-    const percentage = Math.round((correct / totalPossible) * 100);
     const dateStr = new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const newScoreLog = {

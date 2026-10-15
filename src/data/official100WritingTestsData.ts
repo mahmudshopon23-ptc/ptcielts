@@ -20,7 +20,7 @@ export interface OfficialWritingTestItem {
   };
 }
 
-export const OFFICIAL_100_WRITING_PDF_URL = "https://khglrnxrjregrqjlcwib.supabase.co/storage/v1/object/sign/Practice%20Asset/WRITING%20PRACTICE%20ASSET/1OO%20WRITING%20TEST.pdf?token=eyJraWQiOiIwNjViOGFlOC01OTU3LTQ0MTUtYWQ0Zi03MjdkMjUwOWUxMDIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJQcmFjdGljZSBBc3NldC9XUklUSU5HIFBSQUNUSUNFIEFTU0VULzFPTyBXUklUSU5HIFRFU1QucGRmIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc4ODI2MTU4NywiZXhwIjoyMTAzNjIxNTg3fQ.cLf84YEEFQohqSX6h5uR5h4CT5pSbQjzJDRrff7YbHA";
+export const OFFICIAL_100_WRITING_PDF_URL = "/api/resource-pdf?type=writing";
 
 export const official100WritingTestsList: OfficialWritingTestItem[] = [
   {

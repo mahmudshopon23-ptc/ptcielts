@@ -491,8 +491,8 @@ export default function Dashboard({
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<{ id: string; name: string; price: number; duration: string } | null>(null);
   const [hoveredPlanId, setHoveredPlanId] = useState<string | null>(null);
-  const [paymentStep, setPaymentStep] = useState<"methods" | "details" | "success" | "manual_bkash">("methods");
-  const [paymentMethod, setPaymentMethod] = useState<"bkash" | "nagad" | "rocket" | "card">("bkash");
+  const [paymentStep, setPaymentStep] = useState<"methods" | "success" | "manual_bkash">("manual_bkash");
+  const [paymentMethod, setPaymentMethod] = useState<"bkash">("bkash");
   const [mobileWalletNumber, setMobileWalletNumber] = useState("");
   const [paymentPin, setPaymentPin] = useState("");
   const [paymentError, setPaymentError] = useState("");
@@ -999,7 +999,10 @@ export default function Dashboard({
               onUpgradeClick={(plan) => {
                 if (plan) {
                   setSelectedPlan(plan);
-                  setPaymentStep("methods");
+                  setPaymentStep("manual_bkash");
+                  setTxnId("");
+                  setScreenshotBase64(null);
+                  setPaymentError("");
                   setShowPaymentModal(true);
                 } else {
                   handleNavClick("subscription");
@@ -1952,9 +1955,9 @@ export default function Dashboard({
                               setShowAuthModal(true);
                             } else {
                               setSelectedPlan(plan);
-                              setPaymentStep("methods");
-                              setMobileWalletNumber("");
-                              setPaymentPin("");
+                              setPaymentStep("manual_bkash");
+                              setTxnId("");
+                              setScreenshotBase64(null);
                               setPaymentError("");
                               setShowPaymentModal(true);
                             }
@@ -2299,27 +2302,27 @@ export default function Dashboard({
                         Payment Method
                       </span>
 
-                      {/* Single payment method: bKash only */}
+                      {/* Single payment method: bKash (Personal) only */}
                       <div className="w-full">
                         <div
                           className="p-4 rounded-2xl border-2 text-left flex items-center justify-between bg-[#e2126b]/5 border-[#e2126b] ring-2 ring-[#e2126b]/20 shadow-xs"
                         >
                           <div className="flex items-center gap-3.5">
                             <div className="p-1 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-center">
-                              <PaymentMethodLogo method="bkash" height={28} width={80} />
+                              <BkashBadge height={28} width={80} />
                             </div>
                             <div>
                               <span className="text-xs font-sans font-black text-stone-900 dark:text-stone-100 block">
-                                bKash Mobile Wallet
+                                bKash Personal Wallet
                               </span>
                               <span className="text-[10px] font-serif text-stone-500 dark:text-stone-400 block mt-0.5">
-                                Send Money & instant verification via bKash TxnID
+                                Send Money to 01703423364 &amp; submit TrxID for verification
                               </span>
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 text-[#e2126b] font-mono text-[10px] font-bold uppercase tracking-wider bg-[#e2126b]/10 px-2.5 py-1 rounded-full">
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                            <span>Selected</span>
+                            <span>Exclusive Method</span>
                           </div>
                         </div>
                       </div>
@@ -2338,111 +2341,15 @@ export default function Dashboard({
                     </div>
                   )}
 
-                  {paymentStep === "details" && (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-550 font-bold block">
-                          {paymentMethod === "card" ? "Card Details" : `${paymentMethod.toUpperCase()} Mobile Wallet Details`}
-                        </span>
-                        <button
-                          onClick={() => setPaymentStep("methods")}
-                          className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold hover:underline"
-                        >
-                          Change Method
-                        </button>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-550 font-bold block">
-                            {paymentMethod === "card" ? "Card Number" : "Mobile Wallet Number (11 digits)"}
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            maxLength={paymentMethod === "card" ? 19 : 11}
-                            value={mobileWalletNumber}
-                            onChange={(e) => setMobileWalletNumber(e.target.value.replace(/\D/g, ""))}
-                            placeholder={paymentMethod === "card" ? "4111 2222 3333 4444" : "e.g. 01712345678"}
-                            className="w-full px-4 py-2.5 bg-stone-50/50 dark:bg-stone-950 border border-stone-250 dark:border-stone-800 rounded-lg text-xs text-stone-850 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 font-mono font-bold"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-550 font-bold block">
-                            {paymentMethod === "card" ? "Security Code (CVV)" : "Security PIN"}
-                          </label>
-                          <input
-                            type="password"
-                            required
-                            maxLength={paymentMethod === "card" ? 3 : 5}
-                            value={paymentPin}
-                            onChange={(e) => setPaymentPin(e.target.value.replace(/\D/g, ""))}
-                            placeholder={paymentMethod === "card" ? "123" : "• • • • •"}
-                            className="w-full px-4 py-2.5 bg-stone-50/50 dark:bg-stone-950 border border-stone-250 dark:border-stone-800 rounded-lg text-xs text-stone-850 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 font-mono font-bold"
-                          />
-                        </div>
-
-                        <button
-                          onClick={async () => {
-                            if (mobileWalletNumber.length < 11 && paymentMethod !== "card") {
-                              setPaymentError("Please enter a valid 11-digit mobile wallet number.");
-                              return;
-                            }
-                            if (paymentPin.length < 3) {
-                              setPaymentError("Please enter a secure wallet PIN or security CVV code.");
-                              return;
-                            }
-
-                            setPaymentLoading(true);
-                            setPaymentError("");
-                            try {
-                              localStorage.setItem("ptc_payment_method", paymentMethod);
-                              localStorage.setItem("ptc_wallet_number", paymentMethod === "card" ? "Credit/Debit Card" : mobileWalletNumber);
-                              
-                              await new Promise((resolve) => setTimeout(resolve, 1500));
-                              await upgradeSubscription(selectedPlan.id);
-                              
-                              localStorage.removeItem("ptc_payment_method");
-                              localStorage.removeItem("ptc_wallet_number");
-                              setPaymentStep("success");
-                            } catch (err) {
-                              setPaymentError("Transaction refused by upstream mobile ledger. Check balance.");
-                            } finally {
-                              setPaymentLoading(false);
-                            }
-                          }}
-                          disabled={paymentLoading}
-                          className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition duration-200 cursor-pointer shadow-xs mt-4 flex items-center justify-center gap-1.5 font-mono uppercase text-[10px] tracking-wider"
-                        >
-                          {paymentLoading ? (
-                            <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                          ) : (
-                            <>
-                              <CheckCircle2 className="h-4 w-4" />
-                              <span>CONFIRM PAYMENT AND UNLOCK</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
                   {paymentStep === "manual_bkash" && (
                     <div className="space-y-4 text-left">
                       <div className="flex items-center justify-between border-b border-stone-150 dark:border-stone-800 pb-2">
                         <div className="flex items-center gap-2">
                           <BkashBadge width={64} height={22} />
                           <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
-                            bKash Payment Details
+                            bKash Payment Details (Personal: 01703423364)
                           </span>
                         </div>
-                        <button
-                          onClick={() => setPaymentStep("methods")}
-                          className="text-[10px] font-mono text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 font-bold hover:underline cursor-pointer"
-                        >
-                          Back
-                        </button>
                       </div>
 
                       {/* Payment Instructions */}
@@ -2679,7 +2586,7 @@ export default function Dashboard({
                       <button
                         onClick={() => {
                           setShowPaymentModal(false);
-                          setPaymentStep("methods");
+                          setPaymentStep("manual_bkash");
                           setManualSuccessDetail(null);
                         }}
                         className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer font-mono uppercase text-[10px] tracking-wider"

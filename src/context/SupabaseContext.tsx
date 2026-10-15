@@ -744,10 +744,19 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const paymentMethodStr = localStorage.getItem("ptc_payment_method") || "bKash";
       const walletNumberStr = localStorage.getItem("ptc_wallet_number") || "";
 
+      let token = "";
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        token = sessionData.session?.access_token || "";
+      } catch (tokenErr) {
+        console.warn("[Purchase Notification] Could not retrieve session token:", tokenErr);
+      }
+
       fetch("/api/notify-purchase", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           candidateName: candidateName || "Mahmud Hossain Shopon",

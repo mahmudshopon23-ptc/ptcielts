@@ -11,12 +11,7 @@ import {
   Sparkles,
   Video,
   FileText,
-  Download,
-  ExternalLink,
-  RefreshCw,
-  Eye,
-  Sliders,
-  AlertCircle
+  RefreshCw
 } from "lucide-react";
 import { motion } from "motion/react";
 import { OFFICIAL_COURSE_MODULES, CourseLesson, IELTS_FULL_COURSE_COVER_IMAGE } from "../data/courseData";
@@ -323,56 +318,6 @@ export default function CourseSection({
               <h2 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
                 {selectedLesson.title}
               </h2>
-            </div>
-
-            {/* Quick Actions & View Mode Toggle */}
-            <div className="flex items-center space-x-2">
-              {/* External Direct Drive Link */}
-              <a
-                href={driveDirectLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
-                title="Open in Google Drive in new tab"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Drive View</span>
-              </a>
-
-              {/* Download File */}
-              <a
-                href={directStreamUrl}
-                download
-                className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
-                title="Download video or document"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Download</span>
-              </a>
-
-              {/* Player Mode Switcher (for videos) */}
-              {selectedLesson.type === "video" && (
-                <button
-                  onClick={() => {
-                    setPlayerMode(prev => prev === "native" ? "drive_embed" : "native");
-                    setVideoError(false);
-                  }}
-                  className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900 transition cursor-pointer"
-                  title="Switch between Direct Fast Stream and Google Drive player"
-                >
-                  <Sliders className="h-3.5 w-3.5" />
-                  <span>{playerMode === "native" ? "Drive Mode" : "Fast Stream"}</span>
-                </button>
-              )}
-
-              {/* Native Fullscreen Toggle */}
-              <button
-                onClick={() => setIsFullscreen(!isFullscreen)}
-                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer shrink-0"
-                title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Video"}
-              >
-                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              </button>
             </div>
           </div>
 
