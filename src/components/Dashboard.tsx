@@ -491,6 +491,7 @@ export default function Dashboard({
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<{ id: string; name: string; price: number; duration: string } | null>(null);
   const [hoveredPlanId, setHoveredPlanId] = useState<string | null>(null);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [paymentStep, setPaymentStep] = useState<"methods" | "success" | "manual_bkash">("manual_bkash");
   const [paymentMethod, setPaymentMethod] = useState<"bkash">("bkash");
   const [mobileWalletNumber, setMobileWalletNumber] = useState("");
@@ -1828,24 +1829,41 @@ export default function Dashboard({
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
-            className="w-full max-w-7xl mx-auto py-4 sm:py-8 text-left"
+            className="w-full max-w-6xl mx-auto py-6 sm:py-12 px-4 sm:px-6 text-left relative"
             id="premium-pricing-plans-section"
           >
-            {/* Clean Centered Header */}
-            <div className="text-center mb-10">
-              <h3 className="font-serif text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-                Subscriptions &amp; Plans
-              </h3>
+            {/* 1. TOP HEADER (SCREENSHOT 1) */}
+            <div className="relative pt-4 pb-12 sm:pb-16 text-center">
+              {/* Soft background blue glow */}
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] max-w-full h-[320px] bg-gradient-to-b from-blue-100/70 via-indigo-50/40 to-transparent dark:from-blue-900/20 dark:via-indigo-950/10 dark:to-transparent blur-3xl -z-10 pointer-events-none rounded-full" />
+
+              {/* Pill badge: 💳 Pricing */}
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-blue-100 dark:border-slate-700 shadow-2xs text-blue-600 dark:text-blue-400 text-xs sm:text-sm font-semibold mb-5">
+                <span className="text-base leading-none">💳</span>
+                <span>Pricing</span>
+              </div>
+
+              {/* Main Headline */}
+              <h2 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white font-sans tracking-tight mb-4">
+                Invest in your target band
+              </h2>
+
+              {/* Subtitle */}
+              <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+                Start free, upgrade when you're ready. Every plan includes the real exam interface and instant band scores.
+              </p>
             </div>
 
-            {/* Pricing Cards Grid - Exactly matched with Home section */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto items-stretch">
+            {/* 2. THREE PRICING CARDS (SCREENSHOT 3) */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 max-w-6xl mx-auto items-stretch">
               {[
                 { 
                   id: "practice_1_month_699", 
                   name: "1 Month Practice Pass", 
+                  subtitle: "Start your IELTS journey",
                   price: 699, 
                   duration: "30 Days", 
+                  durationLabel: "/month",
                   features: [
                     "Full Mock Tests: Unlimited complete exam simulations",
                     "Individual Desks: Listening, Reading, Writing & Speaking",
@@ -1858,8 +1876,11 @@ export default function Dashboard({
                 { 
                   id: "complete_1_month_999", 
                   name: "1 Month Complete + Course", 
+                  subtitle: "For serious test takers",
                   price: 999, 
                   duration: "30 Days", 
+                  durationLabel: "/month",
+                  popular: true,
                   features: [
                     "Full IELTS Academic Course: Video masterclasses",
                     "All Practice Features: Everything from 699 ৳ package",
@@ -1867,14 +1888,15 @@ export default function Dashboard({
                     "Individual Desks: Listening, Reading, Writing & Speaking",
                     "All Resources: Writing, Speaking & Vocabulary Desks",
                     "Real-Time AI Evaluation: Instant scoring & Leaderboard"
-                  ],
-                  popular: true
+                  ]
                 },
                 { 
                   id: "complete_3_months_2199", 
                   name: "3 Months Complete Scholar", 
+                  subtitle: "Maximum support & results",
                   price: 2199, 
                   duration: "90 Days", 
+                  durationLabel: "/3 months",
                   features: [
                     "90 Days Extended Validity: 3 full months access",
                     "Academic Course: Full IELTS Academic Video Course",
@@ -1886,57 +1908,111 @@ export default function Dashboard({
                 }
               ].map((plan) => {
                 const isActivePlan = user?.subscriptionStatus === plan.id;
-                const isHovered = hoveredPlanId === plan.id;
-                const isAnyHovered = hoveredPlanId !== null;
-                const isOtherHovered = isAnyHovered && !isHovered;
+
+                if (plan.popular) {
+                  return (
+                    <motion.div 
+                      key={plan.id}
+                      whileHover={{ y: -6 }}
+                      transition={{ duration: 0.2 }}
+                      className="bg-[#0b63e5] rounded-[28px] p-8 sm:p-9 flex flex-col justify-between relative shadow-2xl shadow-blue-500/30 text-white cursor-pointer"
+                    >
+                      {/* Floating MOST POPULAR badge */}
+                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-white text-blue-600 font-bold text-[11px] font-sans px-4 py-1.5 rounded-full shadow-md flex items-center gap-1.5 uppercase tracking-wider border border-blue-100 z-10 whitespace-nowrap">
+                        <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                        <span>MOST POPULAR</span>
+                      </div>
+
+                      <div>
+                        <h3 className="text-2xl font-bold text-white tracking-tight">
+                          {plan.name}
+                        </h3>
+                        <p className="text-blue-100/90 text-sm mt-1 mb-6 font-normal">
+                          {plan.subtitle}
+                        </p>
+
+                        <div className="flex items-baseline mb-6 font-sans">
+                          <span className="text-4xl sm:text-5xl font-black text-white tracking-tight">
+                            ৳{plan.price}
+                          </span>
+                          <span className="text-blue-100/80 text-sm font-medium ml-1.5">
+                            {plan.durationLabel}
+                          </span>
+                        </div>
+
+                        {/* Feature list */}
+                        <ul className="space-y-4 my-8">
+                          {plan.features.map((feat, fidx) => (
+                            <li key={fidx} className="flex items-start gap-3 text-sm text-white font-medium leading-snug">
+                              <Check className="w-5 h-5 text-white shrink-0 mt-0.5 stroke-[2.5]" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div>
+                        {isActivePlan ? (
+                          <div className="w-full py-3.5 px-6 bg-white/20 text-white border border-white/40 rounded-2xl text-xs font-bold font-mono uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-xs">
+                            <CheckCircle2 className="w-4 h-4 text-white" />
+                            <span>ACTIVE SUBSCRIPTION</span>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              if (user?.isAnonymous) {
+                                setAuthError("Please log in with Gmail or Email first to purchase a Premium Plan.");
+                                setShowAuthModal(true);
+                              } else {
+                                setSelectedPlan(plan);
+                                setPaymentStep("manual_bkash");
+                                setTxnId("");
+                                setScreenshotBase64(null);
+                                setPaymentError("");
+                                setShowPaymentModal(true);
+                              }
+                            }}
+                            className="w-full bg-white hover:bg-blue-50 text-blue-600 font-bold py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 text-sm shadow-md transition-all cursor-pointer group"
+                          >
+                            <span>Go Pro</span>
+                            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform text-blue-600" />
+                          </button>
+                        )}
+                      </div>
+                    </motion.div>
+                  );
+                }
 
                 return (
                   <motion.div 
                     key={plan.id}
-                    onMouseEnter={() => setHoveredPlanId(plan.id)}
-                    onMouseLeave={() => setHoveredPlanId(null)}
-                    whileHover={{ y: -6, scale: 1.01 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 350,
-                      damping: 25,
-                    }}
-                    className={`${
-                      plan.popular 
-                        ? "pricing-card-active p-6 rounded-2xl flex flex-col justify-between relative shadow-xl border-2 border-blue-500 dark:border-sky-400 cursor-pointer" 
-                        : "bg-slate-50 dark:bg-slate-850 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg"
-                    }`}
+                    whileHover={{ y: -6 }}
+                    transition={{ duration: 0.2 }}
+                    className="bg-white dark:bg-slate-900 rounded-[28px] p-8 sm:p-9 border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-none flex flex-col justify-between transition-all hover:shadow-2xl cursor-pointer"
                   >
-                    {plan.popular && (
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-600 text-[9px] font-mono font-black px-3 py-1 rounded-full uppercase tracking-widest text-white shadow-md border border-blue-400/40">
-                        MOST POPULAR
-                      </div>
-                    )}
-
                     <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <h4 className={`text-lg font-black font-serif ${plan.popular ? "text-white" : "text-blue-950 dark:text-sky-300"}`}>
-                          {plan.name}
-                        </h4>
-                        <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                          plan.popular ? "text-sky-200 bg-blue-800/60 border border-blue-400/20" : "text-slate-500 dark:text-slate-400 bg-slate-200/60 dark:bg-slate-800"
-                        }`}>
-                          {plan.duration}
+                      <h3 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                        {plan.name}
+                      </h3>
+                      <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 mb-6 font-normal">
+                        {plan.subtitle}
+                      </p>
+
+                      <div className="flex items-baseline mb-6 font-sans">
+                        <span className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
+                          ৳{plan.price}
+                        </span>
+                        <span className="text-slate-500 dark:text-slate-400 text-sm font-medium ml-1.5">
+                          {plan.durationLabel}
                         </span>
                       </div>
 
-                      <div className={`text-3xl sm:text-4xl font-black my-4 flex items-baseline font-mono ${plan.popular ? "text-white" : "text-slate-900 dark:text-white"}`}>
-                        {plan.price} <span className="text-lg ml-1.5 font-serif">৳ <span className={`text-[11px] font-sans font-normal ml-1 uppercase ${plan.popular ? "text-sky-200/70" : "text-slate-400"}`}>BDT</span></span>
-                      </div>
-
-                      {/* Feature checklist */}
-                      <ul className={`space-y-2.5 pt-3 border-t mb-6 ${plan.popular ? "border-blue-400/30" : "border-slate-200/60 dark:border-slate-800"}`}>
+                      {/* Feature list */}
+                      <ul className="space-y-4 my-8">
                         {plan.features.map((feat, fidx) => (
-                          <li key={fidx} className="flex gap-2 items-start text-xs">
-                            <Check className={`w-4 h-4 shrink-0 mt-0.5 ${plan.popular ? "text-sky-300" : "text-emerald-500"}`} />
-                            <span className={plan.popular ? "text-slate-100" : "text-slate-700 dark:text-slate-300"}>
-                              {feat}
-                            </span>
+                          <li key={fidx} className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 font-medium leading-snug">
+                            <Check className="w-5 h-5 text-blue-600 shrink-0 mt-0.5 stroke-[2.5]" />
+                            <span>{feat}</span>
                           </li>
                         ))}
                       </ul>
@@ -1944,8 +2020,9 @@ export default function Dashboard({
 
                     <div>
                       {isActivePlan ? (
-                        <div className="w-full py-2.5 bg-emerald-500 text-white rounded-xl text-xs font-bold font-mono uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-sm">
-                          <CheckCircle2 className="w-4 h-4" /> ACTIVE SUBSCRIPTION
+                        <div className="w-full py-3.5 px-6 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl text-xs font-bold font-mono uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-xs">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <span>ACTIVE SUBSCRIPTION</span>
                         </div>
                       ) : (
                         <button
@@ -1962,16 +2039,74 @@ export default function Dashboard({
                               setShowPaymentModal(true);
                             }
                           }}
-                          className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-wider transition cursor-pointer shadow-sm"
+                          className="w-full bg-white dark:bg-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 font-bold py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 text-sm shadow-xs hover:border-slate-300 dark:hover:border-slate-600 transition-all cursor-pointer group"
                         >
-                          <CreditCard className="w-4 h-4" />
-                          <span>UPGRADE NOW</span>
+                          <span>Go Pro</span>
+                          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform text-slate-700 dark:text-slate-300" />
                         </button>
                       )}
                     </div>
                   </motion.div>
                 );
               })}
+            </div>
+
+            {/* 3. PRICING QUESTIONS (SCREENSHOT 2) */}
+            <div className="mt-20 sm:mt-24 max-w-3xl mx-auto">
+              <div className="text-center mb-8">
+                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight font-sans">
+                  Pricing Questions
+                </h3>
+              </div>
+
+              <div className="space-y-3.5">
+                {[
+                  {
+                    question: "Can I switch plans anytime?",
+                    answer: "Yes, you can upgrade your plan at any time. When you upgrade, your new access validity and features are added immediately to your account upon bKash transaction confirmation."
+                  },
+                  {
+                    question: "Is there a free trial for Pro?",
+                    answer: "You can start completely free with IELTS Mock Test 1, which includes full Listening and Reading test modules without paying. Upgrading to Pro unlocks unlimited tests, complete video courses, and instant AI evaluations for Writing and Speaking."
+                  },
+                  {
+                    question: "Do you offer student discounts?",
+                    answer: "All our plans are specifically priced with student affordability in mind. Our 3 Months Complete Scholar package offers our highest discount of over 30% savings compared to single-month renewals."
+                  },
+                  {
+                    question: "What payment methods do you accept?",
+                    answer: "We accept payments directly via bKash Personal and Merchant Send Money or Payment. Simply enter your bKash Transaction ID (TrxID) or upload the payment screenshot to activate your account."
+                  }
+                ].map((faq, idx) => {
+                  const isOpen = openFaqIndex === idx;
+                  return (
+                    <div
+                      key={idx}
+                      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all overflow-hidden"
+                    >
+                      <button
+                        onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                        className="w-full px-6 py-4 sm:py-5 flex items-center justify-between text-left cursor-pointer select-none"
+                      >
+                        <span className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
+                          {faq.question}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 shrink-0 ml-4 transition-transform duration-200 ${
+                            isOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {isOpen && (
+                        <div className="px-6 pb-5 pt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800">
+                          {faq.answer}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </motion.div>
         )}
