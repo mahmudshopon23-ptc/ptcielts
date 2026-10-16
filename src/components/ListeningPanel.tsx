@@ -31,7 +31,7 @@ import {
   ArrowRight
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { getListeningTestDuration, listeningQuestions } from "../data/listeningData";
+import { getListeningTestDuration, Question } from "../data/listeningData";
 import { checkQuestionAnswer } from "./QuestionPanel";
 import Navbar from "./Navbar";
 import { supabase } from "../lib/supabase";
@@ -162,10 +162,11 @@ export default function ListeningPanel({
       }
       if (iframeLoaded) {
         pauseIframeAudio();
-        const rep = triggerEvaluation();
-        if (rep) {
-          setReportData(rep);
-        }
+        performServerEvaluation().then(rep => {
+          if (rep) {
+            setReportData(rep);
+          }
+        });
       }
     }
   }, [isSubmitted, iframeLoaded, pauseIframeAudio]);
@@ -207,6 +208,32 @@ export default function ListeningPanel({
   const [isUpgradeRequired, setIsUpgradeRequired] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isAudioPlaying, setIsAudioPlaying] = useState<boolean>(false);
+  const [sanitizedQuestions, setSanitizedQuestions] = useState<Question[]>([]);
+
+  // Secure dynamic fetch for sanitized listening questions (without answers)
+  useEffect(() => {
+    let isMounted = true;
+    async function fetchQuestions() {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData?.session?.access_token || "";
+        const headers: Record<string, string> = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
+        const res = await fetch(`/api/listening-mock-test/${testNumStr}`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted && data.questions) {
+            setSanitizedQuestions(data.questions);
+          }
+        }
+      } catch (err) {
+        console.warn("[Listening Mock] Notice fetching sanitized questions:", err);
+      }
+    }
+    fetchQuestions();
+    return () => { isMounted = false; };
+  }, [testNumStr]);
 
   // prepareListeningHtmlForIframe is imported from ../utils/listeningHtmlPrep
 
@@ -282,33 +309,75 @@ export default function ListeningPanel({
     return "0.0";
   };
 
-  // Extract evaluations from the iframe
-  const triggerEvaluation = () => {
-    const iframe = iframeRef.current;
-    if (!iframe) return null;
-    try {
-      const win = iframe.contentWindow;
-      const doc = iframe.contentDocument || win?.document;
-      if (!win || !doc) return null;
+  // Helper function to resolve the exact question number (1-40) for any iframe element
+  const resolveElementQuestionNumber = (el: HTMLElement): number | null => {
+    // 1. Direct ID check (e.g., id="q31", id="q_31", id="question-31")
+    const id = el.id || "";
+    const idMatch = id.match(/^q_?(\d+)$/i) || id.match(/question[-_]?(\d+)/i);
+    if (idMatch) {
+      const n = parseInt(idMatch[1], 10);
+      if (n >= 1 && n <= 40) return n;
+    }
 
-      // Call the checkAnswers function inside the iframe safely if present
-      try {
-        if (typeof (win as any).checkAnswers === "function") {
-          (win as any).checkAnswers();
+    // 2. Name attribute (e.g., name="q31", name="q_31", name="question-31")
+    const name = el.getAttribute("name") || "";
+    const nameMatch = name.match(/^q_?(\d+)/i) || name.match(/question[-_]?(\d+)/i);
+    if (nameMatch) {
+      const n = parseInt(nameMatch[1], 10);
+      if (n >= 1 && n <= 40) return n;
+    }
+
+    // 3. Data attributes (e.g., data-question="q31", data-question="31", data-q="31")
+    const dataQ = el.getAttribute("data-question") || el.getAttribute("data-q") || (el as any).dataset?.question || (el as any).dataset?.q || "";
+    const dataMatch = dataQ.match(/(\d+)/);
+    if (dataMatch) {
+      const n = parseInt(dataMatch[1], 10);
+      if (n >= 1 && n <= 40) return n;
+    }
+
+    // 4. Placeholder if it is purely digits 1-40 (e.g. placeholder="31")
+    const placeholder = el.getAttribute("placeholder") || "";
+    if (/^\d{1,2}$/.test(placeholder.trim())) {
+      const p = parseInt(placeholder.trim(), 10);
+      if (p >= 1 && p <= 40) return p;
+    }
+
+    // 5. Parent row / container context
+    const parent = el.closest('tr, li, .question-item, .question-block, [data-question], [data-q]');
+    if (parent) {
+      const parentDataQ = parent.getAttribute("data-question") || parent.getAttribute("data-q") || "";
+      const pMatch = parentDataQ.match(/(\d+)/);
+      if (pMatch) {
+        const n = parseInt(pMatch[1], 10);
+        if (n >= 1 && n <= 40) return n;
+      }
+
+      // Check first column in table row (e.g. "15 School" or "15")
+      const firstCol = parent.querySelector('td:first-child, th:first-child');
+      if (firstCol && firstCol !== el) {
+        const colText = firstCol.textContent?.trim() || "";
+        const colNumMatch = colText.match(/^(\d{1,2})\b/);
+        if (colNumMatch) {
+          const n = parseInt(colNumMatch[1], 10);
+          if (n >= 1 && n <= 40) return n;
         }
-      } catch (err) {
-        console.warn("Iframe native checkAnswers warning:", err);
       }
+    }
 
-      // Hide the default modal inside the iframe
-      const nativeModal = doc.getElementById('result-modal');
-      if (nativeModal) {
-        nativeModal.style.setProperty('display', 'none', 'important');
-      }
+    return null;
+  };
 
-      // Extract raw table data if generated by iframe
+  // Extract raw user answers from the interactive iframe
+  const extractUserAnswersFromIframe = (): Record<number, string> => {
+    const iframe = iframeRef.current;
+    if (!iframe) return {};
+    const win = iframe.contentWindow;
+    const doc = iframe.contentDocument || win?.document;
+    if (!win || !doc) return {};
+
+    const iframeTableMap: Record<number, { user: string; correct: string }> = {};
+    try {
       const rows = doc.querySelectorAll('#result-details table tr');
-      const iframeTableMap: Record<number, { user: string; correct: string }> = {};
       rows.forEach((row, idx) => {
         if (idx === 0) return;
         const cols = row.querySelectorAll('td');
@@ -321,313 +390,282 @@ export default function ListeningPanel({
           }
         }
       });
+    } catch (e) {}
 
-      // Get authoritative questions from listeningData.ts for this test
-      const rawNum = Number(selectedTestId) || 1;
-      const testIdNum = (rawNum >= 10 && rawNum % 10 === 0 && rawNum <= 100) ? rawNum / 10 : rawNum;
-      const authoritativeList = listeningQuestions.filter(q => (q.testId ?? 1) === testIdNum);
+    const answers: Record<number, string> = {};
+    for (let qNum = 1; qNum <= 40; qNum++) {
+      let userAns = "";
 
-      const tableData: QuestionResult[] = [];
-      let p1Correct = 0, p1Total = 0;
-      let p2Correct = 0, p2Total = 0;
-      let p3Correct = 0, p3Total = 0;
-      let p4Correct = 0, p4Total = 0;
+      // Radio buttons
+      const checkedRadio = doc.querySelector(`input[type="radio"][name="q${qNum}"]:checked, input[type="radio"][name="q_${qNum}"]:checked, input[type="radio"][name="question-${qNum}"]:checked, input[type="radio"][name="question_${qNum}"]:checked`) as HTMLInputElement | null;
+      if (checkedRadio && checkedRadio.value) {
+        userAns = checkedRadio.value.trim();
+      }
 
-      // Helper function to resolve the exact question number (1-40) for any iframe element
-      const resolveElementQuestionNumber = (el: HTMLElement): number | null => {
-        // 1. Direct ID check (e.g., id="q31", id="q_31", id="question-31")
-        const id = el.id || "";
-        const idMatch = id.match(/^q_?(\d+)$/i) || id.match(/question[-_]?(\d+)/i);
-        if (idMatch) {
-          const n = parseInt(idMatch[1], 10);
-          if (n >= 1 && n <= 40) return n;
-        }
-
-        // 2. Name attribute (e.g., name="q31", name="q_31", name="question-31")
-        const name = el.getAttribute("name") || "";
-        const nameMatch = name.match(/^q_?(\d+)/i) || name.match(/question[-_]?(\d+)/i);
-        if (nameMatch) {
-          const n = parseInt(nameMatch[1], 10);
-          if (n >= 1 && n <= 40) return n;
-        }
-
-        // 3. Data attributes (e.g., data-question="q31", data-question="31", data-q="31")
-        const dataQ = el.getAttribute("data-question") || el.getAttribute("data-q") || (el as any).dataset?.question || (el as any).dataset?.q || "";
-        const dataMatch = dataQ.match(/(\d+)/);
-        if (dataMatch) {
-          const n = parseInt(dataMatch[1], 10);
-          if (n >= 1 && n <= 40) return n;
-        }
-
-        // 4. Placeholder if it is purely digits 1-40 (e.g. placeholder="31")
-        const placeholder = el.getAttribute("placeholder") || "";
-        if (/^\d{1,2}$/.test(placeholder.trim())) {
-          const p = parseInt(placeholder.trim(), 10);
-          if (p >= 1 && p <= 40) return p;
-        }
-
-        // 5. Parent row / container context
-        const parent = el.closest('tr, li, .question-item, .question-block, [data-question], [data-q]');
-        if (parent) {
-          const parentDataQ = parent.getAttribute("data-question") || parent.getAttribute("data-q") || "";
-          const pMatch = parentDataQ.match(/(\d+)/);
-          if (pMatch) {
-            const n = parseInt(pMatch[1], 10);
-            if (n >= 1 && n <= 40) return n;
+      // Multi-select checkboxes
+      if (!userAns) {
+        const checkedBoxes = Array.from(doc.querySelectorAll(`input[type="checkbox"]:checked`)) as HTMLInputElement[];
+        const relevantBoxes = checkedBoxes.filter(cb => {
+          const cbName = cb.getAttribute("name") || "";
+          const numPart = cbName.replace(/^q_?/, "");
+          if (numPart.includes("_")) {
+            const nums = numPart.split("_").map(Number);
+            return nums.includes(qNum);
           }
-
-          // Check first column in table row (e.g. "15 School" or "15")
-          const firstCol = parent.querySelector('td:first-child, th:first-child');
-          if (firstCol && firstCol !== el) {
-            const colText = firstCol.textContent?.trim() || "";
-            const colNumMatch = colText.match(/^(\d{1,2})\b/);
-            if (colNumMatch) {
-              const n = parseInt(colNumMatch[1], 10);
-              if (n >= 1 && n <= 40) return n;
-            }
-          }
-        }
-
-        return null;
-      };
-
-      for (let qNum = 1; qNum <= 40; qNum++) {
-        // 1. Determine user answer
-        let userAns = "";
-
-        // Check radio group for question
-        const checkedRadio = doc.querySelector(`input[type="radio"][name="q${qNum}"]:checked, input[type="radio"][name="q_${qNum}"]:checked, input[type="radio"][name="question-${qNum}"]:checked, input[type="radio"][name="question_${qNum}"]:checked`) as HTMLInputElement | null;
-        if (checkedRadio && checkedRadio.value) {
-          userAns = checkedRadio.value.trim();
-        }
-
-        // Check multi-select checkboxes (e.g., name="q11_12", name="q17_18", etc.)
-        if (!userAns) {
-          const checkedBoxes = Array.from(doc.querySelectorAll(`input[type="checkbox"]:checked`)) as HTMLInputElement[];
-          const relevantBoxes = checkedBoxes.filter(cb => {
-            const cbName = cb.getAttribute("name") || "";
-            const numPart = cbName.replace(/^q_?/, "");
-            if (numPart.includes("_")) {
-              const nums = numPart.split("_").map(Number);
-              return nums.includes(qNum);
-            }
-            return numPart === String(qNum);
-          });
-          if (relevantBoxes.length > 0) {
-            userAns = relevantBoxes.map(b => b.value.trim()).join(", ");
-          }
-        }
-
-        // Check drop zone for drag & drop questions
-        if (!userAns) {
-          const dropZone = doc.querySelector(`.drop-zone[data-question="q${qNum}"], .drop-zone[data-question="${qNum}"], .drop-zone[data-q="${qNum}"]`);
-          if (dropZone) {
-            const dragItem = dropZone.querySelector('.drag-item');
-            if (dragItem) {
-              userAns = dragItem.getAttribute('data-value') || dragItem.textContent?.trim() || "";
-            }
-          }
-        }
-
-        // Check text input or select by ID or name
-        if (!userAns) {
-          const namedInput = doc.querySelector(`#q${qNum}, #q_${qNum}, [name="q${qNum}"], [name="q_${qNum}"], [name="question-${qNum}"], [data-question="q${qNum}"], [data-question="${qNum}"], [placeholder="${qNum}"]`) as HTMLInputElement | HTMLSelectElement | null;
-          if (namedInput && namedInput.value) {
-            userAns = namedInput.value.trim();
-          }
-        }
-
-        // Fallback to iframe native evaluation table
-        if (!userAns && iframeTableMap[qNum]) {
-          const mapped = iframeTableMap[qNum].user;
-          if (mapped && mapped.toLowerCase() !== "no answer" && mapped.toLowerCase() !== "unanswered") {
-            userAns = mapped;
-          }
-        }
-
-        // 2. Determine authoritative correct answer
-        const authQuestion = authoritativeList.find(item => item.id === qNum);
-        let correctAns = authQuestion?.correctAnswer?.trim() || "";
-        if (!correctAns && iframeTableMap[qNum]) {
-          correctAns = iframeTableMap[qNum].correct?.trim() || "";
-        }
-
-        // 3. Evaluate deterministically via checkQuestionAnswer
-        const evaluation = checkQuestionAnswer(userAns, correctAns);
-        const isAnsFilled = evaluation.isAnswered;
-        const isCorrect = evaluation.isCorrect;
-
-        const displayUser = isAnsFilled ? userAns : "Unanswered (Skipped)";
-        tableData.push({
-          q: qNum,
-          user: displayUser,
-          correct: correctAns,
-          isCorrect
+          return numPart === String(qNum);
         });
-
-        // Track part breakdown
-        if (qNum <= 10) {
-          p1Total++;
-          if (isCorrect) p1Correct++;
-        } else if (qNum <= 20) {
-          p2Total++;
-          if (isCorrect) p2Correct++;
-        } else if (qNum <= 30) {
-          p3Total++;
-          if (isCorrect) p3Correct++;
-        } else {
-          p4Total++;
-          if (isCorrect) p4Correct++;
+        if (relevantBoxes.length > 0) {
+          userAns = relevantBoxes.map(b => b.value.trim()).join(", ");
         }
       }
 
-      // Highlight interactive elements inside test iframe (inputs, selects, drop-zones) with EXACT question association
-      const allInteractiveElements = doc.querySelectorAll('.answer-input, input[type="text"], select, .drop-zone');
-      allInteractiveElements.forEach((el: any) => {
-        const qNum = resolveElementQuestionNumber(el);
-        if (!qNum || qNum < 1 || qNum > 40) return;
+      // Drop zones
+      if (!userAns) {
+        const dropZone = doc.querySelector(`.drop-zone[data-question="q${qNum}"], .drop-zone[data-question="${qNum}"], .drop-zone[data-q="${qNum}"]`);
+        if (dropZone) {
+          const dragItem = dropZone.querySelector('.drag-item');
+          if (dragItem) {
+            userAns = dragItem.getAttribute('data-value') || dragItem.textContent?.trim() || "";
+          }
+        }
+      }
 
-        const qItem = tableData.find(t => t.q === qNum);
-        if (!qItem) return;
+      // Text input or select
+      if (!userAns) {
+        const namedInput = doc.querySelector(`#q${qNum}, #q_${qNum}, [name="q${qNum}"], [name="q_${qNum}"], [name="question-${qNum}"], [data-question="q${qNum}"], [data-question="${qNum}"], [placeholder="${qNum}"]`) as HTMLInputElement | HTMLSelectElement | null;
+        if (namedInput && namedInput.value) {
+          userAns = namedInput.value.trim();
+        }
+      }
 
-        const isCorr = qItem.isCorrect;
-        const isFilled = qItem.user && !qItem.user.includes("Unanswered") && !qItem.user.includes("Skipped");
+      // Fallback to iframe table map if present
+      if (!userAns && iframeTableMap[qNum]) {
+        const mapped = iframeTableMap[qNum].user;
+        if (mapped && mapped.toLowerCase() !== "no answer" && mapped.toLowerCase() !== "unanswered") {
+          userAns = mapped;
+        }
+      }
 
-        if (!isFilled) {
-          el.style.setProperty('background-color', '#fff', 'important');
-          el.style.setProperty('border', '1px dashed #cbd5e1', 'important');
-          el.style.setProperty('color', '#64748b', 'important');
-          if (el.tagName === 'INPUT') el.placeholder = 'Unanswered';
-        } else if (isCorr) {
-          el.style.setProperty('background-color', '#f0fdf4', 'important');
-          el.style.setProperty('border', '2px solid #22c55e', 'important');
-          el.style.setProperty('color', '#15803d', 'important');
-          el.style.setProperty('font-weight', '700', 'important');
+      answers[qNum] = userAns;
+    }
+
+    return answers;
+  };
+
+  // Highlights iframe inputs, selects, and options based on server-verified results
+  const applyServerEvaluationHighlights = (tableData: QuestionResult[]) => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!doc) return;
+
+    const allInteractiveElements = doc.querySelectorAll('.answer-input, input[type="text"], select, .drop-zone');
+    allInteractiveElements.forEach((el: any) => {
+      const qNum = resolveElementQuestionNumber(el);
+      if (!qNum || qNum < 1 || qNum > 40) return;
+
+      const qItem = tableData.find(t => t.q === qNum);
+      if (!qItem) return;
+
+      const isCorr = qItem.isCorrect;
+      const isFilled = qItem.user && !qItem.user.includes("Unanswered") && !qItem.user.includes("Skipped");
+
+      if (!isFilled) {
+        el.style.setProperty('background-color', '#fff', 'important');
+        el.style.setProperty('border', '1px dashed #cbd5e1', 'important');
+        el.style.setProperty('color', '#64748b', 'important');
+        if (el.tagName === 'INPUT') el.placeholder = 'Unanswered';
+      } else if (isCorr) {
+        el.style.setProperty('background-color', '#f0fdf4', 'important');
+        el.style.setProperty('border', '2px solid #22c55e', 'important');
+        el.style.setProperty('color', '#15803d', 'important');
+        el.style.setProperty('font-weight', '700', 'important');
+      } else {
+        el.style.setProperty('background-color', '#fef2f2', 'important');
+        el.style.setProperty('border', '2px solid #ef4444', 'important');
+        el.style.setProperty('color', '#b91c1c', 'important');
+        el.style.setProperty('font-weight', '700', 'important');
+      }
+
+      // Remove previous badges
+      const existingBadge = el.parentNode?.querySelector(`.listening-correct-badge-q${qNum}`) || el.parentNode?.querySelector('.listening-correct-badge');
+      if (existingBadge) {
+        existingBadge.remove();
+      }
+
+      if (isCorr) {
+        const badge = doc.createElement('span');
+        badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
+        badge.style.cssText = 'display: inline-flex; align-items: center; margin-left: 8px; font-weight: 800; color: #15803d; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-family: monospace; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';
+        badge.textContent = '✓ Correct';
+        if (el.nextSibling) {
+          el.parentNode?.insertBefore(badge, el.nextSibling);
         } else {
-          el.style.setProperty('background-color', '#fef2f2', 'important');
-          el.style.setProperty('border', '2px solid #ef4444', 'important');
-          el.style.setProperty('color', '#b91c1c', 'important');
-          el.style.setProperty('font-weight', '700', 'important');
+          el.parentNode?.appendChild(badge);
         }
-
-        // Remove old badges if already injected
-        const existingBadge = el.parentNode?.querySelector(`.listening-correct-badge-q${qNum}`) || el.parentNode?.querySelector('.listening-correct-badge');
-        if (existingBadge) {
-          existingBadge.remove();
+      } else if (isFilled && qItem.correct) {
+        const badge = doc.createElement('span');
+        badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
+        badge.style.cssText = 'display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-weight: 800; font-size: 12px; font-family: monospace;';
+        badge.innerHTML = `
+          <span style="display:inline-flex;align-items:center;background-color:#fef2f2;color:#dc2626;border:1px solid #fca5a5;border-radius:6px;padding:2px 8px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">✗ Incorrect</span>
+          <span style="display:inline-flex;align-items:center;background-color:#f0fdf4;color:#15803d;border:1px solid #86efac;border-radius:6px;padding:2px 8px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">✓ Correct: ${qItem.correct}</span>
+        `;
+        if (el.nextSibling) {
+          el.parentNode?.insertBefore(badge, el.nextSibling);
+        } else {
+          el.parentNode?.appendChild(badge);
         }
-
-        // Inject accurate feedback badge
-        if (isCorr) {
-          const badge = doc.createElement('span');
-          badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
-          badge.style.cssText = 'display: inline-flex; align-items: center; margin-left: 8px; font-weight: 800; color: #15803d; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-family: monospace; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';
-          badge.textContent = '✓ Correct';
-          if (el.nextSibling) {
-            el.parentNode?.insertBefore(badge, el.nextSibling);
-          } else {
-            el.parentNode?.appendChild(badge);
-          }
-        } else if (isFilled && qItem.correct) {
-          // User gave an incorrect answer (e.g. typed BEATCH when official answer is experience)
-          const badge = doc.createElement('span');
-          badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
-          badge.style.cssText = 'display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-weight: 800; font-size: 12px; font-family: monospace;';
-          badge.innerHTML = `
-            <span style="display:inline-flex;align-items:center;background-color:#fef2f2;color:#dc2626;border:1px solid #fca5a5;border-radius:6px;padding:2px 8px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">✗ Incorrect</span>
-            <span style="display:inline-flex;align-items:center;background-color:#f0fdf4;color:#15803d;border:1px solid #86efac;border-radius:6px;padding:2px 8px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">✓ Correct: ${qItem.correct}</span>
-          `;
-          if (el.nextSibling) {
-            el.parentNode?.insertBefore(badge, el.nextSibling);
-          } else {
-            el.parentNode?.appendChild(badge);
-          }
-        } else if (qItem.correct) {
-          // Question was left unanswered
-          const badge = doc.createElement('span');
-          badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
-          badge.style.cssText = 'display: inline-flex; align-items: center; margin-left: 8px; font-weight: 800; color: #15803d; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-family: monospace; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';
-          badge.textContent = `✓ Correct: ${qItem.correct}`;
-          if (el.nextSibling) {
-            el.parentNode?.insertBefore(badge, el.nextSibling);
-          } else {
-            el.parentNode?.appendChild(badge);
-          }
+      } else if (qItem.correct) {
+        const badge = doc.createElement('span');
+        badge.className = `listening-correct-badge listening-correct-badge-q${qNum}`;
+        badge.style.cssText = 'display: inline-flex; align-items: center; margin-left: 8px; font-weight: 800; color: #15803d; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-family: monospace; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';
+        badge.textContent = `✓ Correct: ${qItem.correct}`;
+        if (el.nextSibling) {
+          el.parentNode?.insertBefore(badge, el.nextSibling);
+        } else {
+          el.parentNode?.appendChild(badge);
         }
-      });
+      }
+    });
 
-      // Highlight Radio buttons inside iframe
-      const allRadios = doc.querySelectorAll('input[type="radio"]');
-      allRadios.forEach((radioInput: any) => {
-        const name = radioInput.name || "";
-        const numMatch = name.match(/\d+/);
-        if (numMatch) {
-          const qNum = parseInt(numMatch[0], 10);
-          const qItem = tableData.find(t => t.q === qNum);
-          if (qItem) {
-            const parentLabel = radioInput.closest('label') || radioInput.parentElement;
-            const normRadioVal = (radioInput.value || "").trim().toLowerCase();
-            const normCorrect = (qItem.correct || "").trim().toLowerCase();
-            const isThisOptionCorrect = normRadioVal === normCorrect;
-            const isThisOptionChecked = radioInput.checked;
+    const allRadios = doc.querySelectorAll('input[type="radio"]');
+    allRadios.forEach((radioInput: any) => {
+      const name = radioInput.name || "";
+      const numMatch = name.match(/\d+/);
+      if (numMatch) {
+        const qNum = parseInt(numMatch[0], 10);
+        const qItem = tableData.find(t => t.q === qNum);
+        if (qItem) {
+          const parentLabel = radioInput.closest('label') || radioInput.parentElement;
+          const normRadioVal = (radioInput.value || "").trim().toLowerCase();
+          const normCorrect = (qItem.correct || "").trim().toLowerCase();
+          const isThisOptionCorrect = normRadioVal === normCorrect;
+          const isThisOptionChecked = radioInput.checked;
 
-            if (parentLabel) {
-              if (isThisOptionCorrect) {
-                parentLabel.style.backgroundColor = '#f0fdf4';
-                parentLabel.style.borderColor = '#22c55e';
-                parentLabel.style.color = '#15803d';
-                parentLabel.style.fontWeight = '700';
-              } else if (isThisOptionChecked && !qItem.isCorrect) {
-                parentLabel.style.backgroundColor = '#fef2f2';
-                parentLabel.style.borderColor = '#ef4444';
-                parentLabel.style.color = '#b91c1c';
-              }
+          if (parentLabel) {
+            if (isThisOptionCorrect) {
+              parentLabel.style.backgroundColor = '#f0fdf4';
+              parentLabel.style.borderColor = '#22c55e';
+              parentLabel.style.color = '#15803d';
+              parentLabel.style.fontWeight = '700';
+            } else if (isThisOptionChecked && !qItem.isCorrect) {
+              parentLabel.style.backgroundColor = '#fef2f2';
+              parentLabel.style.borderColor = '#ef4444';
+              parentLabel.style.color = '#b91c1c';
             }
           }
         }
-      });
+      }
+    });
+  };
 
-      // Compute accurate counts and band score
-      let correctCount = 0;
-      let answeredCount = 0;
-      tableData.forEach(q => {
-        if (q.isCorrect) correctCount++;
-        if (q.user && !q.user.includes("Unanswered") && !q.user.includes("Skipped")) {
-          answeredCount++;
-        }
-      });
-      const totalQuestions = 40;
-      const skippedCount = Math.max(0, totalQuestions - answeredCount);
+  // Secure server-side evaluation: answers are sent to POST /api/listening-mock-test/:id/submit
+  const performServerEvaluation = async (): Promise<ReportData | null> => {
+    const iframe = iframeRef.current;
+    if (!iframe) return null;
+    const win = iframe.contentWindow as any;
+    const doc = iframe.contentDocument || win?.document;
+    if (!win || !doc) return null;
 
-      const overall = `${correctCount}/${totalQuestions}`;
-      const band = getListeningBandScore(correctCount, totalQuestions);
-      const part1 = `${p1Correct}/${p1Total || 10}`;
-      const part2 = `${p2Correct}/${p2Total || 10}`;
-      const part3 = `${p3Correct}/${p3Total || 10}`;
-      const part4 = `${p4Correct}/${p4Total || 10}`;
-
-      const summaryText = `Evaluated 40 questions: ${correctCount} Correct, ${totalQuestions - correctCount - skippedCount} Incorrect, ${skippedCount} Unanswered. Estimated IELTS Band ${band}.`;
-
-      const nextReport: ReportData = {
-        overall,
-        band,
-        part1,
-        part2,
-        part3,
-        part4,
-        questions: tableData,
-        summaryText,
-        correctCount,
-        answeredCount,
-        skippedCount,
-        totalQuestions
-      };
-
-      setReportData(nextReport);
-      return nextReport;
-    } catch (e) {
-      console.error("Error evaluating answers from iframe:", e);
-      return null;
+    try {
+      if (typeof win.checkAnswers === "function") {
+        win.checkAnswers();
+      }
+    } catch (err) {
+      console.warn("Iframe native checkAnswers warning:", err);
     }
+
+    const nativeModal = doc.getElementById('result-modal');
+    if (nativeModal) {
+      nativeModal.style.setProperty('display', 'none', 'important');
+    }
+
+    const userAnswers = extractUserAnswersFromIframe();
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token || "";
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json"
+      };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/listening-mock-test/${testNumStr}/submit`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ answers: userAnswers })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const tableData: QuestionResult[] = (data.tableData || data.questions || []).map((q: any) => ({
+          q: q.q || q.id,
+          user: q.user || "Unanswered (Skipped)",
+          correct: q.correct || q.correctAnswer || "",
+          isCorrect: !!q.isCorrect
+        }));
+
+        applyServerEvaluationHighlights(tableData);
+
+        const nextReport: ReportData = {
+          overall: data.overall || `${data.correct}/${data.total}`,
+          band: data.band || getListeningBandScore(data.correct),
+          part1: data.part1 || "0/10",
+          part2: data.part2 || "0/10",
+          part3: data.part3 || "0/10",
+          part4: data.part4 || "0/10",
+          questions: tableData,
+          summaryText: data.summaryText || `Score: ${data.correct}/40`,
+          correctCount: data.correct,
+          answeredCount: data.answeredCount ?? tableData.filter(q => !q.user.includes("Unanswered")).length,
+          skippedCount: data.skippedCount ?? tableData.filter(q => q.user.includes("Unanswered")).length,
+          totalQuestions: data.total || 40
+        };
+
+        // Attach server-scored questions with explanations for review
+        (nextReport as any).scoredQuestions = data.scoredQuestions;
+
+        setReportData(nextReport);
+        return nextReport;
+      }
+    } catch (err) {
+      console.error("[Listening Submit] Server evaluation fetch error:", err);
+    }
+
+    // Fallback if server is unreachable
+    const fallbackTableData: QuestionResult[] = [];
+    for (let q = 1; q <= 40; q++) {
+      const u = userAnswers[q] || "";
+      fallbackTableData.push({
+        q,
+        user: u || "Unanswered (Skipped)",
+        correct: "Pending Server",
+        isCorrect: false
+      });
+    }
+    const fallbackReport: ReportData = {
+      overall: "Submitted",
+      band: "Pending",
+      part1: "N/A",
+      part2: "N/A",
+      part3: "N/A",
+      part4: "N/A",
+      questions: fallbackTableData,
+      summaryText: "Answers recorded. Connect to server to view final band score.",
+      correctCount: 0,
+      answeredCount: Object.values(userAnswers).filter(Boolean).length,
+      skippedCount: 40 - Object.values(userAnswers).filter(Boolean).length,
+      totalQuestions: 40
+    };
+    setReportData(fallbackReport);
+    return fallbackReport;
+  };
+
+  // Synchronous adapter for existing callers
+  const triggerEvaluation = () => {
+    performServerEvaluation();
+    return reportData;
   };
 
   // Listen for audio status changes from within the test iframe
@@ -688,72 +726,73 @@ export default function ListeningPanel({
   const [showFullMockNextScreen, setShowFullMockNextScreen] = useState(false);
   const [pendingScorePayload, setPendingScorePayload] = useState<any>(null);
 
-  // Submit test flow
-  const handleConfirmSubmit = () => {
+  // Submit test flow with authoritative server scoring
+  const handleConfirmSubmit = async () => {
     userDismissedModalRef.current = false;
     setShowSubmitConfirm(false);
     if (setIsSubmitted) {
       setIsSubmitted(true);
     }
 
-    // Trigger checkAnswers and scrape report data
-    setTimeout(() => {
-      const data = triggerEvaluation();
-      const correctCount = data ? data.questions.filter(q => q.isCorrect).length : 0;
-      const percentage = Math.round((correctCount / 40) * 100);
-      const bandVal = data?.band || getListeningBandScore(correctCount);
-      const dateStr = new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const data = await performServerEvaluation();
+    const correctCount = data ? data.correctCount : 0;
+    const percentage = Math.round((correctCount / 40) * 100);
+    const bandVal = data?.band || getListeningBandScore(correctCount);
+    const dateStr = new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-      const scoreLog = {
-        date: dateStr,
+    const scoreLog = {
+      date: dateStr,
+      correct: correctCount,
+      band: bandVal,
+      perc: percentage,
+      testName: `Listening Test ${getTestNumStr()}`,
+    };
+
+    if (setHistoricalScores) {
+      setHistoricalScores(prev => [scoreLog, ...prev]);
+    }
+
+    // Always persist listening score into folder record
+    try {
+      const testIdKey = selectedTestId || 1;
+      const rawExisting = localStorage.getItem(`ielts_full_mock_score_${testIdKey}`);
+      let existingObj: any = {};
+      if (rawExisting) {
+        try { existingObj = JSON.parse(rawExisting); } catch(e) {}
+      }
+      const listeningObj = {
         correct: correctCount,
+        total: 40,
         band: bandVal,
         perc: percentage,
-        testName: `Listening Test ${getTestNumStr()}`,
+        status: "Done",
+        submittedAt: Date.now(),
+        questions: data?.questions || [],
+        scoredQuestions: (data as any)?.scoredQuestions || []
       };
+      const updatedObj = {
+        ...existingObj,
+        listeningScore: listeningObj,
+        listening: listeningObj,
+        testId: testIdKey
+      };
+      localStorage.setItem(`ielts_full_mock_score_${testIdKey}`, JSON.stringify(updatedObj));
+    } catch (e) {}
 
-      if (setHistoricalScores) {
-        setHistoricalScores(prev => [scoreLog, ...prev]);
-      }
-
-      // Always persist listening score into folder record
-      try {
-        const testIdKey = selectedTestId || 1;
-        const rawExisting = localStorage.getItem(`ielts_full_mock_score_${testIdKey}`);
-        let existingObj: any = {};
-        if (rawExisting) {
-          try { existingObj = JSON.parse(rawExisting); } catch(e) {}
-        }
-        const listeningObj = {
-          correct: correctCount,
-          total: 40,
-          band: bandVal,
-          perc: percentage,
-          status: "Done",
-          submittedAt: Date.now()
-        };
-        const updatedObj = {
-          ...existingObj,
-          listeningScore: listeningObj,
-          listening: listeningObj,
-          testId: testIdKey
-        };
-        localStorage.setItem(`ielts_full_mock_score_${testIdKey}`, JSON.stringify(updatedObj));
-      } catch (e) {}
-
-      if (isFullMockMode) {
-        const scorePayload = {
-          correct: correctCount,
-          total: 40,
-          band: bandVal,
-          perc: percentage
-        };
-        setPendingScorePayload(scorePayload);
-        setShowFullMockNextScreen(true);
-      } else if (data) {
-        setShowReportModal(true);
-      }
-    }, 100);
+    if (isFullMockMode) {
+      const scorePayload = {
+        correct: correctCount,
+        total: 40,
+        band: bandVal,
+        perc: percentage,
+        questions: data?.questions || [],
+        scoredQuestions: (data as any)?.scoredQuestions || []
+      };
+      setPendingScorePayload(scorePayload);
+      setShowFullMockNextScreen(true);
+    } else if (data) {
+      setShowReportModal(true);
+    }
   };
 
   // Auto-submit when time expires (timeLeft <= 0)

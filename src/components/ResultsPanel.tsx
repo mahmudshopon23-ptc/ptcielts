@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Question, Passage } from "../data/mockTestData";
 import { checkQuestionAnswer } from "./QuestionPanel";
 import { useSupabase } from "../context/SupabaseContext";
+import { supabase } from "../lib/supabase";
 import { writingTask1List, writingTask2List } from "../data/writingTasks";
 import { 
   Check, 
@@ -28,7 +29,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { motion } from "motion/react";
-import { listeningQuestions } from "../data/listeningData";
+import type { Question as ListeningQuestion } from "../data/listeningData";
 
 export interface FullMockScores {
   listening?: {
@@ -123,6 +124,35 @@ export default function ResultsPanel({
   const [explanationTab, setExplanationTab] = useState<"listening" | "reading" | "writing">("listening");
   const [showWritingReportModal, setShowWritingReportModal] = useState(false);
   const [writingReportTask, setWritingReportTask] = useState<1 | 2>(1);
+  const [dynamicListeningQuestions, setDynamicListeningQuestions] = useState<any[]>([]);
+
+  // Dynamically load listening questions for explanation review if not attached to score payload
+  useEffect(() => {
+    let isMounted = true;
+    async function fetchQuestionsForReview() {
+      const num = Number(selectedTestId) || 1;
+      const testIdNum = (num >= 10 && num % 10 === 0 && num <= 100) ? num / 10 : num;
+
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData?.session?.access_token || "";
+        const headers: Record<string, string> = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
+        const res = await fetch(`/api/listening-mock-test/${testIdNum}`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted && data.questions) {
+            setDynamicListeningQuestions(data.questions);
+          }
+        }
+      } catch (e) {
+        console.warn("[ResultsPanel] Notice loading dynamic listening review questions:", e);
+      }
+    }
+    fetchQuestionsForReview();
+    return () => { isMounted = false; };
+  }, [selectedTestId]);
 
   // Date formatting matching image: "20 July 2026"
   const getFormattedDate = () => {
@@ -942,8 +972,19 @@ export default function ResultsPanel({
                 {(() => {
                   const num = Number(selectedTestId) || 1;
                   const testIdNum = (num >= 10 && num % 10 === 0 && num <= 100) ? num / 10 : num;
-                  const activeListeningList = listeningQuestions.filter(q => (q.testId ?? 1) === testIdNum);
-                  const lQuestionsList = activeListeningList.length === 40 ? activeListeningList : listeningQuestions.filter(q => (q.testId ?? 1) === 1);
+                  const scoredList = (lObj as any)?.scoredQuestions || [];
+                  const rawQuestions = (lObj as any)?.questions || [];
+                  
+                  const lQuestionsList: any[] = scoredList.length > 0 
+                    ? scoredList 
+                    : rawQuestions.length > 0
+                      ? rawQuestions.map((q: any) => ({
+                          id: q.q || q.id,
+                          prompt: q.prompt || `Question ${q.q || q.id}`,
+                          correctAnswer: q.correct || q.correctAnswer || "",
+                          explanation: q.explanation || ""
+                        }))
+                      : dynamicListeningQuestions;
 
                   const parts = [
                     { part: 1, title: "Part 1: Social & Daily Transaction Dialogue", range: "Questions 1-10", filter: (q: any) => q.id <= 10 },
@@ -969,11 +1010,12 @@ export default function ResultsPanel({
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                               {partQuestions.map((q) => {
-                                const qRes = (lObj as any)?.questions?.find((x: any) => x.q === q.id);
+                                const qRes = (lObj as any)?.questions?.find((x: any) => (x.q === q.id || x.id === q.id));
                                 const userRaw = qRes?.user || answers[q.id] || "";
-                                const evalRes = checkQuestionAnswer(userRaw, q.correctAnswer);
+                                const corrAns = q.correctAnswer || qRes?.correct || "";
+                                const evalRes = checkQuestionAnswer(userRaw, corrAns);
                                 const isAnsFilled = evalRes.isAnswered;
-                                const isCorr = evalRes.isCorrect;
+                                const isCorr = qRes ? qRes.isCorrect : evalRes.isCorrect;
 
                                 return (
                                   <div key={q.id} className="p-3.5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/50 space-y-2 text-xs">
@@ -1007,7 +1049,7 @@ export default function ResultsPanel({
                                     <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
                                       <div className="p-2 rounded-lg bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40">
                                         <span className="text-stone-400 text-[9px] uppercase font-mono block font-bold">Correct Answer:</span>
-                                        <span className="font-bold font-mono text-emerald-700 dark:text-emerald-300">✓ {q.correctAnswer}</span>
+                                        <span className="font-bold font-mono text-emerald-700 dark:text-emerald-300">✓ {corrAns || "Official Answer"}</span>
                                       </div>
                                       <div className={`p-2 rounded-lg border ${!isAnsFilled ? "bg-amber-50/40 border-amber-200/60 text-amber-800 dark:bg-amber-950/20 dark:border-amber-900" : isCorr ? "bg-emerald-50/50 border-emerald-200/60 text-emerald-800 dark:bg-emerald-950/20 dark:border-emerald-900" : "bg-rose-50/50 border-rose-200/60 text-rose-800 dark:bg-rose-950/20 dark:border-rose-900"}`}>
                                         <span className="text-stone-400 text-[9px] uppercase font-mono block font-bold">Your Answer:</span>
@@ -1017,11 +1059,11 @@ export default function ResultsPanel({
                                       </div>
                                     </div>
 
-                                    {q.explanation && (
+                                    {(q.explanation || qRes?.explanation) && (
                                       <div className="p-2.5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200/50 dark:border-stone-800 text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed">
                                         <span className="font-bold text-stone-700 dark:text-stone-300 block mb-0.5 font-mono text-[9px] uppercase">Transcript Locator & Analysis:</span>
                                         <p className="font-serif italic text-stone-600 dark:text-stone-300">
-                                          {q.explanation}
+                                          {q.explanation || qRes?.explanation}
                                         </p>
                                       </div>
                                     )}

@@ -362,4 +362,18 @@ drop policy if exists "Anyone can manage progress" on public.progress;
 create policy "Anyone can manage progress" on public.progress
   for all using (true);
 
+-- AI Usage Rate Limiting Table
+create table if not exists public.ai_usage (
+  id bigint generated always as identity primary key,
+  user_id uuid not null,
+  endpoint text not null,
+  created_at timestamptz default now()
+);
+
+create index if not exists idx_ai_usage_user_created on public.ai_usage (user_id, created_at);
+create index if not exists idx_ai_usage_endpoint on public.ai_usage (endpoint);
+
+alter table public.ai_usage enable row level security;
+
+
 

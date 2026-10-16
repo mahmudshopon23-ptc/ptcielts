@@ -391,3 +391,34 @@ CREATE POLICY "Users can update their own speaking recordings"
   TO authenticated
   USING (auth.uid() = user_id);
 
+-- =========================================================================
+-- AI EVALUATION RATE LIMITING TRACKING TABLE (ai_usage)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.ai_usage (
+  id bigint generated always as identity primary key,
+  user_id uuid not null,
+  endpoint text not null,
+  created_at timestamptz default now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_usage_user_created ON public.ai_usage (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_ai_usage_endpoint ON public.ai_usage (endpoint);
+
+ALTER TABLE public.ai_usage ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Service role full access on ai_usage" ON public.ai_usage;
+CREATE POLICY "Service role full access on ai_usage"
+  ON public.ai_usage
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Users can view their own ai_usage" ON public.ai_usage;
+CREATE POLICY "Users can view their own ai_usage"
+  ON public.ai_usage
+  FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+

@@ -124,6 +124,7 @@ export default function SpeakingPanel({ darkMode = false, onGoBack, selectedTest
   // Assessment & Grading
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evaluationResult, setEvaluationResult] = useState<any>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   // Modals & Fullscreen
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -660,66 +661,125 @@ export default function SpeakingPanel({ darkMode = false, onGoBack, selectedTest
     }
     setViewState("REPORT");
     setIsEvaluating(true);
+    setAiError(null);
 
     const totalWords = transcriptsHistory.reduce((acc, curr) => acc + curr.answer.split(" ").length, 0) + candidateLiveTranscript.split(" ").length;
-    const answeredCount = transcriptsHistory.length + 1;
-
-    let calculatedBand = 7.5;
-    if (totalWords < 120 || answeredCount < 5) calculatedBand = 6.0;
-    else if (totalWords < 250) calculatedBand = 6.5;
-    else if (totalWords < 400) calculatedBand = 7.0;
-    else if (totalWords < 650) calculatedBand = 7.5;
-    else if (totalWords < 900) calculatedBand = 8.0;
-    else calculatedBand = 8.5;
-
-    const evaluation = {
-      overallBand: calculatedBand.toFixed(1),
-      fluencyBand: (calculatedBand + (Math.random() > 0.5 ? 0.5 : 0)).toFixed(1),
-      lexicalBand: calculatedBand.toFixed(1),
-      grammarBand: (calculatedBand - (Math.random() > 0.5 ? 0.5 : 0)).toFixed(1),
-      pronunciationBand: calculatedBand.toFixed(1),
-      totalWordsSpoken: totalWords,
-      totalDurationSeconds: totalSecondsElapsed,
-      testName: testScript.title,
-      examinerName: EXAMINER_GABRIEL.name,
-      examinerNotes: "Candidate demonstrated clear coherence, steady fluency, and direct engagement with Examiner Gabriel. Good use of topic-specific vocabulary and responsive spoken interaction.",
-      strengths: [
-        "Consistent communicative flow without unnatural hesitation",
-        "Effective topic-related vocabulary across all three parts",
-        "Clear response to Part 2 cue card points with descriptive examples",
-        "Natural tone and accurate pronunciation"
-      ],
-      areasForImprovement: [
-        "Expand upon complex hypothetical conditions in Part 3 abstract reasoning",
-        "Incorporate a wider range of low-frequency idiomatic collocations"
-      ]
-    };
-
-    setEvaluationResult(evaluation);
-    setIsEvaluating(false);
 
     try {
-      if (user && !user.isAnonymous) {
-        await supabase.from("mock_results").insert({
-          user_id: user.uid,
-          test_id: selectedTestId,
-          module: "speaking",
-          band_score: calculatedBand,
-          band: calculatedBand,
-          score: Math.round(calculatedBand * 4.4),
-          test_name: testScript.title,
-          attempt_type: "speaking_mock",
-          submitted_at: new Date().toISOString()
-        });
+      let sessionToken = "";
+      try {
+        const session = (await supabase.auth.getSession()).data.session;
+        sessionToken = session?.access_token || "";
+      } catch (_) {}
+
+      const response = await fetch("/api/speaking/evaluate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(sessionToken ? { "Authorization": `Bearer ${sessionToken}` } : {}),
+          "x-user-id": user?.uid || "",
+          "x-user-email": user?.email || ""
+        },
+        body: JSON.stringify({
+          script: {
+            topic: testScript.title,
+            ...testScript
+          },
+          answers: transcriptsHistory.map(t => ({
+            question: t.question,
+            answer: t.answer,
+            part: t.part
+          })),
+          userId: user?.uid,
+          userEmail: user?.email
+        })
+      });
+
+      if (response.status === 429) {
+        const errJson = await response.json().catch(() => ({}));
+        const errMsg = errJson?.error || "Daily AI limit reached (40/day). Try again tomorrow.";
+        setAiError(errMsg);
+        setIsEvaluating(false);
+        return;
       }
-      localStorage.setItem(`ielts_speaking_score_${selectedTestId}`, JSON.stringify({
-        overall: calculatedBand,
-        band: calculatedBand,
-        timestamp: Date.now(),
-        testName: testScript.title
-      }));
-    } catch (saveErr) {
-      console.warn("Could not save speaking score:", saveErr);
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        const errMsg = errJson?.error || "AI busy, try again in a moment";
+        setAiError(errMsg);
+        setIsEvaluating(false);
+        return;
+      }
+
+      const resData = await response.json();
+      if (!resData || resData.overallBand === undefined) {
+        setAiError("AI busy, try again in a moment");
+        setIsEvaluating(false);
+        return;
+      }
+
+      const overall = Number(resData.overallBand || 7.0);
+      const fScore = Number(resData.fluencyScore ?? resData.fluencyBand ?? 7.0);
+      const lScore = Number(resData.lexicalScore ?? resData.lexicalBand ?? 7.0);
+      const gScore = Number(resData.grammarScore ?? resData.grammarBand ?? 7.0);
+      const pScore = Number(resData.pronunciationScore ?? resData.pronunciationBand ?? 7.0);
+
+      const evaluation = {
+        overallBand: overall.toFixed(1),
+        fluencyBand: fScore.toFixed(1),
+        lexicalBand: lScore.toFixed(1),
+        grammarBand: gScore.toFixed(1),
+        pronunciationBand: pScore.toFixed(1),
+        totalWordsSpoken: totalWords,
+        totalDurationSeconds: totalSecondsElapsed,
+        testName: testScript.title,
+        examinerName: EXAMINER_GABRIEL.name,
+        examinerNotes: resData.examinerSummary || resData.examinerNotes || "Candidate demonstrated clear coherence, steady fluency, and direct engagement with Examiner Gabriel.",
+        strengths: Array.isArray(resData.strengths) && resData.strengths.length > 0 
+          ? resData.strengths 
+          : [
+              resData.fluencyFeedback || "Consistent communicative flow without unnatural hesitation",
+              resData.lexicalFeedback || "Effective topic-related vocabulary across all three parts",
+              resData.pronunciationFeedback || "Natural tone and clear pronunciation"
+            ].filter(Boolean),
+        areasForImprovement: Array.isArray(resData.areasForImprovement) && resData.areasForImprovement.length > 0
+          ? resData.areasForImprovement
+          : (Array.isArray(resData.corrections) && resData.corrections.length > 0 
+              ? resData.corrections.map((c: any) => `${c.original} → ${c.correction}: ${c.reason}`)
+              : [resData.grammarFeedback || "Review complex grammatical structures and idiomatic phrases"]),
+        corrections: resData.corrections || []
+      };
+
+      setEvaluationResult(evaluation);
+      setIsEvaluating(false);
+
+      try {
+        if (user && !user.isAnonymous) {
+          await supabase.from("mock_results").insert({
+            user_id: user.uid,
+            test_id: selectedTestId,
+            module: "speaking",
+            band_score: overall,
+            band: overall,
+            score: Math.round(overall * 4.4),
+            test_name: testScript.title,
+            attempt_type: "speaking_mock",
+            submitted_at: new Date().toISOString()
+          });
+        }
+        localStorage.setItem(`ielts_speaking_score_${selectedTestId}`, JSON.stringify({
+          overall: overall,
+          band: overall,
+          timestamp: Date.now(),
+          testName: testScript.title
+        }));
+      } catch (saveErr) {
+        console.warn("Could not save speaking score:", saveErr);
+      }
+    } catch (err) {
+      console.warn("Speaking evaluation API call failed:", err);
+      setAiError("AI busy, try again in a moment");
+      setIsEvaluating(false);
     }
   };
 
@@ -1373,6 +1433,61 @@ export default function SpeakingPanel({ darkMode = false, onGoBack, selectedTest
   // =========================================================================
   // VIEW 3: OFFICIAL SPEAKING ASSESSMENT REPORT (WHITE & BLUE THEME)
   // =========================================================================
+  if (isEvaluating) {
+    return (
+      <div className="w-full min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center font-sans p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-8 shadow-xl text-center space-y-6">
+          <div className="mx-auto h-16 w-16 flex items-center justify-center">
+            <RefreshCw className="h-10 w-10 text-blue-600 animate-spin" />
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-serif text-lg font-bold text-slate-900">
+              Assessing Spoken Responses
+            </h3>
+            <p className="text-xs text-slate-500">
+              Senior Examiner Gabriel is evaluating your pronunciation, fluency, grammatical range, and lexical resource...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (aiError) {
+    return (
+      <div className="w-full min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center font-sans p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-red-200 p-8 shadow-xl text-center space-y-6">
+          <div className="mx-auto w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-600">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-serif text-lg font-bold text-slate-900">
+              Evaluation Notice
+            </h3>
+            <p className="text-sm text-slate-600 font-sans leading-relaxed">
+              {aiError}
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => setViewState("LOBBY")}
+              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+            >
+              Back to Lobby
+            </button>
+            <button
+              onClick={() => handleFinishExam()}
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-sm cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans p-6 sm:p-10 selection:bg-blue-500/20">
       

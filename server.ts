@@ -18,6 +18,7 @@ import {
   roundToIeltsBand
 } from "./src/utils/leaderboardScoring";
 import { getSanitizedReadingTest, scoreReadingTest } from "./server/data/readingTests";
+import { getSanitizedListeningTest, scoreListeningTest } from "./server/data/listeningTests";
 
 dotenv.config();
 
@@ -953,42 +954,135 @@ async function authenticateUserFromJwt(req: express.Request): Promise<{ authenti
 }
 
 /**
- * In-memory sliding window rate limiter:
- * Limits each authenticated user to 20 requests per hour (3,600,000 ms).
- * Automatically prunes timestamps older than 1 hour.
+ * Per-User AI Rate Limiter:
+ * - Endpoints:
+ *     /api/speaking/generate-script
+ *     /api/speaking/enhance-transcript
+ *     /api/speaking/evaluate
+ *     /api/writing/evaluate
+ * - User ID obtained ONLY from verified Supabase Bearer JWT.
+ * - Limits: max 40 calls per user per day (Asia/Dhaka calendar day) across these endpoints combined,
+ *   and max 5 calls per minute.
+ * - Track usage in table ai_usage(user_id uuid, endpoint text, created_at timestamptz default now())
+ *   using the Supabase service role key.
+ * - Returns HTTP 429 {"error":"Daily AI limit reached (40/day). Try again tomorrow."} on daily limit.
  */
-const userAiRequestTimestamps = new Map<string, number[]>();
-const AI_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
-const AI_RATE_LIMIT_MAX_REQUESTS = 20;
-
-function checkAiRateLimit(userId: string): { allowed: boolean; retryAfterSeconds?: number; currentCount?: number } {
-  const now = Date.now();
-  const timestamps = (userAiRequestTimestamps.get(userId) || []).filter(ts => now - ts < AI_RATE_LIMIT_WINDOW_MS);
-
-  if (timestamps.length >= AI_RATE_LIMIT_MAX_REQUESTS) {
-    const oldest = timestamps[0];
-    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + AI_RATE_LIMIT_WINDOW_MS - now) / 1000));
-    userAiRequestTimestamps.set(userId, timestamps);
-    return { allowed: false, retryAfterSeconds, currentCount: timestamps.length };
-  }
-
-  timestamps.push(now);
-  userAiRequestTimestamps.set(userId, timestamps);
-  return { allowed: true, currentCount: timestamps.length };
+function getDhakaCalendarDayStart(): Date {
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+  const parts = formatter.formatToParts(now);
+  const year = parts.find(p => p.type === "year")?.value;
+  const month = parts.find(p => p.type === "month")?.value;
+  const day = parts.find(p => p.type === "day")?.value;
+  return new Date(`${year}-${month}-${day}T00:00:00+06:00`);
 }
 
-// Periodic cleanup of stale rate limiter entries (every 15 minutes)
-setInterval(() => {
+interface AiUsageRecord {
+  endpoint: string;
+  timestamp: number;
+}
+const inMemoryAiUsage = new Map<string, AiUsageRecord[]>();
+
+async function checkAndRecordAiUsage(userId: string, endpoint: string): Promise<{
+  allowed: boolean;
+  status: number;
+  error?: string;
+}> {
   const now = Date.now();
-  for (const [uid, timestamps] of userAiRequestTimestamps.entries()) {
-    const active = timestamps.filter(ts => now - ts < AI_RATE_LIMIT_WINDOW_MS);
-    if (active.length === 0) {
-      userAiRequestTimestamps.delete(uid);
-    } else {
-      userAiRequestTimestamps.set(uid, active);
+  const dhakaStart = getDhakaCalendarDayStart();
+  const dhakaStartIso = dhakaStart.toISOString();
+  const oneMinuteAgoIso = new Date(now - 60 * 1000).toISOString();
+
+  const adminSb = getSupabaseAdminClient();
+
+  // Try checking Supabase ai_usage table using service role key
+  if (adminSb) {
+    try {
+      // 1. Minute check: max 5 per minute across combined endpoints
+      const { count: minuteCount, error: minErr } = await adminSb
+        .from("ai_usage")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .gte("created_at", oneMinuteAgoIso);
+
+      if (!minErr && minuteCount !== null && minuteCount >= 5) {
+        return {
+          allowed: false,
+          status: 429,
+          error: "Rate limit exceeded (max 5/min). Please try again in a moment."
+        };
+      }
+
+      // 2. Daily check: max 40 per Asia/Dhaka calendar day across combined endpoints
+      const { count: dailyCount, error: dayErr } = await adminSb
+        .from("ai_usage")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .gte("created_at", dhakaStartIso);
+
+      if (!dayErr && dailyCount !== null && dailyCount >= 40) {
+        return {
+          allowed: false,
+          status: 429,
+          error: "Daily AI limit reached (40/day). Try again tomorrow."
+        };
+      }
+
+      // Record this call in ai_usage using service role key
+      const { error: insertErr } = await adminSb
+        .from("ai_usage")
+        .insert({
+          user_id: userId,
+          endpoint,
+          created_at: new Date().toISOString()
+        });
+
+      if (!insertErr) {
+        const list = inMemoryAiUsage.get(userId) || [];
+        list.push({ endpoint, timestamp: now });
+        inMemoryAiUsage.set(userId, list);
+        return { allowed: true, status: 200 };
+      }
+    } catch (dbErr) {
+      console.warn("[RateLimit] Supabase ai_usage notice, falling back to memory tracker:", dbErr);
     }
   }
-}, 15 * 60 * 1000).unref();
+
+  // Resilient memory tracker fallback (enforces exact same 40/day and 5/min limits)
+  const userList = inMemoryAiUsage.get(userId) || [];
+  const dhakaStartMs = dhakaStart.getTime();
+  const oneMinuteAgoMs = now - 60 * 1000;
+
+  const dailyRecords = userList.filter(r => r.timestamp >= dhakaStartMs);
+  const minuteRecords = dailyRecords.filter(r => r.timestamp >= oneMinuteAgoMs);
+
+  if (minuteRecords.length >= 5) {
+    inMemoryAiUsage.set(userId, dailyRecords);
+    return {
+      allowed: false,
+      status: 429,
+      error: "Rate limit exceeded (max 5/min). Please try again in a moment."
+    };
+  }
+
+  if (dailyRecords.length >= 40) {
+    inMemoryAiUsage.set(userId, dailyRecords);
+    return {
+      allowed: false,
+      status: 429,
+      error: "Daily AI limit reached (40/day). Try again tomorrow."
+    };
+  }
+
+  dailyRecords.push({ endpoint, timestamp: now });
+  inMemoryAiUsage.set(userId, dailyRecords);
+  return { allowed: true, status: 200 };
+}
 
 // 2. API Endpoint: IELTS writing evaluation
 app.post("/api/writing/evaluate", async (req, res) => {
@@ -998,15 +1092,10 @@ app.post("/api/writing/evaluate", async (req, res) => {
     return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
   }
 
-  // 2. Rate limit: 20 requests per hour per authenticated user
-  const rateLimit = checkAiRateLimit(auth.user.id);
+  // 2. Rate limit: user id ONLY from verified Supabase token (max 40/day Asia/Dhaka, max 5/min)
+  const rateLimit = await checkAndRecordAiUsage(auth.user.id, "/api/writing/evaluate");
   if (!rateLimit.allowed) {
-    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
-    return res.status(429).json({
-      success: false,
-      error: `Rate limit exceeded. You can perform up to 20 evaluation requests per hour. Please try again in ${rateLimit.retryAfterSeconds} seconds.`,
-      retryAfterSeconds: rateLimit.retryAfterSeconds
-    });
+    return res.status(429).json({ error: rateLimit.error });
   }
 
   const { task1Text, task2Text, selectedTestId, task1PromptText, task2PromptText, userId, userEmail: bodyEmail } = req.body;
@@ -1518,15 +1607,10 @@ app.post("/api/speaking/generate-script", async (req, res) => {
     return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
   }
 
-  // 2. Rate limit: 20 requests per hour per authenticated user
-  const rateLimit = checkAiRateLimit(auth.user.id);
+  // 2. Rate limit: user id ONLY from verified Supabase token (max 40/day Asia/Dhaka, max 5/min)
+  const rateLimit = await checkAndRecordAiUsage(auth.user.id, "/api/speaking/generate-script");
   if (!rateLimit.allowed) {
-    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
-    return res.status(429).json({
-      success: false,
-      error: `Rate limit exceeded. You can perform up to 20 evaluation requests per hour. Please try again in ${rateLimit.retryAfterSeconds} seconds.`,
-      retryAfterSeconds: rateLimit.retryAfterSeconds
-    });
+    return res.status(429).json({ error: rateLimit.error });
   }
 
   const fallbackScript = {
@@ -1606,15 +1690,10 @@ app.post("/api/speaking/evaluate", async (req, res) => {
     return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
   }
 
-  // 2. Rate limit: 20 requests per hour per authenticated user
-  const rateLimit = checkAiRateLimit(auth.user.id);
+  // 2. Rate limit: user id ONLY from verified Supabase token (max 40/day Asia/Dhaka, max 5/min)
+  const rateLimit = await checkAndRecordAiUsage(auth.user.id, "/api/speaking/evaluate");
   if (!rateLimit.allowed) {
-    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
-    return res.status(429).json({
-      success: false,
-      error: `Rate limit exceeded. You can perform up to 20 evaluation requests per hour. Please try again in ${rateLimit.retryAfterSeconds} seconds.`,
-      retryAfterSeconds: rateLimit.retryAfterSeconds
-    });
+    return res.status(429).json({ error: rateLimit.error });
   }
 
   const { script, answers, userId, userEmail: bodyEmail } = req.body;
@@ -1757,15 +1836,10 @@ app.post("/api/speaking/enhance-transcript", async (req, res) => {
     return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
   }
 
-  // 2. Rate limit: 20 requests per hour per authenticated user
-  const rateLimit = checkAiRateLimit(auth.user.id);
+  // 2. Rate limit: user id ONLY from verified Supabase token (max 40/day Asia/Dhaka, max 5/min)
+  const rateLimit = await checkAndRecordAiUsage(auth.user.id, "/api/speaking/enhance-transcript");
   if (!rateLimit.allowed) {
-    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
-    return res.status(429).json({
-      success: false,
-      error: `Rate limit exceeded. You can perform up to 20 evaluation requests per hour. Please try again in ${rateLimit.retryAfterSeconds} seconds.`,
-      retryAfterSeconds: rateLimit.retryAfterSeconds
-    });
+    return res.status(429).json({ error: rateLimit.error });
   }
 
   const { rawText, questionText } = req.body;
@@ -2113,14 +2187,9 @@ app.post("/api/speaking/transcribe", async (req, res) => {
     return res.status(auth.status).json({ success: false, error: auth.error || "Unauthorized" });
   }
 
-  const rateLimit = checkAiRateLimit(auth.user.id);
+  const rateLimit = await checkAndRecordAiUsage(auth.user.id, "/api/speaking/transcribe");
   if (!rateLimit.allowed) {
-    res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds || 3600));
-    return res.status(429).json({
-      success: false,
-      error: `Rate limit exceeded. You can perform up to 20 requests per hour.`,
-      retryAfterSeconds: rateLimit.retryAfterSeconds
-    });
+    return res.status(429).json({ error: rateLimit.error });
   }
 
   const { storagePath, audioBase64, mimeType = "audio/webm", questionTexts, answers = {} } = req.body;
@@ -5811,6 +5880,55 @@ app.post("/api/reading-test/:id/submit", async (req, res) => {
   const result = scoreReadingTest(testNum, answers);
   if (!result) {
     return res.status(404).json({ error: `Reading test ${testNum} not found.` });
+  }
+
+  res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+  return res.json({ success: true, ...result });
+});
+
+// Authenticated endpoint to serve sanitized listening mock tests (WITHOUT answers, explanations)
+app.get("/api/listening-mock-test/:id", async (req, res) => {
+  const rawId = req.params.id;
+  const testNum = parseInt(rawId, 10);
+
+  if (isNaN(testNum) || testNum < 1 || testNum > 10) {
+    return res.status(404).json({ error: `Listening mock test ${rawId} not found.` });
+  }
+
+  // Premium gating matching reading & listening tests: Test 1 is free; 2-10 require valid Bearer JWT and premium/admin
+  const entitlement = await verifyListeningEntitlement(req, testNum);
+  if (!entitlement.entitled) {
+    return res.status(entitlement.status || 403).json({ error: entitlement.error || "Upgrade required" });
+  }
+
+  const testData = getSanitizedListeningTest(testNum);
+  if (!testData) {
+    return res.status(404).json({ error: `Listening mock test ${testNum} content not found.` });
+  }
+
+  res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+  return res.json({ success: true, ...testData });
+});
+
+// Authenticated endpoint to submit listening mock test answers, score server-side, and return results + explanations
+app.post("/api/listening-mock-test/:id/submit", async (req, res) => {
+  const rawId = req.params.id;
+  const testNum = parseInt(rawId, 10);
+
+  if (isNaN(testNum) || testNum < 1 || testNum > 10) {
+    return res.status(404).json({ error: `Listening mock test ${rawId} not found.` });
+  }
+
+  // Entitlement check matching reading and listening tests
+  const entitlement = await verifyListeningEntitlement(req, testNum);
+  if (!entitlement.entitled) {
+    return res.status(entitlement.status || 403).json({ error: entitlement.error || "Upgrade required" });
+  }
+
+  const answers = req.body?.answers || {};
+  const result = scoreListeningTest(testNum, answers);
+  if (!result) {
+    return res.status(404).json({ error: `Listening mock test ${testNum} not found.` });
   }
 
   res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");

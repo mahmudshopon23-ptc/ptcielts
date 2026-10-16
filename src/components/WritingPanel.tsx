@@ -232,6 +232,7 @@ export default function WritingPanel({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [showDetailedExplanation, setShowDetailedExplanation] = useState(false);
   const [evaluationResult, setEvaluationResult] = useState<EvaluationResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
   
   // Full Mock intermediate screen state
   const [showFullMockFinishScreen, setShowFullMockFinishScreen] = useState(false);
@@ -345,6 +346,7 @@ export default function WritingPanel({
   const triggerAutoSubmission = async () => {
     setIsEvaluating(true);
     setEvaluationStep(0);
+    setAiError(null);
     try {
       const finalTask1Text = (activeTask === 1 ? task1Text : (task1Answers[activeTask1Id] || task1Text || "")).trim();
       const finalTask2Text = (activeTask === 2 ? task2Text : (task2Answers[activeTask2Id] || task2Text || "")).trim();
@@ -375,44 +377,35 @@ export default function WritingPanel({
             task2PromptText: `Topic: ${activeTask2.title}\nStatement: ${activeTask2.quote}\nPrompt: ${activeTask2.prompt}`
           })
         });
-        if (response.ok) {
-          evalData = await response.json();
+
+        if (response.status === 429) {
+          const errBody = await response.json().catch(() => ({}));
+          const msg = errBody?.error || "Daily AI limit reached (40/day). Try again tomorrow.";
+          setAiError(msg);
+          setIsEvaluating(false);
+          return;
         }
+
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => ({}));
+          const msg = errBody?.error || "AI busy, try again in a moment";
+          setAiError(msg);
+          setIsEvaluating(false);
+          return;
+        }
+
+        evalData = await response.json();
       } catch (err) {
-        console.warn("Writing evaluate API call failed, using fallback evaluation:", err);
+        console.warn("Writing evaluate API call failed:", err);
+        setAiError("AI busy, try again in a moment");
+        setIsEvaluating(false);
+        return;
       }
 
       if (!evalData || !evalData.task1 || !evalData.task2) {
-        const t1Words = finalTask1Text ? finalTask1Text.split(/\s+/).length : 0;
-        const t2Words = finalTask2Text ? finalTask2Text.split(/\s+/).length : 0;
-        evalData = {
-          task1: {
-            bandScore: t1Words >= 150 ? 6.5 : (t1Words > 0 ? 5.0 : 0.0),
-            wordCount: t1Words,
-            mistakes: [],
-            criteria: {
-              taskAchievement: { score: t1Words >= 150 ? 6.5 : 5.0, feedback: "Key details reported." },
-              coherenceCohesion: { score: 6.5, feedback: "Logical paragraph structure." },
-              lexicalResource: { score: 6.5, feedback: "Adequate vocabulary used." },
-              grammaticalRange: { score: 6.0, feedback: "Good grammatical control." }
-            },
-            summary: t1Words > 0 ? "Task 1 submission evaluated successfully." : "Task 1 was left blank."
-          },
-          task2: {
-            bandScore: t2Words >= 250 ? 7.0 : (t2Words > 0 ? 5.5 : 0.0),
-            wordCount: t2Words,
-            mistakes: [],
-            criteria: {
-              taskAchievement: { score: t2Words >= 250 ? 7.0 : 5.5, feedback: "Clear stance presented." },
-              coherenceCohesion: { score: 7.0, feedback: "Logical paragraphing and transition words." },
-              lexicalResource: { score: 7.0, feedback: "Appropriate academic vocabulary." },
-              grammaticalRange: { score: 6.5, feedback: "Good sentence structures." }
-            },
-            summary: t2Words > 0 ? "Task 2 submission evaluated successfully." : "Task 2 was left blank."
-          },
-          overallBandScore: (t1Words || t2Words) ? 6.5 : 0.0,
-          overallSummary: "Your Writing Test has been submitted and evaluated successfully!"
-        };
+        setAiError("AI busy, try again in a moment");
+        setIsEvaluating(false);
+        return;
       }
 
       setEvaluationResult(evalData);
@@ -453,6 +446,7 @@ export default function WritingPanel({
       }
     } catch (e) {
       console.error("Auto submission error:", e);
+      setAiError("AI busy, try again in a moment");
     } finally {
       setIsEvaluating(false);
     }
@@ -462,6 +456,7 @@ export default function WritingPanel({
   const handleFullSubmission = async () => {
     setIsEvaluating(true);
     setEvaluationStep(0);
+    setAiError(null);
 
     try {
       const finalTask1Text = (activeTask === 1 ? task1Text : (task1Answers[activeTask1Id] || task1Text || "")).trim();
@@ -493,44 +488,35 @@ export default function WritingPanel({
             task2PromptText: `Topic: ${activeTask2.title}\nStatement: ${activeTask2.quote}\nPrompt: ${activeTask2.prompt}`
           })
         });
-        if (response.ok) {
-          evalData = await response.json();
+
+        if (response.status === 429) {
+          const errBody = await response.json().catch(() => ({}));
+          const msg = errBody?.error || "Daily AI limit reached (40/day). Try again tomorrow.";
+          setAiError(msg);
+          setIsEvaluating(false);
+          return;
         }
+
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => ({}));
+          const msg = errBody?.error || "AI busy, try again in a moment";
+          setAiError(msg);
+          setIsEvaluating(false);
+          return;
+        }
+
+        evalData = await response.json();
       } catch (err) {
         console.warn("API evaluation error:", err);
+        setAiError("AI busy, try again in a moment");
+        setIsEvaluating(false);
+        return;
       }
 
       if (!evalData || !evalData.task1 || !evalData.task2) {
-        const t1Words = finalTask1Text ? finalTask1Text.split(/\s+/).length : 0;
-        const t2Words = finalTask2Text ? finalTask2Text.split(/\s+/).length : 0;
-        evalData = {
-          task1: {
-            bandScore: t1Words >= 150 ? 6.5 : (t1Words > 0 ? 5.0 : 0.0),
-            wordCount: t1Words,
-            mistakes: [],
-            criteria: {
-              taskAchievement: { score: t1Words >= 150 ? 6.5 : 5.0, feedback: "Summary addresses key features." },
-              coherenceCohesion: { score: 6.5, feedback: "Logical paragraphing." },
-              lexicalResource: { score: 6.5, feedback: "Adequate vocabulary range." },
-              grammaticalRange: { score: 6.0, feedback: "Good grammatical structures." }
-            },
-            summary: t1Words > 0 ? "Task 1 submission evaluated successfully." : "Task 1 was left blank."
-          },
-          task2: {
-            bandScore: t2Words >= 250 ? 7.0 : (t2Words > 0 ? 5.5 : 0.0),
-            wordCount: t2Words,
-            mistakes: [],
-            criteria: {
-              taskAchievement: { score: t2Words >= 250 ? 7.0 : 5.5, feedback: "Addresses essay topic with clear arguments." },
-              coherenceCohesion: { score: 7.0, feedback: "Clear progression and linking devices." },
-              lexicalResource: { score: 7.0, feedback: "Varied academic vocabulary." },
-              grammaticalRange: { score: 6.5, feedback: "Accurate complex sentences." }
-            },
-            summary: t2Words > 0 ? "Task 2 submission evaluated successfully." : "Task 2 was left blank."
-          },
-          overallBandScore: (t1Words || t2Words) ? 6.5 : 0.0,
-          overallSummary: "Your Writing Test has been submitted and evaluated successfully!"
-        };
+        setAiError("AI busy, try again in a moment");
+        setIsEvaluating(false);
+        return;
       }
 
       setEvaluationResult(evalData);
@@ -572,49 +558,7 @@ export default function WritingPanel({
       }
     } catch (error) {
       console.error("Evaluation submission error:", error);
-      const finalTask1Text = (activeTask === 1 ? task1Text : (task1Answers[activeTask1Id] || task1Text || "")).trim();
-      const finalTask2Text = (activeTask === 2 ? task2Text : (task2Answers[activeTask2Id] || task2Text || "")).trim();
-      const fallbackData = {
-        task1: {
-          bandScore: finalTask1Text ? 6.5 : 0.0,
-          wordCount: finalTask1Text ? finalTask1Text.split(/\s+/).length : 0,
-          mistakes: [],
-          criteria: {
-            taskAchievement: { score: 6.5, feedback: "Task 1 completed." },
-            coherenceCohesion: { score: 6.5, feedback: "Clear structure." },
-            lexicalResource: { score: 6.5, feedback: "Good vocabulary." },
-            grammaticalRange: { score: 6.0, feedback: "Accurate sentences." }
-          },
-          summary: "Task 1 recorded."
-        },
-        task2: {
-          bandScore: finalTask2Text ? 7.0 : 0.0,
-          wordCount: finalTask2Text ? finalTask2Text.split(/\s+/).length : 0,
-          mistakes: [],
-          criteria: {
-            taskAchievement: { score: 7.0, feedback: "Task 2 completed." },
-            coherenceCohesion: { score: 7.0, feedback: "Logical progression." },
-            lexicalResource: { score: 7.0, feedback: "Varied vocabulary." },
-            grammaticalRange: { score: 6.5, feedback: "Good structure." }
-          },
-          summary: "Task 2 recorded."
-        },
-        overallBandScore: (finalTask1Text || finalTask2Text) ? 6.5 : 0.0,
-        overallSummary: "Your Writing Test has been submitted successfully!"
-      };
-      setEvaluationResult(fallbackData);
-      setIsSubmitted(true);
-      if (isFullMockMode) {
-        setPendingFullMockScores({
-          task1Band: finalTask1Text ? 6.5 : 0.0,
-          task2Band: finalTask2Text ? 7.0 : 0.0,
-          overallBand: (finalTask1Text || finalTask2Text) ? "6.5" : "0.0",
-          task1Text: finalTask1Text,
-          task2Text: finalTask2Text,
-          evaluationResult: fallbackData
-        });
-        setShowFullMockFinishScreen(true);
-      }
+      setAiError("AI busy, try again in a moment");
     } finally {
       setIsEvaluating(false);
     }
@@ -2147,6 +2091,43 @@ export default function WritingPanel({
                   Okay
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Evaluation Notice Modal with Retry */}
+      {aiError && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none" id="ai-error-modal">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
+            <div className="mx-auto w-12 h-12 rounded-full bg-red-100 dark:bg-red-950/50 flex items-center justify-center text-red-600 dark:text-red-400">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <div className="space-y-1.5 text-center">
+              <h3 className="font-serif text-lg font-bold text-stone-900 dark:text-stone-50">
+                Evaluation Notice
+              </h3>
+              <p className="text-xs text-stone-600 dark:text-stone-300 font-sans leading-relaxed">
+                {aiError}
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                onClick={() => setAiError(null)}
+                className="px-4 py-2 text-xs font-bold text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 transition cursor-pointer"
+              >
+                Dismiss
+              </button>
+              <button
+                onClick={() => {
+                  setAiError(null);
+                  handleFullSubmission();
+                }}
+                className="px-5 py-2.5 rounded-xl bg-[#002147] hover:bg-[#00142b] dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-stone-950 text-xs font-bold transition flex items-center gap-2 shadow-sm cursor-pointer"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
             </div>
           </div>
         </div>
