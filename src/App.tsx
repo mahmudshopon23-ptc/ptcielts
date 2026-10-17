@@ -207,6 +207,10 @@ export default function App() {
     return safeParseJson("ielts_is_simulated_record", { 1: false, 2: false });
   });
 
+  const [reviewModeSource, setReviewModeSource] = useState<"full-mock" | null>(() => {
+    return safeParseJson("ielts_review_mode_source", null);
+  });
+
   const isSubmitted = activeModule === "listening"
     ? (listeningIsSubmittedRecord[selectedTestId] ?? false)
     : (isSubmittedRecord[selectedTestId] ?? false);
@@ -917,8 +921,15 @@ export default function App() {
       band: bandValue,
       perc: percentage,
       status: "Done",
-      submittedAt: Date.now()
+      submittedAt: Date.now(),
+      answers: { ...activeAnswers },
+      scoredQuestions: (currentTestData?.questions || [])
     };
+
+    // Save reading answers to localStorage explicitly
+    try {
+      safeSetItem(`ielts_reading_answers_${selectedTestId}`, JSON.stringify(activeAnswers));
+    } catch (e) {}
 
     // Always persist reading score into folder test record
     try {
@@ -937,6 +948,9 @@ export default function App() {
       setFullMockScores(updatedMockScore);
       safeSetItem(`ielts_full_mock_score_${selectedTestId}`, JSON.stringify(updatedMockScore));
     } catch (e) {}
+
+    setIsSubmitted(true);
+    setIsSubmittedRecord(prev => ({ ...prev, [selectedTestId]: true }));
 
     if (isFullMockMode) {
       setMode("full-mock-reading-submitted");
@@ -1051,6 +1065,8 @@ export default function App() {
     setActivePassageIdx(0);
     setActiveQuestionIdx(0);
     setFocusMode(false);
+    setReviewModeSource(null);
+    try { safeSetItem("ielts_review_mode_source", "null"); } catch (e) {}
 
     // Go back to main dashboard
     setMode("dashboard");
@@ -1348,7 +1364,7 @@ export default function App() {
             setMode("instructions");
           }}
           onViewResults={() => {
-            if (isFullMockMode) {
+            if (isFullMockMode || reviewModeSource === "full-mock" || Boolean(fullMockScores?.listeningScore || fullMockScores?.readingScore)) {
               setMode("full-mock-results");
             } else {
               setMode("results");
@@ -1432,7 +1448,13 @@ export default function App() {
             setDarkMode={setDarkMode}
             totalAnswered={countAnswered()}
             totalQuestions={questions.length}
-            onViewResults={() => setShowReadingReportModal(true)}
+            onViewResults={() => {
+              if (reviewModeSource === "full-mock" || isFullMockMode || Boolean(fullMockScores?.listeningScore || fullMockScores?.readingScore)) {
+                setMode("full-mock-results");
+              } else {
+                setShowReadingReportModal(true);
+              }
+            }}
             onBackToMenu={handleGoBackToMenu}
             candidateName={candidateName}
             onNotesClick={() => setShowNotesModal(true)}
@@ -1626,7 +1648,7 @@ export default function App() {
       )}
 
       {/* 7b. FULL MOCK TEST COMPLETE SCORE CARD RESULTS VIEW */}
-      {(mode === "full-mock-results" || (mode === "results" && isFullMockMode)) && (
+      {(mode === "full-mock-results" || (mode === "results" && (isFullMockMode || reviewModeSource === "full-mock" || Boolean(fullMockScores?.listeningScore || fullMockScores?.readingScore)))) && (
         <ResultsPanel
           passages={passages}
           questions={questions}
@@ -1636,6 +1658,8 @@ export default function App() {
           selectedTestId={selectedTestId}
           candidateName={candidateName}
           onReviewListening={() => {
+            setReviewModeSource("full-mock");
+            try { safeSetItem("ielts_review_mode_source", JSON.stringify("full-mock")); } catch (e) {}
             setIsFullMockMode(false);
             setListeningIsSubmittedRecord(prev => ({ ...prev, [selectedTestId]: true }));
             setIsSubmitted(true);
@@ -1643,16 +1667,61 @@ export default function App() {
             setMode("exam");
           }}
           onReviewReading={() => {
+            setReviewModeSource("full-mock");
+            try { safeSetItem("ielts_review_mode_source", JSON.stringify("full-mock")); } catch (e) {}
             setIsFullMockMode(false);
+            try {
+              const savedR = safeGetItem(`ielts_reading_answers_${selectedTestId}`);
+              if (savedR) {
+                const parsed = JSON.parse(savedR);
+                if (parsed && typeof parsed === "object") {
+                  setAnswers(prev => {
+                    const next = { ...prev };
+                    Object.entries(parsed).forEach(([qId, val]) => {
+                      next[`${selectedTestId}_${qId}`] = String(val);
+                    });
+                    return next;
+                  });
+                }
+              }
+            } catch (e) {}
             setIsSubmittedRecord(prev => ({ ...prev, [selectedTestId]: true }));
             setIsSubmitted(true);
             setActiveModule("reading");
             setMode("exam");
           }}
           onRetake={() => {
+            setReviewModeSource(null);
+            try { safeSetItem("ielts_review_mode_source", "null"); } catch (e) {}
             setIsFullMockMode(false);
             handleRetake();
           }}
+          onBackToMenu={() => {
+            setReviewModeSource(null);
+            try { safeSetItem("ielts_review_mode_source", "null"); } catch (e) {}
+            handleGoBackToMenu();
+          }}
+        />
+      )}
+
+      {/* 7c. SINGLE-MODULE RESULTS VIEW FALLBACK (prevents any blank/white screen if mode === 'results') */}
+      {mode === "results" && !isFullMockMode && reviewModeSource !== "full-mock" && !Boolean(fullMockScores?.listeningScore || fullMockScores?.readingScore) && (
+        <ResultsPanel
+          passages={passages}
+          questions={questions}
+          answers={activeAnswers}
+          isFullMock={false}
+          moduleName={activeModule === "listening" ? "listening" : "reading"}
+          selectedTestId={selectedTestId}
+          candidateName={candidateName}
+          onReviewMode={() => {
+            setActiveQuestionIdx(0);
+            setActivePassageIdx(0);
+            setMode("exam");
+          }}
+          onRetake={handleRetake}
+          elapsedTimeInSeconds={elapsedTimeInSeconds}
+          isSimulated={isSimulated}
           onBackToMenu={handleGoBackToMenu}
         />
       )}

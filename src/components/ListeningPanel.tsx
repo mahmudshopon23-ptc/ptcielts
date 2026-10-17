@@ -115,6 +115,22 @@ export default function ListeningPanel({
   
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
 
+  const testIdNum = Number(selectedTestId) || 1;
+  const getTestNumStr = () => {
+    if (testIdNum === 100 || testIdNum === 10) return "10";
+    if (testIdNum === 90 || testIdNum === 9) return "9";
+    if (testIdNum === 80 || testIdNum === 8) return "8";
+    if (testIdNum === 70 || testIdNum === 7) return "7";
+    if (testIdNum === 60 || testIdNum === 6) return "6";
+    if (testIdNum === 50 || testIdNum === 5) return "5";
+    if (testIdNum === 40 || testIdNum === 4) return "4";
+    if (testIdNum === 30 || testIdNum === 3) return "3";
+    if (testIdNum === 20 || testIdNum === 2) return "2";
+    return "1";
+  };
+  const testNumStr = getTestNumStr();
+  const storageKey = `ielts_listening_hl_${testNumStr}`;
+
   // Guarantee listening time is strictly bounded to listening test duration (exact audio + 2m extra, never 60m / 3600s)
   React.useEffect(() => {
     const expectedDuration = getListeningTestDuration(selectedTestId);
@@ -162,6 +178,59 @@ export default function ListeningPanel({
       }
       if (iframeLoaded) {
         pauseIframeAudio();
+
+        // 1. Recover saved evaluation report and answers for review mode
+        try {
+          const rawReport = localStorage.getItem(`ielts_listening_report_${testNumStr}`);
+          const rawAnswers = localStorage.getItem(`ielts_listening_answers_${testNumStr}`);
+          let savedReport = rawReport ? JSON.parse(rawReport) : null;
+          let savedAnswers = rawAnswers ? JSON.parse(rawAnswers) : null;
+
+          if (!savedReport) {
+            const rawMock = localStorage.getItem(`ielts_full_mock_score_${selectedTestId}`);
+            if (rawMock) {
+              const mockData = JSON.parse(rawMock);
+              const ls = mockData.listeningScore || mockData.listening;
+              if (ls && ls.questions && ls.questions.length > 0) {
+                savedReport = {
+                  overall: `${ls.correct}/${ls.total || 40}`,
+                  band: ls.band,
+                  part1: "N/A",
+                  part2: "N/A",
+                  part3: "N/A",
+                  part4: "N/A",
+                  questions: ls.questions,
+                  summaryText: `Candidate scored ${ls.correct} out of ${ls.total || 40} (${ls.perc}%), achieving an IELTS Band ${ls.band}.`,
+                  correctCount: ls.correct,
+                  answeredCount: (ls.questions || []).filter((q: any) => q.user && !q.user.includes("Unanswered")).length,
+                  skippedCount: (ls.questions || []).filter((q: any) => !q.user || q.user.includes("Unanswered")).length,
+                  totalQuestions: ls.total || 40
+                };
+              }
+            }
+          }
+
+          if (savedAnswers) {
+            populateUserAnswersIntoIframe(savedAnswers);
+          } else if (savedReport?.questions) {
+            const reconstructed: Record<number, string> = {};
+            savedReport.questions.forEach((q: any) => {
+              if (q.user && !q.user.includes("Unanswered") && !q.user.includes("Skipped")) {
+                reconstructed[q.q] = q.user;
+              }
+            });
+            populateUserAnswersIntoIframe(reconstructed);
+          }
+
+          if (savedReport && savedReport.questions && savedReport.questions.length > 0) {
+            setReportData(savedReport);
+            applyServerEvaluationHighlights(savedReport.questions);
+            return;
+          }
+        } catch (e) {
+          console.warn("[ListeningPanel] Error restoring saved report:", e);
+        }
+
         performServerEvaluation().then(rep => {
           if (rep) {
             setReportData(rep);
@@ -169,7 +238,7 @@ export default function ListeningPanel({
         });
       }
     }
-  }, [isSubmitted, iframeLoaded, pauseIframeAudio, isFullMockMode]);
+  }, [isSubmitted, iframeLoaded, pauseIframeAudio, isFullMockMode, testNumStr, selectedTestId]);
 
   // Continuously ensure audio is stopped if in submitted / explanation mode
   React.useEffect(() => {
@@ -181,27 +250,10 @@ export default function ListeningPanel({
     return () => clearInterval(interval);
   }, [isSubmitted, pauseIframeAudio]);
 
-  const testIdNum = Number(selectedTestId) || 1;
-  const getTestNumStr = () => {
-    if (testIdNum === 100 || testIdNum === 10) return "10";
-    if (testIdNum === 90 || testIdNum === 9) return "9";
-    if (testIdNum === 80 || testIdNum === 8) return "8";
-    if (testIdNum === 70 || testIdNum === 7) return "7";
-    if (testIdNum === 60 || testIdNum === 6) return "6";
-    if (testIdNum === 50 || testIdNum === 5) return "5";
-    if (testIdNum === 40 || testIdNum === 4) return "4";
-    if (testIdNum === 30 || testIdNum === 3) return "3";
-    if (testIdNum === 20 || testIdNum === 2) return "2";
-    return "1";
-  };
-
   const getFormattedDate = () => {
     const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
     return new Date().toLocaleDateString('en-GB', options);
   };
-
-  const testNumStr = getTestNumStr();
-  const storageKey = `ielts_listening_hl_${testNumStr}`;
 
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
   const [isLoadingHtml, setIsLoadingHtml] = useState<boolean>(true);
@@ -454,6 +506,43 @@ export default function ListeningPanel({
     return answers;
   };
 
+  // Populates user answers back into iframe inputs (used during review / explanation mode)
+  const populateUserAnswersIntoIframe = (answersMap: Record<number, string>) => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!doc) return;
+
+    Object.entries(answersMap).forEach(([k, rawVal]) => {
+      const qNum = parseInt(k, 10);
+      if (isNaN(qNum) || qNum < 1 || qNum > 40 || !rawVal) return;
+      const val = String(rawVal).trim();
+
+      // Check radio
+      const radios = Array.from(doc.querySelectorAll(`input[type="radio"][name="q${qNum}"], input[type="radio"][name="q_${qNum}"], input[type="radio"][name="question-${qNum}"], input[type="radio"][name="question_${qNum}"]`)) as HTMLInputElement[];
+      radios.forEach((r) => {
+        if (r.value.trim().toLowerCase() === val.toLowerCase()) {
+          r.checked = true;
+        }
+      });
+
+      // Check checkboxes
+      const checkboxes = Array.from(doc.querySelectorAll(`input[type="checkbox"]`)) as HTMLInputElement[];
+      checkboxes.forEach((cb) => {
+        const name = cb.getAttribute("name") || "";
+        if (name.includes(String(qNum)) && val.toLowerCase().includes(cb.value.trim().toLowerCase())) {
+          cb.checked = true;
+        }
+      });
+
+      // Text input or select
+      const input = doc.querySelector(`#q${qNum}, #q_${qNum}, [name="q${qNum}"], [name="q_${qNum}"], [name="question-${qNum}"], [data-question="q${qNum}"], [data-question="${qNum}"], [placeholder="${qNum}"]`) as HTMLInputElement | HTMLSelectElement | null;
+      if (input && !input.value) {
+        input.value = val;
+      }
+    });
+  };
+
   // Highlights iframe inputs, selects, and options based on server-verified results
   const applyServerEvaluationHighlights = (tableData: QuestionResult[]) => {
     const iframe = iframeRef.current;
@@ -583,7 +672,24 @@ export default function ListeningPanel({
       nativeModal.style.setProperty('display', 'none', 'important');
     }
 
-    const userAnswers = extractUserAnswersFromIframe();
+    let userAnswers = extractUserAnswersFromIframe();
+    const answeredCountInIframe = Object.values(userAnswers).filter(Boolean).length;
+    if (answeredCountInIframe === 0) {
+      try {
+        const rawSaved = localStorage.getItem(`ielts_listening_answers_${testNumStr}`);
+        if (rawSaved) {
+          const parsed = JSON.parse(rawSaved);
+          if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+            userAnswers = parsed;
+            populateUserAnswersIntoIframe(userAnswers);
+          }
+        }
+      } catch (e) {}
+    }
+
+    try {
+      localStorage.setItem(`ielts_listening_answers_${testNumStr}`, JSON.stringify(userAnswers));
+    } catch (e) {}
 
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -629,6 +735,10 @@ export default function ListeningPanel({
 
         // Attach server-scored questions with explanations for review
         (nextReport as any).scoredQuestions = data.scoredQuestions;
+
+        try {
+          localStorage.setItem(`ielts_listening_report_${testNumStr}`, JSON.stringify(nextReport));
+        } catch (e) {}
 
         setReportData(nextReport);
         return nextReport;
@@ -854,7 +964,6 @@ export default function ListeningPanel({
         onViewResults={isFullMockMode ? undefined : () => {
           userDismissedModalRef.current = false;
           pauseIframeAudio();
-          triggerEvaluation();
           if (onViewResults) {
             onViewResults();
           } else {

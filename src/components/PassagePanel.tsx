@@ -462,11 +462,11 @@ export default function PassagePanel({
         );
       } else {
         const colorBg = {
-          yellow: "bg-yellow-200/80 text-stone-900 dark:bg-yellow-900/60 dark:text-stone-100 border-b-2 border-amber-500 dark:border-amber-400",
-          green: "bg-emerald-200/80 text-stone-900 dark:bg-emerald-900/60 dark:text-stone-100 border-b-2 border-emerald-500 dark:border-emerald-400",
-          pink: "bg-pink-200/80 text-stone-900 dark:bg-pink-900/60 dark:text-stone-100 border-b-2 border-pink-500 dark:border-pink-400",
-          blue: "bg-blue-200/80 text-stone-900 dark:bg-blue-900/60 dark:text-stone-100 border-b-2 border-blue-500 dark:border-blue-400",
-        }[m.color as "yellow" | "green" | "pink" | "blue"] || "bg-yellow-200/80 border-b-2 border-amber-500";
+          yellow: "bg-yellow-200/90 text-stone-900 dark:bg-yellow-900/60 dark:text-stone-100",
+          green: "bg-emerald-200/90 text-stone-900 dark:bg-emerald-900/60 dark:text-stone-100",
+          pink: "bg-pink-200/90 text-stone-900 dark:bg-pink-900/60 dark:text-stone-100",
+          blue: "bg-blue-200/90 text-stone-900 dark:bg-blue-900/60 dark:text-stone-100",
+        }[m.color as "yellow" | "green" | "pink" | "blue"] || "bg-yellow-200/90";
 
         // Find user highlight object
         const originalHighlight = pHighlights.find((h) => h.id === m.id);
@@ -523,26 +523,24 @@ export default function PassagePanel({
     return evidenceQuestions.filter((q) => q.paragraph === paraId);
   };
 
-  const hasOverlappingHighlight = selectionRange && highlights.some((h) => {
+  const hasOverlappingHighlight = Boolean(selectionRange && highlights.some((h) => {
     if (String(h.passageId) !== String(passage.id) || String(h.paragraphId) !== String(selectionRange.paragraphId)) {
       return false;
     }
 
-    // Check if selection is strictly inside or matches an existing highlight
+    // Only consider as already highlighted if selection is strictly inside or matches the existing highlight
     if (h.start !== undefined && h.end !== undefined) {
-      const isInside = selectionRange.start >= h.start && selectionRange.end <= h.end;
-      const covers = selectionRange.start <= h.start && selectionRange.end >= h.end;
-      return isInside || covers;
+      return selectionRange.start >= h.start && selectionRange.end <= h.end;
     }
 
     if (h.text && selectionRange.text) {
       const hlText = h.text.trim().toLowerCase();
       const selText = selectionRange.text.trim().toLowerCase();
-      return hlText === selText || hlText.includes(selText) || selText.includes(hlText);
+      return hlText === selText || (hlText.includes(selText) && selText.length >= 3);
     }
 
     return false;
-  });
+  }));
 
   return (
     <div

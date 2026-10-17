@@ -1,6 +1,7 @@
 import React from "react";
 import { Question } from "../data/mockTestData";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, CheckCircle2, XCircle } from "lucide-react";
+import { checkQuestionAnswer } from "./QuestionPanel";
 
 interface QuestionNavProps {
   questions: Question[];
@@ -52,23 +53,52 @@ export default function QuestionNav({
     return { startIdx: 26, endIdx: 39 }; // Part 3
   };
 
+  // Calculate correct count for a specific passage in review mode
+  const countCorrectForPart = (partNum: number) => {
+    let correct = 0;
+    const { startIdx, endIdx } = getPartQuestionRange(partNum);
+    for (let i = startIdx; i <= endIdx; i++) {
+      const q = questions[i];
+      if (!q) continue;
+      const userAns = answers[q.id] || "";
+      const evalRes = checkQuestionAnswer(userAns, q.correctAnswer);
+      if (evalRes.isCorrect) {
+        correct++;
+      }
+    }
+    return correct;
+  };
+
+  // Total summary across all 40 questions
+  let totalCorrect = 0;
+  let totalAnswered = 0;
+  questions.forEach((q) => {
+    const userAns = (answers[q.id] || "").trim();
+    if (userAns.length > 0) totalAnswered++;
+    if (checkQuestionAnswer(userAns, q.correctAnswer).isCorrect) {
+      totalCorrect++;
+    }
+  });
+  const totalWrong = questions.length - totalCorrect;
+
   // Render question list for the active part
   const renderActivePartQuestions = (partNum: number) => {
     const { startIdx, endIdx } = getPartQuestionRange(partNum);
     const btns: React.ReactNode[] = [];
+    const partTotal = endIdx - startIdx + 1;
+    const partCorrect = countCorrectForPart(partNum);
 
     for (let i = startIdx; i <= endIdx; i++) {
       const q = questions[i];
       if (!q) continue;
 
       const isActive = activeQuestionIdx === i;
-      const hasAnswer = (answers[q.id] || "").trim().length > 0;
+      const userAns = (answers[q.id] || "").trim();
+      const hasAnswer = userAns.length > 0;
 
-      // Check correctness in review mode
-      const isCorrect =
-        isSubmitted &&
-        hasAnswer &&
-        (answers[q.id] || "").trim().toLowerCase() === q.correctAnswer.toLowerCase();
+      // Accurate correctness evaluation in review mode
+      const evalRes = checkQuestionAnswer(userAns, q.correctAnswer);
+      const isCorrect = isSubmitted && evalRes.isCorrect;
 
       let btnStyle = "";
       let underlineStyle = "";
@@ -76,13 +106,13 @@ export default function QuestionNav({
       if (isSubmitted) {
         if (isCorrect) {
           btnStyle = isActive
-            ? "border-2 border-green-600 bg-green-50 text-green-700 dark:border-green-500 dark:bg-green-950/30 dark:text-green-400 font-extrabold"
-            : "text-green-600 dark:text-green-400 font-bold hover:bg-green-50/50";
-          underlineStyle = "bg-green-600 dark:bg-green-400";
+            ? "border-2 border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300 font-extrabold shadow-2xs"
+            : "text-emerald-700 dark:text-emerald-400 font-bold hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30";
+          underlineStyle = "bg-emerald-600 dark:bg-emerald-400";
         } else {
           btnStyle = isActive
-            ? "border-2 border-red-600 bg-red-50 text-red-700 dark:border-red-500 dark:bg-red-950/30 dark:text-red-400 font-extrabold"
-            : "text-red-500 dark:text-red-400 font-bold hover:bg-red-50/50";
+            ? "border-2 border-red-600 bg-red-50 text-red-800 dark:border-red-500 dark:bg-red-950/40 dark:text-red-300 font-extrabold shadow-2xs"
+            : "text-red-600 dark:text-red-400 font-bold hover:bg-red-50/60 dark:hover:bg-red-950/30";
           underlineStyle = "bg-red-600 dark:bg-red-400";
         }
       } else {
@@ -100,6 +130,7 @@ export default function QuestionNav({
           id={`nav-btn-q-${q.id}`}
           onClick={() => setActiveQuestionIdx(i)}
           className={`relative flex flex-col items-center justify-center min-w-[28px] sm:min-w-[32px] h-8 sm:h-9 text-xs sm:text-sm font-mono rounded-md transition cursor-pointer select-none ${btnStyle}`}
+          title={isSubmitted ? (isCorrect ? `Q${q.id}: Correct` : `Q${q.id}: Incorrect (${userAns ? "Your: " + userAns : "Skipped"}, Key: ${q.correctAnswer})`) : `Question ${q.id}`}
         >
           <span className={isActive ? "scale-105" : ""}>{q.id}</span>
           
@@ -112,10 +143,17 @@ export default function QuestionNav({
     }
 
     return (
-      <div key={`part-active-${partNum}`} className="flex items-center space-x-1 sm:space-x-1.5" id={`active-part-${partNum}-group`}>
-        <span className="text-xs sm:text-sm font-sans font-extrabold text-stone-900 dark:text-stone-100 pr-1.5 sm:pr-2.5">
-          Part {partNum}
-        </span>
+      <div key={`part-active-${partNum}`} className="flex items-center space-x-1 sm:space-x-1.5 shrink-0" id={`active-part-${partNum}-group`}>
+        <div className="flex flex-col pr-1.5 sm:pr-2.5">
+          <span className="text-xs sm:text-sm font-sans font-extrabold text-stone-900 dark:text-stone-100">
+            Part {partNum}
+          </span>
+          {isSubmitted && (
+            <span className="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+              {partCorrect}/{partTotal} Correct
+            </span>
+          )}
+        </div>
         <div className="flex items-center space-x-1">
           {btns}
         </div>
@@ -127,16 +165,21 @@ export default function QuestionNav({
   const renderInactivePartTab = (partNum: number) => {
     const totalCount = partNum === 3 ? 14 : 13;
     const answeredCount = countAnsweredForPart(partNum);
+    const correctCount = countCorrectForPart(partNum);
 
     return (
       <button
         key={`part-inactive-${partNum}`}
         onClick={() => onSelectPassage(partNum - 1)}
-        className="px-3 py-1.5 bg-white border border-stone-250 hover:bg-stone-50 hover:border-stone-350 dark:bg-stone-850 dark:border-stone-750 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 text-[11px] sm:text-xs font-semibold rounded-md shadow-3xs transition cursor-pointer shrink-0"
+        className="px-3 py-1.5 bg-white border border-stone-250 hover:bg-stone-50 hover:border-stone-350 dark:bg-stone-850 dark:border-stone-750 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-[11px] sm:text-xs font-semibold rounded-md shadow-3xs transition cursor-pointer shrink-0"
         title={`Open Part ${partNum} Questions`}
         id={`bottom-passage-tab-${partNum}`}
       >
-        Part {partNum} <span className="font-mono ml-1 font-bold">{answeredCount} of {totalCount}</span>
+        {isSubmitted ? (
+          <span>Part {partNum} <strong className="font-mono ml-1 font-bold text-emerald-700 dark:text-emerald-400">{correctCount}/{totalCount}</strong></span>
+        ) : (
+          <span>Part {partNum} <strong className="font-mono ml-1 font-bold">{answeredCount} of {totalCount}</strong></span>
+        )}
       </button>
     );
   };
@@ -152,8 +195,21 @@ export default function QuestionNav({
         })}
       </div>
 
-      {/* Right side: Prev/Next arrow navigation */}
-      <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+      {/* Right side: Summary in review mode & Prev/Next arrow navigation */}
+      <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+        {isSubmitted && (
+          <div className="hidden sm:flex items-center space-x-1.5 text-xs font-mono font-bold">
+            <span className="flex items-center space-x-1 px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-800">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>{totalCorrect} Correct</span>
+            </span>
+            <span className="flex items-center space-x-1 px-2.5 py-1 rounded-md bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border border-red-300/60 dark:border-red-800">
+              <XCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+              <span>{totalWrong} Incorrect</span>
+            </span>
+          </div>
+        )}
+
         <button
           disabled={activeQuestionIdx === 0}
           onClick={() => setActiveQuestionIdx(Math.max(0, activeQuestionIdx - 1))}
