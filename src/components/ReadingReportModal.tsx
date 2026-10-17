@@ -11,6 +11,7 @@ import {
   Award
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { checkQuestionAnswer } from "./QuestionPanel";
 
 interface ReadingReportModalProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ export function calcReadingBand(correct: number, total: number = 40): number {
   if (scaled >= 6) return 3.0;
   if (scaled >= 4) return 2.5;
   if (scaled >= 2) return 2.0;
+  if (scaled >= 1) return 1.0;
   return 0.0;
 }
 
@@ -64,28 +66,28 @@ export default function ReadingReportModal({
   let p1Correct = 0;
   let p1Answered = 0;
   passage1Qs.forEach((q) => {
-    const user = (answers[q.id] || "").trim().toLowerCase();
-    const correct = (q.correctAnswer || "").trim().toLowerCase();
-    if (user.length > 0) p1Answered++;
-    if (user && user === correct) p1Correct++;
+    const user = answers[q.id];
+    const { isAnswered, isCorrect } = checkQuestionAnswer(user, q.correctAnswer);
+    if (isAnswered) p1Answered++;
+    if (isCorrect) p1Correct++;
   });
 
   let p2Correct = 0;
   let p2Answered = 0;
   passage2Qs.forEach((q) => {
-    const user = (answers[q.id] || "").trim().toLowerCase();
-    const correct = (q.correctAnswer || "").trim().toLowerCase();
-    if (user.length > 0) p2Answered++;
-    if (user && user === correct) p2Correct++;
+    const user = answers[q.id];
+    const { isAnswered, isCorrect } = checkQuestionAnswer(user, q.correctAnswer);
+    if (isAnswered) p2Answered++;
+    if (isCorrect) p2Correct++;
   });
 
   let p3Correct = 0;
   let p3Answered = 0;
   passage3Qs.forEach((q) => {
-    const user = (answers[q.id] || "").trim().toLowerCase();
-    const correct = (q.correctAnswer || "").trim().toLowerCase();
-    if (user.length > 0) p3Answered++;
-    if (user && user === correct) p3Correct++;
+    const user = answers[q.id];
+    const { isAnswered, isCorrect } = checkQuestionAnswer(user, q.correctAnswer);
+    if (isAnswered) p3Answered++;
+    if (isCorrect) p3Correct++;
   });
 
   const totalCorrect = p1Correct + p2Correct + p3Correct;

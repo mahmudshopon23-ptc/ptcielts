@@ -22,16 +22,60 @@ export function checkQuestionAnswer(userAnswer: string | undefined | null, corre
     return { isAnswered: true, isCorrect: false };
   }
 
+  const NUMBER_WORDS_MAP: Record<string, string> = {
+    "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4",
+    "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
+    "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13", "fourteen": "14",
+    "fifteen": "15", "sixteen": "16", "seventeen": "17", "eighteen": "18", "nineteen": "19",
+    "twenty": "20", "thirty": "30", "forty": "40", "fifty": "50",
+    "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90",
+    "hundred": "100", "thousand": "1000"
+  };
+
+  const SPELLING_EQUIVS: Record<string, string> = {
+    "colour": "color", "theater": "theatre", "center": "centre",
+    "meter": "metre", "kilometer": "kilometre", "program": "programme",
+    "organization": "organisation", "realization": "realisation",
+    "traveling": "travelling", "canceled": "cancelled", "practice": "practise",
+    "license": "licence", "defense": "defence"
+  };
+
   const normalize = (str: string) => {
-    return str
+    let res = str
       .toLowerCase()
-      .replace(/[\.\,\;\:\!\?]+$/, "")
-      .replace(/^[\.\,\;\:\!\?]+/, "")
+      .replace(/[\.\,\;\:\!\?\"\'\`]+$/, "")
+      .replace(/^[\.\,\;\:\!\?\"\'\`]+/, "")
       .replace(/\s+/g, " ")
       .trim();
+
+    for (const [word, digit] of Object.entries(NUMBER_WORDS_MAP)) {
+      const wordRegex = new RegExp(`\\b${word}\\b`, 'gi');
+      if (wordRegex.test(res)) {
+        res = res.replace(wordRegex, digit);
+      }
+    }
+
+    for (const [uk, us] of Object.entries(SPELLING_EQUIVS)) {
+      const r1 = new RegExp(`\\b${uk}\\b`, 'gi');
+      res = res.replace(r1, us);
+    }
+
+    return res;
+  };
+
+  const checkTfng = (val: string, key: string) => {
+    if (key === "true" && (val === "t" || val === "true" || val === "yes" || val === "y")) return true;
+    if (key === "false" && (val === "f" || val === "false" || val === "no" || val === "n")) return true;
+    if (key === "not given" && (val === "ng" || val === "not given" || val === "notgiven")) return true;
+    if (key === "yes" && (val === "y" || val === "yes" || val === "true" || val === "t")) return true;
+    if (key === "no" && (val === "n" || val === "no" || val === "false" || val === "f")) return true;
+    return false;
   };
 
   const uNorm = normalize(userTrimmed);
+  const uWithoutArticle = uNorm.replace(/^(a|an|the)\s+/i, "").trim();
+  const uWithoutCurrency = uNorm.replace(/^[£\$\€]/, "").trim();
+  const uSingular = uNorm.endsWith("ies") ? uNorm.slice(0, -3) + "y" : uNorm.endsWith("es") ? uNorm.slice(0, -2) : uNorm.endsWith("s") ? uNorm.slice(0, -1) : uNorm;
 
   // Extract all acceptable variations from the answer key string
   const validKeys: string[] = [];
@@ -39,14 +83,15 @@ export function checkQuestionAnswer(userAnswer: string | undefined | null, corre
   // Split on delimiters: '/', ';', ' or ', '|'
   const rawParts = cleanCorrect.split(/\s*(?:\/|;|\bor\b|\|)\s*/i);
   for (const part of rawParts) {
-    const normPart = normalize(part);
+    const cleanPart = part.replace(/\s*\(other\)/i, "").trim();
+    const normPart = normalize(cleanPart);
     if (normPart) {
       validKeys.push(normPart);
       // If contains parentheses like "(a) bike" or "bike (or bicycle)" or "850 (pounds)"
-      if (normPart.includes("(") && normPart.includes(")")) {
-        const withoutParens = normalize(normPart.replace(/\([^)]*\)/g, ""));
+      if (cleanPart.includes("(") && cleanPart.includes(")")) {
+        const withoutParens = normalize(cleanPart.replace(/\([^)]*\)/g, ""));
         if (withoutParens) validKeys.push(withoutParens);
-        const insideParensOnly = normalize(normPart.replace(/[()]/g, ""));
+        const insideParensOnly = normalize(cleanPart.replace(/[()]/g, ""));
         if (insideParensOnly) validKeys.push(insideParensOnly);
       }
       // If starts with article a/an/the
@@ -62,16 +107,14 @@ export function checkQuestionAnswer(userAnswer: string | undefined | null, corre
     }
   }
 
-  // Also test uNorm with article and currency stripped
-  const uWithoutArticle = uNorm.replace(/^(a|an|the)\s+/i, "").trim();
-  const uWithoutCurrency = uNorm.replace(/^[£\$\€]/, "").trim();
-
   const isCorrect = validKeys.some(key => {
-    return key === uNorm || 
-           key === uWithoutArticle || 
-           key === uWithoutCurrency ||
-           (uWithoutArticle && key.replace(/^(a|an|the)\s+/i, "").trim() === uWithoutArticle) ||
-           (uWithoutCurrency && key.replace(/^[£\$\€]/, "").trim() === uWithoutCurrency);
+    if (checkTfng(uNorm, key)) return true;
+    if (key === uNorm || key === uWithoutArticle || key === uWithoutCurrency) return true;
+    if (uWithoutArticle && key.replace(/^(a|an|the)\s+/i, "").trim() === uWithoutArticle) return true;
+    if (uWithoutCurrency && key.replace(/^[£\$\€]/, "").trim() === uWithoutCurrency) return true;
+    const keySingular = key.endsWith("ies") ? key.slice(0, -3) + "y" : key.endsWith("es") ? key.slice(0, -2) : key.endsWith("s") ? key.slice(0, -1) : key;
+    if (uSingular && keySingular && uSingular === keySingular) return true;
+    return false;
   });
 
   return { isAnswered, isCorrect };

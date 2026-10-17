@@ -3233,13 +3233,52 @@ export function getSanitizedListeningTest(testId: number): {
   };
 }
 
+const NUMBER_WORDS_MAP: Record<string, string> = {
+  "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4",
+  "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
+  "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13", "fourteen": "14",
+  "fifteen": "15", "sixteen": "16", "seventeen": "17", "eighteen": "18", "nineteen": "19",
+  "twenty": "20", "thirty": "30", "forty": "40", "fifty": "50",
+  "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90",
+  "hundred": "100", "thousand": "1000"
+};
+
+const DIGIT_TO_WORDS_MAP: Record<string, string> = Object.entries(NUMBER_WORDS_MAP).reduce((acc, [w, d]) => {
+  acc[d] = w;
+  return acc;
+}, {} as Record<string, string>);
+
+const SPELLING_EQUIVS: Record<string, string> = {
+  "colour": "color", "theater": "theatre", "center": "centre",
+  "meter": "metre", "kilometer": "kilometre", "program": "programme",
+  "organization": "organisation", "realization": "realisation",
+  "traveling": "travelling", "canceled": "cancelled", "practice": "practise",
+  "license": "licence", "defense": "defence"
+};
+
 export function normalizeAnswer(str: string): string {
-  return str
+  let res = str
     .toLowerCase()
-    .replace(/[\.\,\;\:\!\?]+$/, "")
-    .replace(/^[\.\,\;\:\!\?]+/, "")
+    .replace(/[\.\,\;\:\!\?\"\'\`]+$/, "")
+    .replace(/^[\.\,\;\:\!\?\"\'\`]+/, "")
     .replace(/\s+/g, " ")
     .trim();
+
+  // Normalize numbers in string: e.g. "fifteen minutes" -> "15 minutes"
+  for (const [word, digit] of Object.entries(NUMBER_WORDS_MAP)) {
+    const wordRegex = new RegExp(`\\b${word}\\b`, 'gi');
+    if (wordRegex.test(res)) {
+      res = res.replace(wordRegex, digit);
+    }
+  }
+
+  // Normalize common UK/US spellings
+  for (const [uk, us] of Object.entries(SPELLING_EQUIVS)) {
+    const r1 = new RegExp(`\\b${uk}\\b`, 'gi');
+    res = res.replace(r1, us);
+  }
+
+  return res;
 }
 
 export function checkAnswerMatch(userAnswer: string | undefined | null, correctAnswer: string | undefined | null): {
@@ -3263,18 +3302,54 @@ export function checkAnswerMatch(userAnswer: string | undefined | null, correctA
   }
 
   const uNorm = normalizeAnswer(userTrimmed);
+  const uWithoutArticle = uNorm.replace(/^(a|an|the)\s+/i, "").trim();
+  const uWithoutCurrency = uNorm.replace(/^[£\$\€]/, "").trim();
+
+  // Root word without trailing 's' or 'es' for flexible singular/plural matching
+  const uSingular = uNorm.endsWith("ies") ? uNorm.slice(0, -3) + "y" : uNorm.endsWith("es") ? uNorm.slice(0, -2) : uNorm.endsWith("s") ? uNorm.slice(0, -1) : uNorm;
+
   const rawParts = cleanCorrect.split(/\s*(?:\/|;|\bor\b|\|)\s*/i);
 
   for (const part of rawParts) {
-    const normPart = normalizeAnswer(part);
+    const cleanPart = part.replace(/\s*\(other\)/i, "").trim();
+    const normPart = normalizeAnswer(cleanPart);
     if (!normPart) continue;
+
     if (uNorm === normPart) return { isAnswered: true, isCorrect: true };
 
-    const withoutParens = normalizeAnswer(part.replace(/\([^)]*\)/g, ""));
-    if (withoutParens && uNorm === withoutParens) return { isAnswered: true, isCorrect: true };
+    const partSingular = normPart.endsWith("ies") ? normPart.slice(0, -3) + "y" : normPart.endsWith("es") ? normPart.slice(0, -2) : normPart.endsWith("s") ? normPart.slice(0, -1) : normPart;
+    if (uSingular && partSingular && uSingular === partSingular) {
+      return { isAnswered: true, isCorrect: true };
+    }
 
-    const parensContent = normalizeAnswer(part.replace(/[()]/g, ""));
-    if (parensContent && uNorm === parensContent) return { isAnswered: true, isCorrect: true };
+    const withoutParens = normalizeAnswer(cleanPart.replace(/\([^)]*\)/g, ""));
+    if (withoutParens && (uNorm === withoutParens || uWithoutArticle === withoutParens || uWithoutCurrency === withoutParens)) {
+      return { isAnswered: true, isCorrect: true };
+    }
+
+    const parensContent = normalizeAnswer(cleanPart.replace(/[()]/g, ""));
+    if (parensContent && (uNorm === parensContent || uWithoutArticle === parensContent || uWithoutCurrency === parensContent)) {
+      return { isAnswered: true, isCorrect: true };
+    }
+
+    const partWithoutArticle = normPart.replace(/^(a|an|the)\s+/i, "").trim();
+    if (partWithoutArticle && (uNorm === partWithoutArticle || uWithoutArticle === partWithoutArticle)) {
+      return { isAnswered: true, isCorrect: true };
+    }
+
+    const partWithoutCurrency = normPart.replace(/^[£\$\€]/, "").trim();
+    if (partWithoutCurrency && (uNorm === partWithoutCurrency || uWithoutCurrency === partWithoutCurrency)) {
+      return { isAnswered: true, isCorrect: true };
+    }
+
+    // Digit word fallback (e.g. if normPart had digit but user gave word, or vice-versa)
+    for (const [digit, word] of Object.entries(DIGIT_TO_WORDS_MAP)) {
+      if (normPart.includes(digit) && uNorm.includes(word)) {
+        if (normPart.replace(new RegExp(`\\b${digit}\\b`, 'g'), word) === uNorm) {
+          return { isAnswered: true, isCorrect: true };
+        }
+      }
+    }
   }
 
   return { isAnswered: true, isCorrect: false };
@@ -3292,9 +3367,11 @@ export function calculateListeningBandScore(correct: number): string {
   if (correct >= 16) return "5.0";
   if (correct >= 13) return "4.5";
   if (correct >= 10) return "4.0";
-  if (correct >= 6) return "3.5";
-  if (correct >= 4) return "3.0";
-  if (correct >= 2) return "2.5";
+  if (correct >= 8) return "3.5";
+  if (correct >= 6) return "3.0";
+  if (correct >= 4) return "2.5";
+  if (correct >= 2) return "2.0";
+  if (correct >= 1) return "1.0";
   return "0.0";
 }
 
@@ -3327,7 +3404,13 @@ export function scoreListeningTest(testId: number, answers: Record<string | numb
     explanation?: string;
   }> = [];
 
+  const processedPairQuestions = new Set<number>();
+
   for (let qNum = 1; qNum <= 40; qNum++) {
+    if (processedPairQuestions.has(qNum)) {
+      continue;
+    }
+
     const q = full.find(item => item.id === qNum) || {
       id: qNum,
       part: qNum <= 10 ? 1 : qNum <= 20 ? 2 : qNum <= 30 ? 3 : 4,
@@ -3335,6 +3418,98 @@ export function scoreListeningTest(testId: number, answers: Record<string | numb
       correctAnswer: "",
       explanation: ""
     };
+
+    const nextQ = full.find(item => item.id === qNum + 1);
+
+    // Detect multi-select pairs (e.g. Q17 & Q18 with "C / E" and "C / E (other)" or shared option sets)
+    const isNextPair = nextQ && (
+      nextQ.correctAnswer.includes("(other)") ||
+      q.correctAnswer.includes("(other)") ||
+      (q.correctAnswer.includes("/") && nextQ.correctAnswer.includes("/") && 
+       q.correctAnswer.replace(/\s*\(other\)/i, "").trim() === nextQ.correctAnswer.replace(/\s*\(other\)/i, "").trim())
+    );
+
+    if (isNextPair && nextQ) {
+      processedPairQuestions.add(qNum);
+      processedPairQuestions.add(qNum + 1);
+
+      // Extract valid letters from both
+      const baseKey = q.correctAnswer.replace(/\s*\(other\)/i, "").trim();
+      const validLetters = baseKey.split(/\s*(?:\/|;|\bor\b|\|)\s*/i).map(l => l.trim().toUpperCase()).filter(Boolean);
+
+      // Collect user selected choices across both inputs
+      const userRaw1 = (answers[qNum] || "").trim();
+      const userRaw2 = (answers[qNum + 1] || "").trim();
+      const userLettersSet = new Set<string>();
+
+      [userRaw1, userRaw2].forEach(raw => {
+        if (!raw) return;
+        const parts = raw.split(/[\s,;/|]+/).map(p => p.trim().toUpperCase()).filter(p => p.length === 1 && p >= "A" && p <= "G");
+        parts.forEach(p => userLettersSet.add(p));
+      });
+
+      const userLettersList = Array.from(userLettersSet);
+      const isAnyAnswered = userLettersList.length > 0 || !!userRaw1 || !!userRaw2;
+
+      if (isAnyAnswered) {
+        answeredCount += 2;
+      } else {
+        skippedCount += 2;
+      }
+
+      // Check how many selected letters match valid letters
+      const matched = userLettersList.filter(l => validLetters.includes(l));
+      const unmatched = userLettersList.filter(l => !validLetters.includes(l));
+
+      const q1IsCorrect = matched.length >= 1;
+      const q2IsCorrect = matched.length >= 2;
+
+      if (q1IsCorrect) correctCount++;
+      if (q2IsCorrect) correctCount++;
+
+      const u1Display = matched[0] || unmatched[0] || (isAnyAnswered ? (userRaw1 || "Unanswered") : "Unanswered (Skipped)");
+      const u2Display = matched[1] || unmatched[1] || (isAnyAnswered ? (userRaw2 || "Unanswered") : "Unanswered (Skipped)");
+
+      tableData.push({
+        q: qNum,
+        user: u1Display,
+        correct: baseKey,
+        isCorrect: q1IsCorrect,
+        explanation: q.explanation
+      });
+
+      tableData.push({
+        q: qNum + 1,
+        user: u2Display,
+        correct: baseKey,
+        isCorrect: q2IsCorrect,
+        explanation: nextQ.explanation
+      });
+
+      evaluation[qNum] = {
+        isCorrect: q1IsCorrect,
+        isAnswered: isAnyAnswered,
+        userAnswer: u1Display,
+        correctAnswer: baseKey,
+        explanation: q.explanation
+      };
+
+      evaluation[qNum + 1] = {
+        isCorrect: q2IsCorrect,
+        isAnswered: isAnyAnswered,
+        userAnswer: u2Display,
+        correctAnswer: baseKey,
+        explanation: nextQ.explanation
+      };
+
+      const partNum = qNum <= 10 ? 1 : qNum <= 20 ? 2 : qNum <= 30 ? 3 : 4;
+      if (partNum === 1) { p1Total += 2; if (q1IsCorrect) p1Correct++; if (q2IsCorrect) p1Correct++; }
+      else if (partNum === 2) { p2Total += 2; if (q1IsCorrect) p2Correct++; if (q2IsCorrect) p2Correct++; }
+      else if (partNum === 3) { p3Total += 2; if (q1IsCorrect) p3Correct++; if (q2IsCorrect) p3Correct++; }
+      else { p4Total += 2; if (q1IsCorrect) p4Correct++; if (q2IsCorrect) p4Correct++; }
+
+      continue;
+    }
 
     const userAns = (answers[qNum] || "").trim();
     const evalRes = checkAnswerMatch(userAns, q.correctAnswer);

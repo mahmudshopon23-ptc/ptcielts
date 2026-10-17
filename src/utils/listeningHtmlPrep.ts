@@ -207,13 +207,22 @@ export function prepareListeningHtmlForIframe(rawHtml: string, testNumber: strin
     cursor: pointer !important;
   }
 
-  /* Ensure questions container has proper top clearance below fixed ash header */
+  /* Completely hide native test result modal inside iframe */
+  #result-modal, .result-modal, .modal-overlay[id*="result"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Ensure questions container has proper top clearance below fixed ash header - keep natural left alignment */
   .main-container {
     margin-top: 60px !important;
     padding: 24px 28px 120px !important;
-    max-width: 960px !important;
-    margin-left: auto !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
     margin-right: auto !important;
+    text-align: left !important;
   }
 
   /* Beautiful authentic IELTS inputs */

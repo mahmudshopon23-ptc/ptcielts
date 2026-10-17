@@ -182,9 +182,11 @@ export default function ResultsPanel({
     if (scaled >= 16) return 5.0;
     if (scaled >= 13) return 4.5;
     if (scaled >= 10) return 4.0;
-    if (scaled >= 6) return 3.5;
-    if (scaled >= 4) return 3.0;
-    if (scaled >= 2) return 2.5;
+    if (scaled >= 8) return 3.5;
+    if (scaled >= 6) return 3.0;
+    if (scaled >= 4) return 2.5;
+    if (scaled >= 2) return 2.0;
+    if (scaled >= 1) return 1.0;
     return 0.0;
   };
 
@@ -205,6 +207,7 @@ export default function ResultsPanel({
     if (scaled >= 6) return 3.0;
     if (scaled >= 4) return 2.5;
     if (scaled >= 2) return 2.0;
+    if (scaled >= 1) return 1.0;
     return 0.0;
   };
 

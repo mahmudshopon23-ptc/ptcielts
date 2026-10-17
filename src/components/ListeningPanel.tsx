@@ -108,7 +108,7 @@ export default function ListeningPanel({
 }: ListeningPanelProps) {
   
   const [showSubmitConfirm, setShowSubmitConfirm] = React.useState(false);
-  const [showReportModal, setShowReportModal] = React.useState(isSubmitted);
+  const [showReportModal, setShowReportModal] = React.useState(false);
   const [reportData, setReportData] = React.useState<ReportData | null>(null);
   const [iframeLoaded, setIframeLoaded] = React.useState(false);
   const userDismissedModalRef = React.useRef(false);
@@ -157,7 +157,7 @@ export default function ListeningPanel({
 
   React.useEffect(() => {
     if (isSubmitted) {
-      if (!userDismissedModalRef.current) {
+      if (!userDismissedModalRef.current && !isFullMockMode) {
         setShowReportModal(true);
       }
       if (iframeLoaded) {
@@ -169,7 +169,7 @@ export default function ListeningPanel({
         });
       }
     }
-  }, [isSubmitted, iframeLoaded, pauseIframeAudio]);
+  }, [isSubmitted, iframeLoaded, pauseIframeAudio, isFullMockMode]);
 
   // Continuously ensure audio is stopped if in submitted / explanation mode
   React.useEffect(() => {
@@ -303,9 +303,11 @@ export default function ListeningPanel({
     if (scaled >= 16) return "5.0";
     if (scaled >= 13) return "4.5";
     if (scaled >= 10) return "4.0";
-    if (scaled >= 6) return "3.5";
-    if (scaled >= 4) return "3.0";
-    if (scaled >= 2) return "2.5";
+    if (scaled >= 8) return "3.5";
+    if (scaled >= 6) return "3.0";
+    if (scaled >= 4) return "2.5";
+    if (scaled >= 2) return "2.0";
+    if (scaled >= 1) return "1.0";
     return "0.0";
   };
 
@@ -569,7 +571,7 @@ export default function ListeningPanel({
     if (!win || !doc) return null;
 
     try {
-      if (typeof win.checkAnswers === "function") {
+      if (!isFullMockMode && typeof win.checkAnswers === "function") {
         win.checkAnswers();
       }
     } catch (err) {
@@ -606,7 +608,9 @@ export default function ListeningPanel({
           isCorrect: !!q.isCorrect
         }));
 
-        applyServerEvaluationHighlights(tableData);
+        if (!isFullMockMode) {
+          applyServerEvaluationHighlights(tableData);
+        }
 
         const nextReport: ReportData = {
           overall: data.overall || `${data.correct}/${data.total}`,
@@ -715,7 +719,7 @@ export default function ListeningPanel({
       setTimeout(() => {
         pauseIframeAudio();
         triggerEvaluation();
-        if (!userDismissedModalRef.current) {
+        if (!userDismissedModalRef.current && !isFullMockMode) {
           setShowReportModal(true);
         }
       }, 500);
@@ -730,6 +734,10 @@ export default function ListeningPanel({
   const handleConfirmSubmit = async () => {
     userDismissedModalRef.current = false;
     setShowSubmitConfirm(false);
+    if (isFullMockMode) {
+      setShowReportModal(false);
+      setShowFullMockNextScreen(true);
+    }
     if (setIsSubmitted) {
       setIsSubmitted(true);
     }
@@ -789,6 +797,7 @@ export default function ListeningPanel({
         scoredQuestions: (data as any)?.scoredQuestions || []
       };
       setPendingScorePayload(scorePayload);
+      setShowReportModal(false);
       setShowFullMockNextScreen(true);
     } else if (data) {
       setShowReportModal(true);
@@ -842,7 +851,7 @@ export default function ListeningPanel({
         setDarkMode={setDarkMode || (() => {})}
         totalAnswered={reportData?.answeredCount || 0}
         totalQuestions={40}
-        onViewResults={() => {
+        onViewResults={isFullMockMode ? undefined : () => {
           userDismissedModalRef.current = false;
           pauseIframeAudio();
           triggerEvaluation();

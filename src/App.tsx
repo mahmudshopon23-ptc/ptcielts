@@ -823,7 +823,7 @@ export default function App() {
     if (correct >= 39) return "9.0";
     if (correct >= 37) return "8.5";
     if (correct >= 35) return "8.0";
-    if (correct >= 32) return "7.5";
+    if (correct >= 33) return "7.5";
     if (correct >= 30) return "7.0";
     if (correct >= 27) return "6.5";
     if (correct >= 23) return "6.0";
@@ -1636,11 +1636,15 @@ export default function App() {
           selectedTestId={selectedTestId}
           candidateName={candidateName}
           onReviewListening={() => {
+            setIsFullMockMode(false);
+            setListeningIsSubmittedRecord(prev => ({ ...prev, [selectedTestId]: true }));
             setIsSubmitted(true);
             setActiveModule("listening");
             setMode("exam");
           }}
           onReviewReading={() => {
+            setIsFullMockMode(false);
+            setIsSubmittedRecord(prev => ({ ...prev, [selectedTestId]: true }));
             setIsSubmitted(true);
             setActiveModule("reading");
             setMode("exam");
