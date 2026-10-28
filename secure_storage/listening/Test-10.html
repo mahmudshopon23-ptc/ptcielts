@@ -588,7 +588,51 @@ const m=document.getElementById('result-modal'),ss=document.getElementById('scor
 ss.textContent=`You scored ${score} out of 40. (Approx. Band ${band})`;
 let th='<table><tr><th>Question</th><th>Your Answer</th><th>Correct Answer</th><th>Result</th></tr>';
 rd.forEach(r=>{th+=`<tr><td>${r.question}</td><td>${r.userAnswer}</td><td>${r.correctAnswer}</td><td class="${r.isCorrect?'result-correct':'result-incorrect'}">${r.isCorrect?'✔ Correct':'✖ Incorrect'}</td></tr>`});
-th+='</table>';rdd.innerHTML=th;m.style.display='flex'}
+th+='</table>';rdd.innerHTML=th;  try {
+    var wrongOnes = (rd || []).filter(function(r) { return !r.isCorrect; }).map(function(r) {
+      return {
+        questionNo: String(r.question),
+        prompt: 'Listening Question ' + r.question,
+        userAnswer: String(r.userAnswer || 'No Answer'),
+        correctAnswer: String(r.correctAnswer || '')
+      };
+    });
+    if (wrongOnes.length > 0) {
+      var authToken = '';
+      try {
+        var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+        if (rawAuth) {
+          var parsed = JSON.parse(rawAuth);
+          authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+        }
+      } catch(e){}
+      if (!authToken && window.parent && window.parent !== window) {
+        try {
+          var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+          if (pAuth) {
+            var parsedP = JSON.parse(pAuth);
+            authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+          }
+        } catch(e){}
+      }
+      fetch('/api/mistake-bank/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+        },
+        body: JSON.stringify({
+          module: 'listening',
+          testId: 10,
+          testName: 'Listening Test 10',
+          mistakes: wrongOnes
+        })
+      }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+    }
+  } catch(e) {
+    console.warn('[Mistake Bank] autoSave error:', e);
+  }
+m.style.display='flex'}
 function scoreToBand(s){if(s>=39)return'9.0';if(s>=37)return'8.5';if(s>=35)return'8.0';if(s>=32)return'7.5';if(s>=30)return'7.0';if(s>=26)return'6.5';if(s>=23)return'6.0';if(s>=18)return'5.5';if(s>=16)return'5.0';if(s>=13)return'4.5';if(s>=10)return'4.0';return'3.5 or below'}
 playPauseBtn.addEventListener('click',()=>{if(audioPlayer.paused)audioPlayer.play().then(updatePlayPauseIcon).catch(()=>showPlayButton());else{audioPlayer.pause();updatePlayPauseIcon()}});
 window.addEventListener('load',()=>setTimeout(()=>switchToPart(1,true),500));

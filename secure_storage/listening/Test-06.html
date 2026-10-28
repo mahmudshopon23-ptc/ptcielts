@@ -530,6 +530,50 @@ function checkAnswers(){
  const band=scoreToBand(score);document.getElementById('score-summary').textContent=`You scored ${score} out of 40 · Approx. Band ${band}`;
  document.getElementById('analysis-panel').innerHTML=`<div class="analysis-card"><div class="label">Overall</div><div class="value">${score}/40</div></div><div class="analysis-card"><div class="label">Band</div><div class="value">${band}</div></div><div class="analysis-card"><div class="label">Part 1</div><div class="value">${partScores[0]}/10</div></div><div class="analysis-card"><div class="label">Part 2</div><div class="value">${partScores[1]}/10</div></div><div class="analysis-card"><div class="label">Part 3</div><div class="value">${partScores[2]}/10</div></div><div class="analysis-card"><div class="label">Part 4</div><div class="value">${partScores[3]}/10</div></div>`;
  let table='<table><tr><th>Q</th><th>Your Answer</th><th>Correct</th><th>Result</th></tr>';results.forEach(r=>{table+=`<tr><td>${r.q}</td><td>${r.user}</td><td>${r.correct}</td><td class="${r.ok?'result-correct':'result-incorrect'}">${r.ok?'✔ Correct':'✖ Incorrect'}</td></tr>`;});table+='</table>';document.getElementById('result-details').innerHTML=table;document.getElementById('result-modal').style.display='flex';
+  try {
+    var wrongOnes = (results || []).filter(function(r) { return !r.ok; }).map(function(r) {
+      return {
+        questionNo: String(r.q),
+        prompt: 'Listening Question ' + r.q,
+        userAnswer: String(r.user || 'No Answer'),
+        correctAnswer: String(r.correct || '')
+      };
+    });
+    if (wrongOnes.length > 0) {
+      var authToken = '';
+      try {
+        var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+        if (rawAuth) {
+          var parsed = JSON.parse(rawAuth);
+          authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+        }
+      } catch(e){}
+      if (!authToken && window.parent && window.parent !== window) {
+        try {
+          var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+          if (pAuth) {
+            var parsedP = JSON.parse(pAuth);
+            authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+          }
+        } catch(e){}
+      }
+      fetch('/api/mistake-bank/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+        },
+        body: JSON.stringify({
+          module: 'listening',
+          testId: 6,
+          testName: 'Listening Test 6',
+          mistakes: wrongOnes
+        })
+      }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+    }
+  } catch(e) {
+    console.warn('[Mistake Bank] autoSave error:', e);
+  }
 }
 function setupDrag(item){item.addEventListener('dragstart',function(e){draggedElement=this;this.classList.add('dragging');e.dataTransfer.effectAllowed='move';});item.addEventListener('dragend',function(){this.classList.remove('dragging');});}
 document.querySelectorAll('.drag-item').forEach(setupDrag);

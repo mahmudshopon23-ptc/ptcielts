@@ -6311,9 +6311,96 @@ app.get("/api/listening-test/:id", async (req, res) => {
     return res.status(403).json({ error: "Upgrade required" });
   }
 
-  const html = await loadPrivateListeningTestHtml(testNum);
+  let html = await loadPrivateListeningTestHtml(testNum);
   if (!html) {
     return res.status(404).json({ error: `Listening test ${testNum} content not found.` });
+  }
+
+  // Ensure HTML always contains auto-save call to /api/mistake-bank/save even if fetched from older storage
+  if (!html.includes("/api/mistake-bank/save")) {
+    const autoSnippet = `
+<script>
+(function() {
+  var origCheckAnswers = window.checkAnswers;
+  if (typeof origCheckAnswers === 'function') {
+    window.checkAnswers = function() {
+      var ret = origCheckAnswers.apply(this, arguments);
+      try {
+        var rawMistakes = [];
+        if (typeof results !== 'undefined' && Array.isArray(results)) {
+          rawMistakes = results.filter(function(r) { return !r.ok; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Listening Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+        } else if (typeof resultsData !== 'undefined' && Array.isArray(resultsData)) {
+          rawMistakes = resultsData.filter(function(r) { return !r.isCorrect; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Listening Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+        } else if (typeof rd !== 'undefined' && Array.isArray(rd)) {
+          rawMistakes = rd.filter(function(r) { return !r.isCorrect; }).map(function(r) {
+            return {
+              questionNo: String(r.question),
+              prompt: 'Listening Question ' + r.question,
+              userAnswer: String(r.userAnswer || 'No Answer'),
+              correctAnswer: String(r.correctAnswer || '')
+            };
+          });
+        }
+        if (rawMistakes.length > 0) {
+          var authToken = '';
+          try {
+            var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+            if (rawAuth) {
+              var parsed = JSON.parse(rawAuth);
+              authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+            }
+          } catch(e){}
+          if (!authToken && window.parent && window.parent !== window) {
+            try {
+              var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+              if (pAuth) {
+                var parsedP = JSON.parse(pAuth);
+                authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+              }
+            } catch(e){}
+          }
+          fetch('/api/mistake-bank/save', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+            },
+            body: JSON.stringify({
+              module: 'listening',
+              testId: ${testNum},
+              testName: 'Listening Test ' + ${testNum},
+              mistakes: rawMistakes
+            })
+          }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+        }
+      } catch(e) {
+        console.warn('[Mistake Bank] autoSave error:', e);
+      }
+      return ret;
+    };
+  }
+})();
+</script>
+`;
+    if (html.includes("</body>")) {
+      html = html.replace("</body>", autoSnippet + "</body>");
+    } else {
+      html += autoSnippet;
+    }
   }
 
   // Stream HTML back server-side (private URLs are never sent to browser)
@@ -6567,6 +6654,37 @@ app.post("/api/reading-test/:id/submit", async (req, res) => {
     return res.status(404).json({ error: `Reading test ${testNum} not found.` });
   }
 
+  // Auto-record mistakes to mistake_bank if user is resolved
+  try {
+    const { userId, email } = await resolveUserFromRequest(req);
+    if (userId) {
+      const wrongList = (result.scoredQuestions || []).filter((q: any) => {
+        const ev = result.evaluation?.[q.id];
+        return ev ? !ev.isCorrect : false;
+      }).map((q: any) => {
+        const ev = result.evaluation?.[q.id];
+        return {
+          questionNo: String(q.id),
+          prompt: String(q.question || q.prompt || `Reading Question ${q.id}`).slice(0, 500),
+          userAnswer: String(ev?.userAnswer || answers[q.id] || "Unanswered (Skipped)"),
+          correctAnswer: String(ev?.correctAnswer || q.correctAnswer || ""),
+          topicTag: q.type || null
+        };
+      });
+
+      if (wrongList.length > 0) {
+        recordMistakeBankItems({
+          userId,
+          email,
+          module: "reading",
+          testId: testNum,
+          testName: `Reading Test ${testNum}`,
+          mistakes: wrongList
+        }).catch(e => console.warn("[Reading Submit AutoSave] mistake_bank note:", e));
+      }
+    }
+  } catch (_) {}
+
   res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
   return res.json({ success: true, ...result });
 });
@@ -6615,6 +6733,30 @@ app.post("/api/listening-mock-test/:id/submit", async (req, res) => {
   if (!result) {
     return res.status(404).json({ error: `Listening mock test ${testNum} not found.` });
   }
+
+  // Auto-record mistakes to mistake_bank if user is resolved
+  try {
+    const { userId, email } = await resolveUserFromRequest(req);
+    if (userId) {
+      const wrongList = (result.questions || result.tableData || []).filter((item: any) => !item.isCorrect && item.correct).map((item: any) => ({
+        questionNo: String(item.q),
+        prompt: `Listening Question ${item.q}`,
+        userAnswer: String(item.user || "Unanswered (Skipped)"),
+        correctAnswer: String(item.correct || "")
+      }));
+
+      if (wrongList.length > 0) {
+        recordMistakeBankItems({
+          userId,
+          email,
+          module: "listening",
+          testId: testNum,
+          testName: `Listening Test ${testNum}`,
+          mistakes: wrongList
+        }).catch(e => console.warn("[Listening Submit AutoSave] mistake_bank note:", e));
+      }
+    }
+  } catch (_) {}
 
   res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
   return res.json({ success: true, ...result });

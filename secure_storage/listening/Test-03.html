@@ -726,6 +726,50 @@ function checkAnswers(){
   table+='</table>';
   document.getElementById('result-details').innerHTML=table;
   document.getElementById('result-modal').style.display='flex';
+  try {
+    var wrongOnes = (results || []).filter(function(r) { return !r.ok; }).map(function(r) {
+      return {
+        questionNo: String(r.q),
+        prompt: 'Listening Question ' + r.q,
+        userAnswer: String(r.user || 'No Answer'),
+        correctAnswer: String(r.correct || '')
+      };
+    });
+    if (wrongOnes.length > 0) {
+      var authToken = '';
+      try {
+        var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+        if (rawAuth) {
+          var parsed = JSON.parse(rawAuth);
+          authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+        }
+      } catch(e){}
+      if (!authToken && window.parent && window.parent !== window) {
+        try {
+          var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+          if (pAuth) {
+            var parsedP = JSON.parse(pAuth);
+            authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+          }
+        } catch(e){}
+      }
+      fetch('/api/mistake-bank/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+        },
+        body: JSON.stringify({
+          module: 'listening',
+          testId: 3,
+          testName: 'Listening Test 3',
+          mistakes: wrongOnes
+        })
+      }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+    }
+  } catch(e) {
+    console.warn('[Mistake Bank] autoSave error:', e);
+  }
 }
 
 function setupDrag(item){

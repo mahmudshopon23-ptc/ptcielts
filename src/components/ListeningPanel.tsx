@@ -766,7 +766,9 @@ export default function ListeningPanel({
                 module: "listening",
                 testId: selectedTestId || 1,
                 testName: `Listening Test ${getTestNumStr()}`,
-                mistakes: mistakesPayload
+                mistakes: mistakesPayload,
+                userId: sessionData?.session?.user?.id || "",
+                userEmail: sessionData?.session?.user?.email || ""
               })
             }).catch(err => console.warn("[Mistake Bank] Listening background save note:", err));
           }

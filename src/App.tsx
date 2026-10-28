@@ -853,6 +853,8 @@ export default function App() {
     let totalPossible = questions.length || 40;
     let bandValue = "0.0";
     let percentage = 0;
+    let serverScoredQuestions: any[] = [];
+    let serverEvaluation: any = null;
 
     try {
       let token = "";
@@ -878,6 +880,8 @@ export default function App() {
         totalPossible = data.total;
         bandValue = data.band;
         percentage = data.percentage;
+        serverScoredQuestions = data.scoredQuestions || [];
+        serverEvaluation = data.evaluation || null;
 
         // Update state with scored questions (containing explanations, evidence, correct answers)
         if (data.scoredQuestions && data.scoredQuestions.length > 0) {
@@ -917,12 +921,17 @@ export default function App() {
 
     // Additive hook for Mistake Bank: Record wrong reading answers in background
     try {
-      const readingQuestions = currentTestData?.questions || [];
+      const readingQuestions = serverScoredQuestions.length > 0 
+        ? serverScoredQuestions 
+        : (currentTestData?.questions || []);
       const wrongReadingMistakes: any[] = [];
       readingQuestions.forEach((q: any) => {
-        const uAns = String(activeAnswers[q.id] || "").trim();
-        const cAns = String(q.correctAnswer || "").trim();
-        if (cAns && uAns.toLowerCase() !== cAns.toLowerCase()) {
+        const evalItem = serverEvaluation ? serverEvaluation[q.id] : null;
+        const isCorrect = evalItem ? Boolean(evalItem.isCorrect) : false;
+        const uAns = String(evalItem?.userAnswer !== undefined ? evalItem.userAnswer : (activeAnswers[q.id] || "")).trim();
+        const cAns = String(evalItem?.correctAnswer || q.correctAnswer || "").trim();
+
+        if (!isCorrect && cAns) {
           wrongReadingMistakes.push({
             questionNo: String(q.id),
             prompt: String(q.question || q.prompt || `Reading Question ${q.id}`).slice(0, 500),

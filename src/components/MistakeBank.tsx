@@ -221,9 +221,29 @@ export default function MistakeBank({
     return Array.from(tagSet);
   }, [activeTab, listeningMistakes, readingMistakes]);
 
-  // Total mistake count across L & R
-  const totalMistakesCount = (listeningMistakes.length || 0) + (readingMistakes.length || 0);
-  const totalReviewedCount = listeningMistakes.filter(m => m.is_reviewed).length + readingMistakes.filter(m => m.is_reviewed).length;
+  // Total mistake count across L & R - strictly synchronized with stats.overall.totalMistakes and module cards
+  const totalMistakesCount = useMemo(() => {
+    if (stats?.overall?.totalMistakes !== undefined && stats?.overall?.totalMistakes !== null) {
+      return Number(stats.overall.totalMistakes);
+    }
+    const lCount = stats?.listening?.totalMistakes !== undefined
+      ? Number(stats.listening.totalMistakes)
+      : (listeningMistakes.length || 0);
+    const rCount = stats?.reading?.totalMistakes !== undefined
+      ? Number(stats.reading.totalMistakes)
+      : (readingMistakes.length || 0);
+    return lCount + rCount;
+  }, [stats, listeningMistakes.length, readingMistakes.length]);
+
+  const totalReviewedCount = useMemo(() => {
+    const lReviewed = stats?.listening?.reviewedCount !== undefined
+      ? Number(stats.listening.reviewedCount)
+      : listeningMistakes.filter(m => m.is_reviewed).length;
+    const rReviewed = stats?.reading?.reviewedCount !== undefined
+      ? Number(stats.reading.reviewedCount)
+      : readingMistakes.filter(m => m.is_reviewed).length;
+    return lReviewed + rReviewed;
+  }, [stats, listeningMistakes, readingMistakes]);
 
   // Format topic tag to user-friendly label
   const formatTopicTag = (tag: string) => {
