@@ -504,10 +504,10 @@ label.incorrect{color:#721c24}
 <script>
 let currentPart=1,currentQuestion=1,selectedRange=null,draggedElement=null;
 const audioSources={
- 1:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test1-Section1.mp3',
- 2:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam15-Test2-Part2.m4a',
- 3:'https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test3-part3.m4a',
- 4:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam14-Test4-Section4.mp3'
+ 1:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2021%2F07%2FCam13-Test1-Section1.mp3',
+ 2:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2021%2F07%2FCam15-Test2-Part2.m4a',
+ 3:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2024%2F07%2Fcam19-test3-part3.m4a',
+ 4:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2021%2F07%2FCam14-Test4-Section4.mp3'
 };
 const correctAnswers={
  q1:['choose'],q2:['private'],q3:['20','20 percent','twenty percent','20%','twenty %'],

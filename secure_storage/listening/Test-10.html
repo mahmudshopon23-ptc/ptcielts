@@ -556,10 +556,10 @@ const displayAnswers={
 const audioPlayer=document.getElementById('global-audio-player'),volumeSlider=document.getElementById('volume-slider'),playPauseBtn=document.getElementById('play-pause-btn');
 audioPlayer.volume=1;
 const audioSources={
-1:'https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test1-part1.mp3',
-2:'https://ieltstrainingonline.com/wp-content/uploads/2024/07/cam19-test2-part2.m4a',
-3:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test3-Part3.mp3',
-4:'https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test4-part4.MP3'
+1:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2023%2F06%2Fcam18-test1-part1.mp3',
+2:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2024%2F07%2Fcam19-test2-part2.m4a',
+3:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2021%2F07%2FCam16-Test3-Part3.mp3',
+4:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2026%2F07%2Fcam21-test4-part4.MP3'
 };
 function isAnswerCorrect(k,ua){if(!ua)return false;const a=correctAnswers[k]||[],n=String(ua).trim().toLowerCase();return a.some(x=>String(x).trim().toLowerCase()===n)}
 function updateAnsweredIndicators(){for(let q=1;q<=40;q++){const b=document.querySelector(`.subQuestion[onclick="goToQuestion(${q})"]`);if(!b)continue;if(b.classList.contains('correct')||b.classList.contains('incorrect'))continue;let ok=false;const ti=document.getElementById(`q${q}`),ri=document.querySelector(`input[name="q${q}"]:checked`),dz=document.querySelector(`.drop-zone[data-question="q${q}"]`);if(ti&&ti.tagName!=='SELECT'&&ti.value.trim()!=='')ok=true;else if(ri)ok=true;else if(dz&&dz.querySelector('.drag-item'))ok=true;if(ok)b.classList.add('answered');else b.classList.remove('answered')}for(let p=1;p<=4;p++)updateAttemptedCount(p)}

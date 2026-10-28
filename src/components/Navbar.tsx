@@ -6,12 +6,12 @@ import { ProfileAvatarWithCrown } from "./CrownBadge";
 interface NavbarProps {
   activePassage?: number;
   setActivePassage?: (val: number) => void;
-  timeLeft: number;
-  setTimeLeft: React.Dispatch<React.SetStateAction<number>>;
-  isSubmitted: boolean;
-  onSubmit: () => void;
+  timeLeft?: number;
+  setTimeLeft?: React.Dispatch<React.SetStateAction<number>>;
+  isSubmitted?: boolean;
+  onSubmit?: () => void;
   darkMode: boolean;
-  setDarkMode: (val: boolean) => void;
+  setDarkMode?: (val: boolean) => void;
   totalAnswered?: number;
   totalQuestions?: number;
   onViewResults?: () => void;
@@ -24,14 +24,21 @@ interface NavbarProps {
   toggleFullscreen: () => void;
   hideNotes?: boolean;
   hideReview?: boolean;
+  titleBadge?: string;
+  subBadge?: string;
+  submitButtonText?: string;
+  submitButtonColorClass?: string;
+  onExitRoom?: () => void;
+  hideTimer?: boolean;
+  customCenter?: React.ReactNode;
 }
 
 export default function Navbar({
   activePassage = 0,
   setActivePassage = () => {},
-  timeLeft,
+  timeLeft = 0,
   setTimeLeft,
-  isSubmitted,
+  isSubmitted = false,
   onSubmit,
   darkMode,
   setDarkMode,
@@ -46,6 +53,13 @@ export default function Navbar({
   toggleFullscreen,
   hideNotes = false,
   hideReview = false,
+  titleBadge,
+  subBadge,
+  submitButtonText,
+  submitButtonColorClass,
+  onExitRoom,
+  hideTimer = false,
+  customCenter,
 }: NavbarProps) {
   const [isClockVisible, setIsClockVisible] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -188,30 +202,63 @@ export default function Navbar({
               <span>Cloud Sync</span>
             </button>
           )}
+          {/* Module Title / Stage Badges */}
+          {titleBadge && (
+            <div className="hidden md:flex items-center space-x-2 pl-3 border-l border-slate-200 dark:border-slate-750">
+              <span className="font-serif font-black text-xs text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                {titleBadge}
+              </span>
+              {subBadge && (
+                <>
+                  <span className="text-slate-300 dark:text-slate-600">•</span>
+                  <span className="text-[10px] text-blue-600 dark:text-sky-400 font-mono font-bold uppercase tracking-wider bg-blue-50 dark:bg-slate-800 px-2 py-0.5 rounded border border-blue-200/50 dark:border-slate-700 whitespace-nowrap">
+                    {subBadge}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Center Side: Beautiful Timer Capsule Pill */}
         <div className="justify-self-center flex items-center space-x-2.5">
-          <div className="flex items-center space-x-2.5 rounded-full border border-blue-500/30 bg-blue-50/50 dark:bg-slate-800/60 px-4 py-1.5 text-sm transition-all shadow-2xs backdrop-blur-sm">
-            <Clock className="h-4 w-4 text-blue-600 dark:text-sky-400 animate-pulse" />
-            <span className="font-mono text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight min-w-[70px] text-center">
-              {isSubmitted ? "Submitted" : isClockVisible ? formatTime(timeLeft) : "-- : --"}
-            </span>
-          </div>
-          {!isSubmitted && (
-            <button
-              onClick={() => setIsClockVisible(!isClockVisible)}
-              className="text-[10px] font-mono uppercase tracking-wider font-bold bg-slate-100/80 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 px-2.5 py-1 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer shrink-0"
-              title={isClockVisible ? "Hide countdown clock" : "Show countdown clock"}
-            >
-              {isClockVisible ? "Hide" : "Show"}
-            </button>
-          )}
+          {customCenter ? (
+            customCenter
+          ) : !hideTimer ? (
+            <>
+              <div className="flex items-center space-x-2.5 rounded-full border border-blue-500/30 bg-blue-50/50 dark:bg-slate-800/60 px-4 py-1.5 text-sm transition-all shadow-2xs backdrop-blur-sm">
+                <Clock className="h-4 w-4 text-blue-600 dark:text-sky-400 animate-pulse" />
+                <span className="font-mono text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight min-w-[70px] text-center">
+                  {isSubmitted ? "Submitted" : isClockVisible ? formatTime(timeLeft) : "-- : --"}
+                </span>
+              </div>
+              {!isSubmitted && (
+                <button
+                  onClick={() => setIsClockVisible(!isClockVisible)}
+                  className="text-[10px] font-mono uppercase tracking-wider font-bold bg-slate-100/80 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 px-2.5 py-1 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-sky-400 transition cursor-pointer shrink-0"
+                  title={isClockVisible ? "Hide countdown clock" : "Show countdown clock"}
+                >
+                  {isClockVisible ? "Hide" : "Show"}
+                </button>
+              )}
+            </>
+          ) : null}
         </div>
 
         {/* Right Side: Control Buttons and Menu */}
         <div className="justify-self-end flex items-center space-x-2">
-          
+          {/* Exit / Leave Room Button if provided */}
+          {onExitRoom && (
+            <button
+              onClick={onExitRoom}
+              className="flex items-center space-x-1.5 border border-slate-200/80 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-850 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300/50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer shadow-3xs"
+              title="Leave Room"
+            >
+              <LogOut className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+              <span className="hidden sm:inline">Leave Room</span>
+            </button>
+          )}
+
           {/* Notes Button */}
           {!hideNotes && (
             <button
@@ -236,13 +283,15 @@ export default function Navbar({
           )}
 
           {/* Theme & Fullscreen toggles */}
-          <button
-            onClick={() => setDarkMode(!darkMode)}
-            className="rounded-xl p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-            title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          >
-            {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
-          </button>
+          {setDarkMode && (
+            <button
+              onClick={() => setDarkMode(!darkMode)}
+              className="rounded-xl p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+              title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+            </button>
+          )}
 
           <button
             onClick={toggleFullscreen}
@@ -254,13 +303,24 @@ export default function Navbar({
 
           {/* Submit Action or Submitted Control Buttons */}
           {!isSubmitted ? (
-            <button
-              onClick={onSubmit}
-              className="rounded-xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-800 hover:to-indigo-700 px-4 py-2 text-xs font-black text-white shadow-xs transition-all cursor-pointer font-sans tracking-wide uppercase border border-blue-400/20 active:scale-95"
-              id="submit-test-header-btn"
-            >
-              Submit Test
-            </button>
+            onSubmit ? (
+              <button
+                onClick={onSubmit}
+                className={`rounded-xl ${submitButtonColorClass || "bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-800 hover:to-indigo-700"} px-4 py-2 text-xs font-black text-white shadow-xs transition-all cursor-pointer font-sans tracking-wide uppercase border border-blue-400/20 active:scale-95`}
+                id="submit-test-header-btn"
+              >
+                {submitButtonText || "Submit Test"}
+              </button>
+            ) : onBackToMenu ? (
+              <button
+                onClick={onBackToMenu}
+                className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 text-xs font-bold font-sans transition-all cursor-pointer border border-slate-300 dark:border-slate-700 shadow-2xs active:scale-95"
+                title="Return to Main Dashboard / Menu"
+              >
+                <LayoutGrid className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
+                <span className="whitespace-nowrap">Back to Menu</span>
+              </button>
+            ) : null
           ) : (
             <div className="flex items-center space-x-2">
               {onBackToMenu && (
@@ -289,14 +349,15 @@ export default function Navbar({
           )}
 
           {/* More Options / Three-Line Menu on far right */}
-          <button
-            onClick={onOptionsClick}
-            className="p-1.5 hover:bg-stone-100 dark:hover:bg-stone-800 rounded transition cursor-pointer text-stone-600 dark:text-stone-400 shrink-0"
-            title="More Options Menu"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
-
+          {onOptionsClick && (
+            <button
+              onClick={onOptionsClick}
+              className="p-1.5 hover:bg-stone-100 dark:hover:bg-stone-800 rounded transition cursor-pointer text-stone-600 dark:text-stone-400 shrink-0"
+              title="More Options Menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 

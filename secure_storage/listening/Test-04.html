@@ -454,10 +454,10 @@ label.incorrect{color:#721c24}
 <script>
 let currentPart=1,currentQuestion=1,selectedRange=null,draggedElement=null;
 const audioSources={
- 1:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam16-Test1-Part1.mp3',
- 2:'https://ieltstrainingonline.com/wp-content/uploads/2026/07/cam21-test2-part2.MP3',
- 3:'https://ieltstrainingonline.com/wp-content/uploads/2023/06/cam18-test3-part3.mp3',
- 4:'https://ieltstrainingonline.com/wp-content/uploads/2021/07/Cam13-Test4-Section4.mp3'
+ 1:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2021%2F07%2FCam16-Test1-Part1.mp3',
+ 2:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2026%2F07%2Fcam21-test2-part2.MP3',
+ 3:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2023%2F06%2Fcam18-test3-part3.mp3',
+ 4:'/api/audio-proxy?url=https%3A%2F%2Fieltstrainingonline.com%2Fwp-content%2Fuploads%2F2021%2F07%2FCam13-Test4-Section4.mp3'
 };
 const correctAnswers={
  q1:['egg'],q2:['tower'],q3:['car'],q4:['animals'],q5:['bridge'],

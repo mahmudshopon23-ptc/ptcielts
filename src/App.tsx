@@ -1377,8 +1377,11 @@ export default function App() {
       {activeModule === "speaking" && (
         <SpeakingPanel
           darkMode={darkMode}
+          setDarkMode={setDarkMode}
+          candidateName={candidateName}
           onGoBack={handleGoBackToMenu}
           selectedTestId={selectedTestId}
+          onOptionsClick={() => setShowOptionsModal(true)}
         />
       )}
 

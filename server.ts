@@ -685,7 +685,7 @@ app.get("/api/audio-proxy", async (req, res) => {
   }
 });
 
-// Examiner British Voice TTS streaming endpoint (Natural British Female Voice)
+// Examiner British Voice TTS streaming endpoint (Natural British Voice with Chunker & Examiner Profiles)
 app.get("/api/tts/examiner", async (req, res) => {
   try {
     const text = req.query.text;
@@ -693,18 +693,20 @@ app.get("/api/tts/examiner", async (req, res) => {
       return res.status(400).send("Text is required for Examiner TTS");
     }
 
-    const cleanText = text.slice(0, 300).trim();
+    const cleanText = text.slice(0, 800).trim();
     if (!cleanText) {
       return res.status(400).send("Text cannot be empty");
     }
 
-    // Cache based on hash of cleanText
-    const hash = crypto.createHash("md5").update(cleanText).digest("hex");
+    const examinerId = ((req.query.examiner as string) || "sarah").toLowerCase();
+
+    // Cache based on hash of examinerId + cleanText
+    const hash = crypto.createHash("md5").update(`${examinerId}_${cleanText}`).digest("hex");
     const cacheDir = "/tmp/tts_cache";
     if (!fs.existsSync(cacheDir)) {
       try { fs.mkdirSync(cacheDir, { recursive: true }); } catch (_) {}
     }
-    const cachedFilePath = path.join(cacheDir, `female_${hash}.mp3`);
+    const cachedFilePath = path.join(cacheDir, `examiner_${hash}.mp3`);
 
     // Return cached audio if already generated
     if (fs.existsSync(cachedFilePath)) {
@@ -714,33 +716,80 @@ app.get("/api/tts/examiner", async (req, res) => {
       return fs.createReadStream(cachedFilePath).pipe(res);
     }
 
-    // Fetch pure British English base voice from Google TTS (en-GB)
-    const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(cleanText)}&tl=en-GB&client=tw-ob`;
-    const audioRes = await fetch(googleTtsUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        "Referer": "https://translate.google.com/"
-      }
-    });
+    // Split text into chunks <= 150 chars to avoid Google TTS HTTP 400 limitation
+    const splitIntoChunks = (str: string, maxLen = 150): string[] => {
+      if (str.length <= maxLen) return [str];
+      const chunks: string[] = [];
+      const sentences = str.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [str];
+      let current = "";
 
-    if (!audioRes.ok) {
-      return res.status(audioRes.status).send("Failed to synthesize Examiner voice");
+      for (const sentence of sentences) {
+        const trimmed = sentence.trim();
+        if (!trimmed) continue;
+        if ((current + " " + trimmed).trim().length <= maxLen) {
+          current = (current ? current + " " : "") + trimmed;
+        } else {
+          if (current) chunks.push(current);
+          if (trimmed.length <= maxLen) {
+            current = trimmed;
+          } else {
+            // Further split long sentence by clauses / commas / spaces
+            const words = trimmed.split(/\s+/);
+            current = "";
+            for (const word of words) {
+              if ((current + " " + word).trim().length <= maxLen) {
+                current = (current ? current + " " : "") + word;
+              } else {
+                if (current) chunks.push(current);
+                current = word;
+              }
+            }
+          }
+        }
+      }
+      if (current) chunks.push(current);
+      return chunks.length > 0 ? chunks : [str.slice(0, maxLen)];
+    };
+
+    const textChunks = splitIntoChunks(cleanText);
+
+    // Fetch pure British English base voice chunks from Google TTS (en-GB)
+    const fetchChunkAudio = async (chunk: string): Promise<Buffer> => {
+      const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=en-GB&client=tw-ob`;
+      const audioRes = await fetch(googleTtsUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+          "Referer": "https://translate.google.com/"
+        }
+      });
+      if (!audioRes.ok) {
+        throw new Error(`Google TTS returned status ${audioRes.status} for chunk`);
+      }
+      return Buffer.from(await audioRes.arrayBuffer());
+    };
+
+    const chunkBuffers = await Promise.all(textChunks.map(fetchChunkAudio));
+    const combinedBuffer = Buffer.concat(chunkBuffers);
+
+    const rawFilePath = path.join(cacheDir, `raw_${hash}.mp3`);
+    fs.writeFileSync(rawFilePath, combinedBuffer);
+
+    // Dynamic audio mastering profile for each selected Examiner:
+    // - sarah: Warm chest resonance, measured British RP cadence
+    // - eleanor: Slightly deeper formal pitch, calm Cambridge cadence
+    // - victoria: Articulate higher presence, crisp steady delivery
+    let examinerFilter = "volume=2.2,equalizer=f=220:width_type=o:width=1.5:g=3.8,atempo=0.93,loudnorm=I=-14:TP=-1:LRA=7";
+    if (examinerId.includes("eleanor")) {
+      examinerFilter = "volume=2.2,equalizer=f=200:width_type=o:width=1.5:g=4.2,atempo=0.91,loudnorm=I=-14:TP=-1:LRA=7";
+    } else if (examinerId.includes("victoria")) {
+      examinerFilter = "volume=2.2,equalizer=f=240:width_type=o:width=1.5:g=3.5,atempo=0.94,loudnorm=I=-14:TP=-1:LRA=7";
     }
 
-    const rawBuf = Buffer.from(await audioRes.arrayBuffer());
-    const rawFilePath = path.join(cacheDir, `raw_${hash}.mp3`);
-    fs.writeFileSync(rawFilePath, rawBuf);
-
-    // Studio audio mastering filter:
-    // 1. volume=2.2 + loudnorm: Solves the "খুবই কম" (low volume) issue completely, matching broadcast audio loudness (-14 LUFS)
-    // 2. equalizer=f=220:width_type=o:width=1.5:g=4: Warm chest resonance gives maturity and body (solves the "বাচ্চাদের মতো" childish thinness)
-    // 3. atempo=0.92: Measured, dignified British academic cadence, eliminating rush
     const { execSync } = await import("child_process");
-    const adultFemaleFilter = "volume=2.2,equalizer=f=220:width_type=o:width=1.5:g=4,equalizer=f=3200:width_type=o:width=2:g=2,atempo=0.94,loudnorm=I=-14:TP=-1:LRA=7";
     try {
-      execSync(`ffmpeg -y -i "${rawFilePath}" -af "${adultFemaleFilter}" "${cachedFilePath}" 2>/dev/null`);
+      execSync(`ffmpeg -y -i "${rawFilePath}" -af "${examinerFilter}" "${cachedFilePath}" 2>/dev/null`);
     } catch (ffmpegErr) {
-      console.warn("FFmpeg female audio mastering warning, falling back to raw:", ffmpegErr);
+      console.warn("FFmpeg examiner audio mastering warning, falling back to raw:", ffmpegErr);
       fs.copyFileSync(rawFilePath, cachedFilePath);
     }
 

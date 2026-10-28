@@ -81,10 +81,10 @@ export function prepareListeningHtmlForIframe(rawHtml: string, testNumber: strin
 
   const currentDirectMap = directAudioMap[testNumber] || directAudioMap["1"];
   const currentProxyMap: Record<number, string> = {
-    1: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[1]),
-    2: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[2]),
-    3: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[3]),
-    4: `${origin}/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[4])
+    1: `/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[1]),
+    2: `/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[2]),
+    3: `/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[3]),
+    4: `/api/audio-proxy?url=` + encodeURIComponent(currentDirectMap[4])
   };
 
   // Replace audioSources in the HTML with our proxy URLs as primary for reliable CORS/streaming
