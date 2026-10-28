@@ -82,6 +82,7 @@ import HelpCenter from "./HelpCenter";
 import CourseSection from "./CourseSection";
 import MonthlyLeaderboard from "./MonthlyLeaderboard";
 import AdminPaymentPortal from "./AdminPaymentPortal";
+import MistakeBank from "./MistakeBank";
 import TopNavbar from "./TopNavbar";
 import { PaymentMethodLogo, BkashBadge } from "./BkashBadge";
 import { BKASH_CONFIG } from "../constants/payment";
@@ -1099,6 +1100,16 @@ export default function Dashboard({
           {/* Platform Administration Payment Verification Portal */}
           {activeNav === "admin_payments" && isAdmin && (
             <AdminPaymentPortal />
+          )}
+
+          {/* Mistake Bank Section */}
+          {activeNav === "mistake_bank" && (
+            <MistakeBank 
+              candidateName={candidateName}
+              onSelectModule={(module, testId) => handleStartModuleWith24hCheck(module, testId)}
+              onBackToDashboard={() => handleNavClick("dashboard")}
+              onNavClick={handleNavClick}
+            />
           )}
 
           {/* 7. Lobbies content wrappers */}

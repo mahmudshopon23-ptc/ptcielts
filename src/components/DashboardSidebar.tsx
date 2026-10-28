@@ -25,7 +25,8 @@ import {
   MessageSquare,
   Trophy,
   BookMarked,
-  Lock
+  Lock,
+  AlertCircle
 } from "lucide-react";
 import { motion } from "motion/react";
 import SoftwareLogo from "./SoftwareLogo";
@@ -61,7 +62,8 @@ export default function DashboardSidebar({
       items: [
         { id: "home", label: "Home", icon: Home },
         { id: "dashboard", label: "Student Dashboard", icon: LayoutDashboard },
-        { id: "course", label: "Academic Course", icon: GraduationCap }
+        { id: "course", label: "Academic Course", icon: GraduationCap },
+        { id: "mistake_bank", label: "Mistake Bank", icon: AlertCircle }
       ]
     },
     ...(isAdmin ? [

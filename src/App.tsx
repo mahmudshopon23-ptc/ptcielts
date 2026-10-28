@@ -915,6 +915,52 @@ export default function App() {
       saveScore(newScoreLog).catch(e => console.error("Cloud save score error:", e));
     }
 
+    // Additive hook for Mistake Bank: Record wrong reading answers in background
+    try {
+      const readingQuestions = currentTestData?.questions || [];
+      const wrongReadingMistakes: any[] = [];
+      readingQuestions.forEach((q: any) => {
+        const uAns = String(activeAnswers[q.id] || "").trim();
+        const cAns = String(q.correctAnswer || "").trim();
+        if (cAns && uAns.toLowerCase() !== cAns.toLowerCase()) {
+          wrongReadingMistakes.push({
+            questionNo: String(q.id),
+            prompt: String(q.question || q.prompt || `Reading Question ${q.id}`).slice(0, 500),
+            userAnswer: uAns || "Unanswered (Skipped)",
+            correctAnswer: cAns,
+            topicTag: q.type || null
+          });
+        }
+      });
+
+      if (wrongReadingMistakes.length > 0) {
+        let userToken = "";
+        try {
+          const authRaw = safeGetItem("sb-khglrnxrjregrqjlcwib-auth-token") || safeGetItem("supabase.auth.token");
+          if (authRaw) {
+            const parsed = JSON.parse(authRaw);
+            userToken = parsed?.access_token || parsed?.currentSession?.access_token || "";
+          }
+        } catch (_) {}
+
+        fetch("/api/mistake-bank/save", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(userToken ? { Authorization: `Bearer ${userToken}` } : {})
+          },
+          body: JSON.stringify({
+            module: "reading",
+            testId: selectedTestId || 1,
+            testName: `Reading Test ${selectedTestId || 1}`,
+            mistakes: wrongReadingMistakes,
+            userId: user?.uid,
+            userEmail: user?.email
+          })
+        }).catch(err => console.warn("[Mistake Bank] Reading background save note:", err));
+      }
+    } catch (_) {}
+
     const rObj = {
       correct,
       total: totalPossible,

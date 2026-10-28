@@ -333,5 +333,37 @@
       "status": "rejected",
       "createdAt": "2026-09-08T06:50:50.119Z"
     }
+  ],
+  "mistake_bank": [
+    {
+      "id": "8d8f7f84-9914-4b8c-ade1-7197f9d6b6f2",
+      "user_id": "test-candidate-123",
+      "email": "test@ptcielts.com",
+      "module": "listening",
+      "test_id": 1,
+      "test_name": "Listening Test 1",
+      "question_no": "1",
+      "question_prompt": "Customer contact number and name",
+      "user_answer": "0170000000",
+      "correct_answer": "0171111111",
+      "topic_tag": "form-completion",
+      "is_reviewed": true,
+      "created_at": "2026-10-28T15:15:08.467Z"
+    },
+    {
+      "id": "9d113478-819f-4700-8e75-684a8302e662",
+      "user_id": "test-candidate-123",
+      "email": "test@ptcielts.com",
+      "module": "listening",
+      "test_id": 1,
+      "test_name": "Listening Test 1",
+      "question_no": "14",
+      "question_prompt": "What is the primary reason for the library relocation?",
+      "user_answer": "A",
+      "correct_answer": "C",
+      "topic_tag": "mcq",
+      "is_reviewed": false,
+      "created_at": "2026-10-28T15:15:08.467Z"
+    }
   ]
 }

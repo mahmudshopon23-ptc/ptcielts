@@ -1,0 +1,97 @@
+-- ====================================================================
+-- PTC IELTS MISTAKE BANK & MODULE ATTEMPTS SCHEMA
+-- ====================================================================
+
+-- 1. Create mistake_bank table
+CREATE TABLE IF NOT EXISTS public.mistake_bank (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id TEXT NOT NULL,
+    email TEXT,
+    module TEXT NOT NULL CHECK (module IN ('listening', 'reading')),
+    test_id INTEGER,
+    test_name TEXT,
+    question_no TEXT,
+    question_prompt TEXT,
+    user_answer TEXT,
+    correct_answer TEXT,
+    topic_tag TEXT,
+    is_reviewed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Indexes for lightning fast queries
+CREATE INDEX IF NOT EXISTS idx_mistake_bank_user_module ON public.mistake_bank (user_id, module);
+CREATE INDEX IF NOT EXISTS idx_mistake_bank_created_at ON public.mistake_bank (created_at DESC);
+
+-- Enable Row Level Security (RLS)
+ALTER TABLE public.mistake_bank ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies if re-running
+DO $$
+BEGIN
+    DROP POLICY IF EXISTS "mistake_bank_owner_select" ON public.mistake_bank;
+    DROP POLICY IF EXISTS "mistake_bank_owner_update" ON public.mistake_bank;
+    DROP POLICY IF EXISTS "mistake_bank_owner_delete" ON public.mistake_bank;
+EXCEPTION WHEN OTHERS THEN
+    NULL;
+END $$;
+
+-- RLS Policies: Owner can SELECT, UPDATE, DELETE only their rows
+-- (Inserts are performed securely by server API using service role key)
+CREATE POLICY "mistake_bank_owner_select"
+    ON public.mistake_bank FOR SELECT
+    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+
+CREATE POLICY "mistake_bank_owner_update"
+    ON public.mistake_bank FOR UPDATE
+    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
+    WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+
+CREATE POLICY "mistake_bank_owner_delete"
+    ON public.mistake_bank FOR DELETE
+    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+
+
+-- 2. Create module_attempts table
+CREATE TABLE IF NOT EXISTS public.module_attempts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id TEXT NOT NULL,
+    email TEXT,
+    module TEXT NOT NULL CHECK (module IN ('writing', 'speaking')),
+    test_id INTEGER,
+    test_name TEXT,
+    band NUMERIC(3, 1),
+    criteria JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Indexes for performance
+CREATE INDEX IF NOT EXISTS idx_module_attempts_user_module ON public.module_attempts (user_id, module);
+CREATE INDEX IF NOT EXISTS idx_module_attempts_created_at ON public.module_attempts (created_at DESC);
+
+-- Enable Row Level Security (RLS)
+ALTER TABLE public.module_attempts ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies if re-running
+DO $$
+BEGIN
+    DROP POLICY IF EXISTS "module_attempts_owner_select" ON public.module_attempts;
+    DROP POLICY IF EXISTS "module_attempts_owner_update" ON public.module_attempts;
+    DROP POLICY IF EXISTS "module_attempts_owner_delete" ON public.module_attempts;
+EXCEPTION WHEN OTHERS THEN
+    NULL;
+END $$;
+
+-- RLS Policies: Owner can SELECT, UPDATE, DELETE only their rows
+CREATE POLICY "module_attempts_owner_select"
+    ON public.module_attempts FOR SELECT
+    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+
+CREATE POLICY "module_attempts_owner_update"
+    ON public.module_attempts FOR UPDATE
+    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
+    WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+
+CREATE POLICY "module_attempts_owner_delete"
+    ON public.module_attempts FOR DELETE
+    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));

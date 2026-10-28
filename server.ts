@@ -1208,6 +1208,28 @@ app.post("/api/writing/evaluate", async (req, res) => {
       }`;
     }
 
+    // Additive hook for Mistake Bank: record attempt in module_attempts
+    try {
+      if (result && result.overallBandScore && auth?.user?.id) {
+        const criteriaData = {
+          taskAchievement: result.task2?.criteria?.taskAchievement?.score || result.task1?.criteria?.taskAchievement?.score || 6.0,
+          coherence: result.task2?.criteria?.coherenceCohesion?.score || result.task1?.criteria?.coherenceCohesion?.score || 6.0,
+          lexical: result.task2?.criteria?.lexicalResource?.score || result.task1?.criteria?.lexicalResource?.score || 6.0,
+          grammar: result.task2?.criteria?.grammaticalRange?.score || result.task1?.criteria?.grammaticalRange?.score || 6.0,
+          feedback: result.overallSummary || result.task2?.summary || ""
+        };
+        recordModuleAttempt({
+          userId: auth.user.id,
+          email: auth.user.email || bodyEmail || "",
+          module: "writing",
+          testId: Number(selectedTestId) || 1,
+          testName: `Writing Test ${selectedTestId || 1}`,
+          band: Number(result.overallBandScore) || 6.0,
+          criteria: criteriaData
+        }).catch(() => {});
+      }
+    } catch (_) {}
+
     return result;
   };
 
@@ -1862,6 +1884,28 @@ Produce the evaluation strictly in JSON format matching this schema:
         openRouterResult.grammarScore = gScore;
         openRouterResult.pronunciationScore = pScore;
         openRouterResult.overallBand = Number(overall.toFixed(1));
+
+        // Additive hook for Mistake Bank
+        try {
+          if (auth?.user?.id) {
+            recordModuleAttempt({
+              userId: auth.user.id,
+              email: auth.user.email || reqUserEmail || "",
+              module: "speaking",
+              testId: Number(req.body?.testId || req.body?.selectedTestId || 1),
+              testName: req.body?.testName || `Speaking Test ${req.body?.testId || 1}`,
+              band: openRouterResult.overallBand,
+              criteria: {
+                fluency: fScore,
+                lexical: lScore,
+                grammar: gScore,
+                pronunciation: pScore,
+                feedback: openRouterResult.examinerSummary || ""
+              }
+            }).catch(() => {});
+          }
+        } catch (_) {}
+
         return res.json(openRouterResult);
       }
       console.error("OPENROUTER_ERROR:", 500, "OpenRouter speaking evaluation returned empty or invalid structure", "<empty response>");
@@ -1874,7 +1918,30 @@ Produce the evaluation strictly in JSON format matching this schema:
 
   // Fallback: Local heuristic scorer
   console.error("AI_FALLBACK_USED");
-  return res.json(generateDynamicFallbackSpeakingResponse(script, answers));
+  const fallbackSpeakingResult = generateDynamicFallbackSpeakingResponse(script, answers);
+
+  // Additive hook for Mistake Bank
+  try {
+    if (auth?.user?.id) {
+      recordModuleAttempt({
+        userId: auth.user.id,
+        email: auth.user.email || reqUserEmail || "",
+        module: "speaking",
+        testId: Number(req.body?.testId || req.body?.selectedTestId || 1),
+        testName: req.body?.testName || `Speaking Test ${req.body?.testId || 1}`,
+        band: Number(fallbackSpeakingResult.overallBand) || 6.5,
+        criteria: {
+          fluency: fallbackSpeakingResult.fluencyScore,
+          lexical: fallbackSpeakingResult.lexicalScore,
+          grammar: fallbackSpeakingResult.grammarScore,
+          pronunciation: fallbackSpeakingResult.pronunciationScore,
+          feedback: fallbackSpeakingResult.examinerSummary || ""
+        }
+      }).catch(() => {});
+    }
+  } catch (_) {}
+
+  return res.json(fallbackSpeakingResult);
 });
 
 // 6. API Endpoint: Enhance Student Spoken Transcription with OpenRouter
@@ -2475,6 +2542,32 @@ interface LocalStore {
     status: string;
     created_at: string;
   }>;
+  mistake_bank?: Array<{
+    id: string;
+    user_id: string;
+    email?: string;
+    module: "listening" | "reading";
+    test_id: number;
+    test_name: string;
+    question_no: string;
+    question_prompt: string;
+    user_answer: string;
+    correct_answer: string;
+    topic_tag?: string;
+    is_reviewed: boolean;
+    created_at: string;
+  }>;
+  module_attempts?: Array<{
+    id: string;
+    user_id: string;
+    email?: string;
+    module: "writing" | "speaking";
+    test_id: number;
+    test_name: string;
+    band: number;
+    criteria: any;
+    created_at: string;
+  }>;
 }
 
 function getLocalStore(): LocalStore {
@@ -2715,6 +2808,549 @@ app.get("/api/supabase/scores/:userId", async (req, res) => {
   );
 
   res.json({ success: true, data: finalScores });
+});
+
+// ====================================================================
+// PTC IELTS MISTAKE BANK & MODULE ATTEMPTS ENGINE
+// ====================================================================
+
+function detectTopicTag(promptText: string, questionNo?: any): string {
+  const p = (promptText || "").toLowerCase();
+  const qNum = Number(questionNo);
+
+  if (p.includes("true") && (p.includes("false") || p.includes("not given"))) return "true-false-not-given";
+  if (p.includes("yes") && (p.includes("no") || p.includes("not given"))) return "yes-no-not-given";
+  if (p.includes("heading") || p.includes("list of heading")) return "matching-headings";
+  if (p.includes("information") && (p.includes("which paragraph") || p.includes("contains"))) return "matching-information";
+  if (p.includes("feature") || p.includes("match the statement")) return "matching-features";
+  if (p.includes("summary") || p.includes("complete the summary")) return "summary-completion";
+  if (p.includes("sentence completion") || p.includes("complete each sentence")) return "sentence-completion";
+  if (p.includes("table") && (p.includes("complete") || p.includes("fill"))) return "table-completion";
+  if (p.includes("flow-chart") || p.includes("flow chart") || p.includes("diagram") || p.includes("label")) return "diagram-labeling";
+  if (p.includes("form") && (p.includes("complete") || p.includes("fill"))) return "form-completion";
+  if (p.includes("note") && (p.includes("complete") || p.includes("fill"))) return "note-completion";
+  if (p.includes("multiple choice") || p.includes("choose the correct letter") || p.includes("choose two")) return "mcq";
+
+  // Contextual fallback by test question position
+  if (qNum >= 1 && qNum <= 10) return "form-completion";
+  if (qNum >= 11 && qNum <= 20) return "mcq";
+  if (qNum >= 21 && qNum <= 30) return "matching-features";
+  if (qNum >= 31 && qNum <= 40) return "summary-completion";
+
+  return "sentence-completion";
+}
+
+async function resolveUserFromRequest(req: express.Request): Promise<{ userId: string; email: string }> {
+  try {
+    const auth = await authenticateUserFromJwt(req);
+    if (auth.authenticated && auth.user?.id) {
+      return { userId: auth.user.id, email: auth.user.email || "" };
+    }
+  } catch (_) {}
+
+  const headerUserId = (req.headers["x-user-id"] as string) || "";
+  const headerEmail = (req.headers["x-user-email"] as string) || "";
+  const bodyUserId = req.body?.userId || req.body?.user_id;
+  const bodyEmail = req.body?.email || req.body?.userEmail;
+  const queryUserId = req.query?.userId as string;
+  const queryEmail = req.query?.email as string;
+
+  const finalUserId = (headerUserId || bodyUserId || queryUserId || "").trim();
+  const finalEmail = (headerEmail || bodyEmail || queryEmail || "").trim().toLowerCase();
+
+  return { userId: finalUserId, email: finalEmail };
+}
+
+export async function recordMistakeBankItems(params: {
+  userId: string;
+  email?: string;
+  module: "listening" | "reading";
+  testId?: number;
+  testName?: string;
+  mistakes: Array<{
+    questionNo: string | number;
+    prompt?: string;
+    userAnswer?: string;
+    correctAnswer?: string;
+    topicTag?: string;
+  }>;
+}) {
+  try {
+    if (!params.mistakes || params.mistakes.length === 0) {
+      return { count: 0 };
+    }
+
+    const cleanUserId = params.userId || "anonymous";
+    const cleanEmail = params.email || "";
+    const now = new Date().toISOString();
+
+    const rows = params.mistakes.map(m => ({
+      id: crypto.randomUUID(),
+      user_id: cleanUserId,
+      email: cleanEmail,
+      module: params.module,
+      test_id: Number(params.testId) || 1,
+      test_name: params.testName || `${params.module === "listening" ? "Listening" : "Reading"} Test ${params.testId || 1}`,
+      question_no: String(m.questionNo || ""),
+      question_prompt: String(m.prompt || "").slice(0, 500),
+      user_answer: String(m.userAnswer || ""),
+      correct_answer: String(m.correctAnswer || ""),
+      topic_tag: m.topicTag || detectTopicTag(m.prompt || "", m.questionNo),
+      is_reviewed: false,
+      created_at: now
+    }));
+
+    // 1. Save to local store fallback
+    const store = getLocalStore();
+    if (!store.mistake_bank) store.mistake_bank = [];
+    store.mistake_bank.push(...rows);
+    saveLocalStore(store);
+
+    // 2. Save to Supabase table using Service Role key
+    const adminSb = getSupabaseAdminClient();
+    if (adminSb) {
+      try {
+        await adminSb.from("mistake_bank").insert(rows.map(r => ({
+          user_id: r.user_id,
+          email: r.email,
+          module: r.module,
+          test_id: r.test_id,
+          test_name: r.test_name,
+          question_no: r.question_no,
+          question_prompt: r.question_prompt,
+          user_answer: r.user_answer,
+          correct_answer: r.correct_answer,
+          topic_tag: r.topic_tag,
+          is_reviewed: r.is_reviewed,
+          created_at: r.created_at
+        })));
+      } catch (dbErr) {
+        console.warn("[Mistake Bank] Supabase mistake_bank insert notice:", dbErr);
+      }
+    }
+
+    return { count: rows.length };
+  } catch (err) {
+    console.warn("[Mistake Bank] Failed to record mistakes (safely trapped):", err);
+    return { count: 0 };
+  }
+}
+
+export async function recordModuleAttempt(params: {
+  userId: string;
+  email?: string;
+  module: "writing" | "speaking";
+  testId?: number;
+  testName?: string;
+  band: number;
+  criteria: any;
+}) {
+  try {
+    const cleanUserId = params.userId || "anonymous";
+    const cleanEmail = params.email || "";
+    const now = new Date().toISOString();
+
+    const row = {
+      id: crypto.randomUUID(),
+      user_id: cleanUserId,
+      email: cleanEmail,
+      module: params.module,
+      test_id: Number(params.testId) || 1,
+      test_name: params.testName || (params.module === "writing" ? `Writing Test ${params.testId || 1}` : `Speaking Test ${params.testId || 1}`),
+      band: Number(params.band) || 0,
+      criteria: params.criteria || {},
+      created_at: now
+    };
+
+    // 1. Save to local store fallback
+    const store = getLocalStore();
+    if (!store.module_attempts) store.module_attempts = [];
+    store.module_attempts.push(row);
+    saveLocalStore(store);
+
+    // 2. Save to Supabase table using Service Role key
+    const adminSb = getSupabaseAdminClient();
+    if (adminSb) {
+      try {
+        await adminSb.from("module_attempts").insert({
+          user_id: row.user_id,
+          email: row.email,
+          module: row.module,
+          test_id: row.test_id,
+          test_name: row.test_name,
+          band: row.band,
+          criteria: row.criteria,
+          created_at: row.created_at
+        });
+      } catch (dbErr) {
+        console.warn("[Mistake Bank] Supabase module_attempts insert notice:", dbErr);
+      }
+    }
+  } catch (err) {
+    console.warn("[Mistake Bank] Failed to record module attempt (safely trapped):", err);
+  }
+}
+
+// 1) POST /api/mistake-bank/save
+app.post("/api/mistake-bank/save", async (req, res) => {
+  try {
+    const { userId, email } = await resolveUserFromRequest(req);
+    const { module, testId, testName, mistakes } = req.body;
+
+    if (!module || (module !== "listening" && module !== "reading")) {
+      return res.status(400).json({ success: false, error: "Module must be 'listening' or 'reading'" });
+    }
+
+    if (!Array.isArray(mistakes) || mistakes.length === 0) {
+      return res.json({ success: true, count: 0, message: "No mistakes to record" });
+    }
+
+    const effectiveUserId = userId || "anonymous";
+    const result = await recordMistakeBankItems({
+      userId: effectiveUserId,
+      email: email || "",
+      module,
+      testId: Number(testId) || 1,
+      testName: testName || `${module === "listening" ? "Listening" : "Reading"} Test ${testId || 1}`,
+      mistakes
+    });
+
+    return res.json({ success: true, count: result.count });
+  } catch (err: any) {
+    console.error("[Mistake Bank] Error in /api/mistake-bank/save:", err);
+    return res.status(500).json({ success: false, error: err?.message || "Internal server error" });
+  }
+});
+
+// 2) GET /api/mistake-bank/stats
+app.get("/api/mistake-bank/stats", async (req, res) => {
+  try {
+    const { userId, email } = await resolveUserFromRequest(req);
+    const effectiveUserId = userId || (email ? `student_${email.replace(/[^a-z0-9]/g, "_")}` : "");
+
+    // Retrieve mistakes from Supabase and/or localStore
+    let cloudMistakes: any[] = [];
+    let cloudAttempts: any[] = [];
+    const adminSb = getSupabaseAdminClient();
+
+    if (adminSb && effectiveUserId) {
+      try {
+        const { data: mData } = await adminSb
+          .from("mistake_bank")
+          .select("*")
+          .eq("user_id", effectiveUserId)
+          .order("created_at", { ascending: false });
+        if (mData) cloudMistakes = mData;
+
+        const { data: aData } = await adminSb
+          .from("module_attempts")
+          .select("*")
+          .eq("user_id", effectiveUserId)
+          .order("created_at", { ascending: false });
+        if (aData) cloudAttempts = aData;
+      } catch (dbErr) {
+        console.warn("[Mistake Bank Stats] Supabase query notice:", dbErr);
+      }
+    }
+
+    const store = getLocalStore();
+    const localMistakes = (store.mistake_bank || []).filter(
+      m => (!effectiveUserId && !email) || m.user_id === effectiveUserId || (email && m.email === email)
+    );
+    const localAttempts = (store.module_attempts || []).filter(
+      a => (!effectiveUserId && !email) || a.user_id === effectiveUserId || (email && a.email === email)
+    );
+
+    // Deduplicate mistakes
+    const mistakeMap = new Map<string, any>();
+    [...cloudMistakes, ...localMistakes].forEach(m => {
+      const key = m.id || `${m.user_id}_${m.module}_${m.test_id}_${m.question_no}_${m.created_at}`;
+      if (!mistakeMap.has(key)) mistakeMap.set(key, m);
+    });
+    const allMistakes = Array.from(mistakeMap.values());
+
+    // Deduplicate attempts
+    const attemptMap = new Map<string, any>();
+    [...cloudAttempts, ...localAttempts].forEach(a => {
+      const key = a.id || `${a.user_id}_${a.module}_${a.test_id}_${a.created_at}`;
+      if (!attemptMap.has(key)) attemptMap.set(key, a);
+    });
+    const allAttempts = Array.from(attemptMap.values());
+
+    // Helper for L & R module metrics
+    const computeLRMetrics = (mod: "listening" | "reading") => {
+      const modItems = allMistakes.filter(m => m.module === mod);
+      const totalMistakes = modItems.length;
+      const uniqueQuestions = new Set(modItems.map(m => `${m.test_id || 1}_${m.question_no}`)).size;
+      const reviewedCount = modItems.filter(m => !!m.is_reviewed).length;
+      const lastAttemptAt = modItems.length > 0 ? modItems[0].created_at : null;
+
+      // Group by topic_tag
+      const topicCounts: Record<string, number> = {};
+      modItems.forEach(m => {
+        const tag = m.topic_tag || "sentence-completion";
+        topicCounts[tag] = (topicCounts[tag] || 0) + 1;
+      });
+
+      const topWeakTopics = Object.entries(topicCounts)
+        .map(([topic, count]) => ({
+          topic,
+          count,
+          percentage: totalMistakes > 0 ? Math.round((count / totalMistakes) * 100) : 0
+        }))
+        .sort((a, b) => b.count - a.count);
+
+      return {
+        totalMistakes,
+        uniqueQuestions,
+        reviewedCount,
+        topWeakTopics,
+        lastAttemptAt
+      };
+    };
+
+    // Helper for W & S module metrics
+    const computeWSMetrics = (mod: "writing" | "speaking") => {
+      const modItems = allAttempts
+        .filter(a => a.module === mod)
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+      const attemptCount = modItems.length;
+      const sumBand = modItems.reduce((acc, curr) => acc + (Number(curr.band) || 0), 0);
+      const averageBand = attemptCount > 0 ? Number((sumBand / attemptCount).toFixed(1)) : 0;
+
+      const bandTrend = modItems.slice(0, 10).map(item => ({
+        band: Number(item.band) || 0,
+        date: item.created_at ? new Date(item.created_at).toLocaleDateString([], { month: "short", day: "numeric" }) : "",
+        testName: item.test_name || `${mod === "writing" ? "Writing" : "Speaking"} Test ${item.test_id || 1}`
+      }));
+
+      // Calculate weakest criterion
+      const criterionScores: Record<string, { sum: number; count: number }> = {};
+      modItems.forEach(item => {
+        const crit = item.criteria || {};
+        Object.entries(crit).forEach(([k, v]) => {
+          let score = 0;
+          if (typeof v === "number") score = v;
+          else if (v && typeof v === "object" && typeof (v as any).score === "number") score = (v as any).score;
+
+          if (score > 0 && score <= 9) {
+            if (!criterionScores[k]) criterionScores[k] = { sum: 0, count: 0 };
+            criterionScores[k].sum += score;
+            criterionScores[k].count += 1;
+          }
+        });
+      });
+
+      let weakestCriterion: { key: string; name: string; average: number } | null = null;
+      let minAvg = 999;
+
+      const humanNames: Record<string, string> = {
+        taskAchievement: "Task Achievement",
+        coherenceCohesion: "Coherence & Cohesion",
+        coherence: "Coherence & Cohesion",
+        lexicalResource: "Lexical Resource",
+        lexical: "Lexical Resource",
+        grammaticalRange: "Grammatical Range",
+        grammar: "Grammatical Accuracy",
+        fluency: "Fluency & Coherence",
+        pronunciation: "Pronunciation"
+      };
+
+      Object.entries(criterionScores).forEach(([key, val]) => {
+        const avg = val.sum / val.count;
+        if (avg < minAvg) {
+          minAvg = avg;
+          weakestCriterion = {
+            key,
+            name: humanNames[key] || key,
+            average: Number(avg.toFixed(1))
+          };
+        }
+      });
+
+      return {
+        attemptCount,
+        averageBand,
+        bandTrend,
+        weakestCriterion: weakestCriterion || { key: "none", name: "All Balanced", average: averageBand || 0 }
+      };
+    };
+
+    const listeningStats = computeLRMetrics("listening");
+    const readingStats = computeLRMetrics("reading");
+    const writingStats = computeWSMetrics("writing");
+    const speakingStats = computeWSMetrics("speaking");
+
+    const totalMistakes = listeningStats.totalMistakes + readingStats.totalMistakes;
+
+    // Overall weakest and most improved module
+    const moduleScores = [
+      { module: "Listening", mistakes: listeningStats.totalMistakes },
+      { module: "Reading", mistakes: readingStats.totalMistakes },
+      { module: "Writing", band: writingStats.averageBand },
+      { module: "Speaking", band: speakingStats.averageBand }
+    ];
+
+    let weakestModule = "Reading";
+    if (readingStats.totalMistakes >= listeningStats.totalMistakes && readingStats.totalMistakes > 0) {
+      weakestModule = "Reading";
+    } else if (listeningStats.totalMistakes > readingStats.totalMistakes) {
+      weakestModule = "Listening";
+    } else if (writingStats.averageBand > 0 && writingStats.averageBand < (speakingStats.averageBand || 9)) {
+      weakestModule = "Writing";
+    }
+
+    const mostImprovedModule = speakingStats.attemptCount > writingStats.attemptCount ? "Speaking" : "Listening";
+
+    return res.json({
+      success: true,
+      stats: {
+        listening: listeningStats,
+        reading: readingStats,
+        writing: writingStats,
+        speaking: speakingStats,
+        overall: {
+          totalMistakes,
+          mostImprovedModule,
+          weakestModule
+        }
+      }
+    });
+  } catch (err: any) {
+    console.error("[Mistake Bank Stats] Error in /api/mistake-bank/stats:", err);
+    return res.status(500).json({ success: false, error: err?.message || "Internal server error" });
+  }
+});
+
+// 3) GET /api/mistake-bank/list?module=listening&limit=50
+app.get("/api/mistake-bank/list", async (req, res) => {
+  try {
+    const { userId, email } = await resolveUserFromRequest(req);
+    const mod = (req.query.module as string || "listening").toLowerCase();
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string || "50", 10)));
+    const effectiveUserId = userId || (email ? `student_${email.replace(/[^a-z0-9]/g, "_")}` : "");
+
+    if (mod === "writing" || mod === "speaking") {
+      // Return module attempts
+      let cloudAttempts: any[] = [];
+      const adminSb = getSupabaseAdminClient();
+      if (adminSb && effectiveUserId) {
+        try {
+          const { data } = await adminSb
+            .from("module_attempts")
+            .select("*")
+            .eq("user_id", effectiveUserId)
+            .eq("module", mod)
+            .order("created_at", { ascending: false })
+            .limit(limit);
+          if (data) cloudAttempts = data;
+        } catch (dbErr) {
+          console.warn("[Mistake Bank List] Supabase attempts notice:", dbErr);
+        }
+      }
+
+      const store = getLocalStore();
+      const localAttempts = (store.module_attempts || []).filter(
+        a => a.module === mod && ((!effectiveUserId && !email) || a.user_id === effectiveUserId || (email && a.email === email))
+      );
+
+      const map = new Map<string, any>();
+      [...cloudAttempts, ...localAttempts].forEach(a => {
+        const k = a.id || `${a.module}_${a.test_id}_${a.created_at}`;
+        if (!map.has(k)) map.set(k, a);
+      });
+
+      const list = Array.from(map.values())
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, limit);
+
+      return res.json({ success: true, attempts: list });
+    }
+
+    // For listening & reading
+    let cloudMistakes: any[] = [];
+    const adminSb = getSupabaseAdminClient();
+    if (adminSb && effectiveUserId) {
+      try {
+        let q = adminSb.from("mistake_bank").select("*").eq("user_id", effectiveUserId);
+        if (mod !== "all") {
+          q = q.eq("module", mod);
+        }
+        const { data } = await q.order("created_at", { ascending: false }).limit(limit);
+        if (data) cloudMistakes = data;
+      } catch (dbErr) {
+        console.warn("[Mistake Bank List] Supabase mistakes notice:", dbErr);
+      }
+    }
+
+    const store = getLocalStore();
+    const localMistakes = (store.mistake_bank || []).filter(
+      m => (mod === "all" || m.module === mod) &&
+           ((!effectiveUserId && !email) || m.user_id === effectiveUserId || (email && m.email === email))
+    );
+
+    const map = new Map<string, any>();
+    [...cloudMistakes, ...localMistakes].forEach(m => {
+      const k = m.id || `${m.module}_${m.test_id}_${m.question_no}_${m.created_at}`;
+      if (!map.has(k)) map.set(k, m);
+    });
+
+    const list = Array.from(map.values())
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, limit);
+
+    return res.json({ success: true, mistakes: list });
+  } catch (err: any) {
+    console.error("[Mistake Bank List] Error in /api/mistake-bank/list:", err);
+    return res.status(500).json({ success: false, error: err?.message || "Internal server error" });
+  }
+});
+
+// 4) POST /api/mistake-bank/review
+app.post("/api/mistake-bank/review", async (req, res) => {
+  try {
+    const { userId, email } = await resolveUserFromRequest(req);
+    const { ids } = req.body;
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ success: false, error: "Missing ids array" });
+    }
+
+    const effectiveUserId = userId || (email ? `student_${email.replace(/[^a-z0-9]/g, "_")}` : "");
+
+    // 1. Update in local store
+    const store = getLocalStore();
+    let updatedCount = 0;
+    if (store.mistake_bank) {
+      store.mistake_bank.forEach(m => {
+        if (ids.includes(m.id)) {
+          m.is_reviewed = true;
+          updatedCount++;
+        }
+      });
+      saveLocalStore(store);
+    }
+
+    // 2. Update in Supabase
+    const adminSb = getSupabaseAdminClient();
+    if (adminSb) {
+      try {
+        let updateQuery = adminSb.from("mistake_bank").update({ is_reviewed: true }).in("id", ids);
+        if (effectiveUserId) {
+          updateQuery = updateQuery.eq("user_id", effectiveUserId);
+        }
+        await updateQuery;
+      } catch (dbErr) {
+        console.warn("[Mistake Bank Review] Supabase update notice:", dbErr);
+      }
+    }
+
+    return res.json({ success: true, updatedCount: Math.max(updatedCount, ids.length) });
+  } catch (err: any) {
+    console.error("[Mistake Bank Review] Error in /api/mistake-bank/review:", err);
+    return res.status(500).json({ success: false, error: err?.message || "Internal server error" });
+  }
 });
 
 // 6. Save Progress

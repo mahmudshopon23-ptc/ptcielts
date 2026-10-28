@@ -28,7 +28,8 @@ import {
   TrendingUp,
   BarChart3,
   Globe,
-  FileText
+  FileText,
+  AlertCircle
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useSupabase } from "../context/SupabaseContext";
@@ -370,6 +371,213 @@ function DashboardHome({
               </motion.div>
               <div className="text-4xl font-extrabold text-slate-900 dark:text-white mb-1 font-mono">94%</div>
               <div className="text-slate-500 dark:text-slate-400 font-medium text-sm">Success Rate</div>
+            </motion.div>
+
+          </motion.div>
+        </div>
+      </section>
+
+      {/* 2.5 IELTS TEST MODULES GRID */}
+      <section className="py-16 bg-slate-50/70 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-12"
+          >
+            <p className="text-blue-600 dark:text-sky-400 font-mono font-bold uppercase tracking-widest text-xs mb-3">
+              TEST MODULES
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-4 font-serif tracking-tight">
+              Official IELTS Exam Stations
+            </h2>
+            <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+              Standardized examination stations conforming strictly to Cambridge, British Council, and IDP parameters.
+            </p>
+          </motion.div>
+
+          <motion.div 
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
+            {/* 1. Full Mock Test */}
+            <motion.div 
+              variants={itemVariants}
+              whileHover={{ y: -8, scale: 1.02 }}
+              onClick={() => onNavClick("mock_full")}
+              className="bg-white dark:bg-slate-850 p-7 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 transition-all shadow-xs hover:shadow-lg cursor-pointer group flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-5">
+                  <div className="bg-blue-600/10 dark:bg-blue-950/80 p-3 rounded-2xl text-blue-600 dark:text-sky-400 group-hover:scale-105 transition-transform">
+                    <Layers className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full border border-blue-200/50 dark:border-blue-900/50">
+                    10 Full Tests
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 font-serif group-hover:text-blue-600 dark:group-hover:text-sky-400 transition">
+                  Full Mock Test
+                </h3>
+                <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+                  Complete 3-hour computer-delivered simulation covering Listening, Reading, and Writing with authentic timers.
+                </p>
+              </div>
+              <div className="flex items-center text-xs font-bold text-blue-600 dark:text-sky-400 group-hover:translate-x-1 transition-transform">
+                <span>Start Full Mock</span>
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </div>
+            </motion.div>
+
+            {/* 2. Listening Test */}
+            <motion.div 
+              variants={itemVariants}
+              whileHover={{ y: -8, scale: 1.02 }}
+              onClick={() => onNavClick("mock_listening")}
+              className="bg-white dark:bg-slate-850 p-7 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 transition-all shadow-xs hover:shadow-lg cursor-pointer group flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-5">
+                  <div className="bg-indigo-600/10 dark:bg-indigo-950/80 p-3 rounded-2xl text-indigo-600 dark:text-indigo-400 group-hover:scale-105 transition-transform">
+                    <Volume2 className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 rounded-full border border-indigo-200/50 dark:border-indigo-900/50">
+                    Audio Desk
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 font-serif group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                  Listening Test
+                </h3>
+                <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+                  High-fidelity British Council audio recordings, interactive question forms, and automatic band scoring.
+                </p>
+              </div>
+              <div className="flex items-center text-xs font-bold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-1 transition-transform">
+                <span>Enter Listening Room</span>
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </div>
+            </motion.div>
+
+            {/* 3. Reading Test */}
+            <motion.div 
+              variants={itemVariants}
+              whileHover={{ y: -8, scale: 1.02 }}
+              onClick={() => onNavClick("mock_reading")}
+              className="bg-white dark:bg-slate-850 p-7 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-600 transition-all shadow-xs hover:shadow-lg cursor-pointer group flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-5">
+                  <div className="bg-sky-600/10 dark:bg-sky-950/80 p-3 rounded-2xl text-sky-600 dark:text-sky-400 group-hover:scale-105 transition-transform">
+                    <BookOpen className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2.5 py-1 rounded-full border border-sky-200/50 dark:border-sky-900/50">
+                    Split View
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 font-serif group-hover:text-sky-600 dark:group-hover:text-sky-400 transition">
+                  Reading Test
+                </h3>
+                <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+                  3 Academic passages, synchronized highlighters, digital sticky notes, and instant question navigation.
+                </p>
+              </div>
+              <div className="flex items-center text-xs font-bold text-sky-600 dark:text-sky-400 group-hover:translate-x-1 transition-transform">
+                <span>Enter Reading Desk</span>
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </div>
+            </motion.div>
+
+            {/* 4. Writing Test */}
+            <motion.div 
+              variants={itemVariants}
+              whileHover={{ y: -8, scale: 1.02 }}
+              onClick={() => onNavClick("mock_writing")}
+              className="bg-white dark:bg-slate-850 p-7 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-xs hover:shadow-lg cursor-pointer group flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-5">
+                  <div className="bg-emerald-600/10 dark:bg-emerald-950/80 p-3 rounded-2xl text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+                    <PenTool className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-200/50 dark:border-emerald-900/50">
+                    Task 1 &amp; 2
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 font-serif group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">
+                  Writing Test
+                </h3>
+                <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+                  Live word counter, official rubric evaluation, sentence-level corrections, and band score predictions.
+                </p>
+              </div>
+              <div className="flex items-center text-xs font-bold text-emerald-600 dark:text-emerald-400 group-hover:translate-x-1 transition-transform">
+                <span>Start Writing Tasks</span>
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </div>
+            </motion.div>
+
+            {/* 5. Speaking Test */}
+            <motion.div 
+              variants={itemVariants}
+              whileHover={{ y: -8, scale: 1.02 }}
+              onClick={() => onNavClick("mock_speaking")}
+              className="bg-white dark:bg-slate-850 p-7 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-rose-400 dark:hover:border-rose-600 transition-all shadow-xs hover:shadow-lg cursor-pointer group flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-5">
+                  <div className="bg-rose-600/10 dark:bg-rose-950/80 p-3 rounded-2xl text-rose-600 dark:text-rose-400 group-hover:scale-105 transition-transform">
+                    <Mic className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 rounded-full border border-rose-200/50 dark:border-rose-900/50">
+                    Live Interview
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 font-serif group-hover:text-rose-600 dark:group-hover:text-rose-400 transition">
+                  Speaking Test
+                </h3>
+                <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+                  1-on-1 interview with AI British examiners Sarah, Eleanor &amp; Victoria across all 3 speaking parts.
+                </p>
+              </div>
+              <div className="flex items-center text-xs font-bold text-rose-600 dark:text-rose-400 group-hover:translate-x-1 transition-transform">
+                <span>Enter Speaking Room</span>
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </div>
+            </motion.div>
+
+            {/* 6. ONE NEW MODULE CARD: Mistake Bank */}
+            <motion.div 
+              variants={itemVariants}
+              whileHover={{ y: -8, scale: 1.02 }}
+              onClick={() => onNavClick("mistake_bank")}
+              className="bg-white dark:bg-slate-850 p-7 rounded-3xl border border-slate-100 dark:border-slate-800 hover:border-violet-400 dark:hover:border-violet-600 transition-all shadow-xs hover:shadow-lg cursor-pointer group flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-5">
+                  <div className="bg-violet-600/10 dark:bg-violet-950/80 p-3 rounded-2xl text-violet-600 dark:text-violet-400 group-hover:scale-105 transition-transform">
+                    <AlertCircle className="w-6 h-6 stroke-[2.2]" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/60 px-2.5 py-1 rounded-full border border-violet-200/50 dark:border-violet-900/50">
+                    Diagnostic Vault
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 font-serif group-hover:text-violet-600 dark:group-hover:text-violet-400 transition flex items-center gap-2">
+                  <span>Mistake Bank</span>
+                  <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
+                </h3>
+                <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6 font-serif">
+                  Automated diagnosis of incorrect answers, weak-topic pattern tracking, and personal recovery guidance across all 4 modules.
+                </p>
+              </div>
+              <div className="flex items-center text-xs font-bold text-violet-600 dark:text-violet-400 group-hover:translate-x-1 transition-transform">
+                <span>Review Identified Errors</span>
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </div>
             </motion.div>
 
           </motion.div>
