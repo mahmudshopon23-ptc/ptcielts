@@ -112,6 +112,7 @@ export default function ListeningPanel({
   const [reportData, setReportData] = React.useState<ReportData | null>(null);
   const [iframeLoaded, setIframeLoaded] = React.useState(false);
   const userDismissedModalRef = React.useRef(false);
+  const hasSavedMistakesRef = React.useRef<Record<string, boolean>>({});
   
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
 
@@ -736,41 +737,48 @@ export default function ListeningPanel({
         // Attach server-scored questions with explanations for review
         (nextReport as any).scoredQuestions = data.scoredQuestions;
 
-        // Additive hook for Mistake Bank: Record wrong answers in background
+        // Additive hook for Mistake Bank: Record wrong answers in background (one-time guard per submission)
         try {
-          const wrongAnswers = tableData.filter(item => !item.isCorrect && item.correct);
-          if (wrongAnswers.length > 0) {
-            const mistakesPayload = wrongAnswers.map(w => ({
-              questionNo: String(w.q),
-              prompt: `Listening Question ${w.q}`,
-              userAnswer: String(w.user),
-              correctAnswer: String(w.correct)
-            }));
+          if (!hasSavedMistakesRef.current[testNumStr]) {
+            hasSavedMistakesRef.current[testNumStr] = true;
+            const wrongAnswers = tableData.filter(item => !item.isCorrect && item.correct);
+            if (wrongAnswers.length > 0) {
+              const mistakesPayload = wrongAnswers.map(w => ({
+                questionNo: String(w.q),
+                prompt: `Listening Question ${w.q}`,
+                userAnswer: String(w.user),
+                correctAnswer: String(w.correct)
+              }));
 
-            let userToken = "";
-            try {
-              const authRaw = localStorage.getItem("sb-khglrnxrjregrqjlcwib-auth-token") || localStorage.getItem("supabase.auth.token");
-              if (authRaw) {
-                const parsed = JSON.parse(authRaw);
-                userToken = parsed?.access_token || parsed?.currentSession?.access_token || "";
+              let userToken = "";
+              try {
+                const authRaw = localStorage.getItem("sb-khglrnxrjregrqjlcwib-auth-token") || localStorage.getItem("supabase.auth.token");
+                if (authRaw) {
+                  const parsed = JSON.parse(authRaw);
+                  userToken = parsed?.access_token || parsed?.currentSession?.access_token || "";
+                }
+              } catch (_) {}
+
+              if (!userToken) {
+                userToken = sessionData?.session?.access_token || "";
               }
-            } catch (_) {}
 
-            fetch("/api/mistake-bank/save", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                ...(userToken ? { Authorization: `Bearer ${userToken}` } : {})
-              },
-              body: JSON.stringify({
-                module: "listening",
-                testId: selectedTestId || 1,
-                testName: `Listening Test ${getTestNumStr()}`,
-                mistakes: mistakesPayload,
-                userId: sessionData?.session?.user?.id || "",
-                userEmail: sessionData?.session?.user?.email || ""
-              })
-            }).catch(err => console.warn("[Mistake Bank] Listening background save note:", err));
+              fetch("/api/mistake-bank/save", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  ...(userToken ? { Authorization: `Bearer ${userToken}` } : {})
+                },
+                body: JSON.stringify({
+                  module: "listening",
+                  testId: selectedTestId || 1,
+                  testName: `Listening Test ${getTestNumStr()}`,
+                  mistakes: mistakesPayload,
+                  userId: sessionData?.session?.user?.id || "",
+                  userEmail: sessionData?.session?.user?.email || ""
+                })
+              }).catch(err => console.warn("[Mistake Bank] Listening background save note:", err));
+            }
           }
         } catch (_) {}
 

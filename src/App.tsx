@@ -500,6 +500,7 @@ export default function App() {
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [showReadingReportModal, setShowReadingReportModal] = useState(false);
   const [selectedEvidenceQuestionId, setSelectedEvidenceQuestionId] = useState<number | null>(null);
+  const hasSavedReadingMistakesRef = useRef<Record<string, boolean>>({});
 
   // 4. Write updates back to safeStorage on state changes
   useEffect(() => {
@@ -919,54 +920,76 @@ export default function App() {
       saveScore(newScoreLog).catch(e => console.error("Cloud save score error:", e));
     }
 
-    // Additive hook for Mistake Bank: Record wrong reading answers in background
+    // Additive hook for Mistake Bank: Record wrong reading answers in background (one-time guard per submission)
     try {
-      const readingQuestions = serverScoredQuestions.length > 0 
-        ? serverScoredQuestions 
-        : (currentTestData?.questions || []);
-      const wrongReadingMistakes: any[] = [];
-      readingQuestions.forEach((q: any) => {
-        const evalItem = serverEvaluation ? serverEvaluation[q.id] : null;
-        const isCorrect = evalItem ? Boolean(evalItem.isCorrect) : false;
-        const uAns = String(evalItem?.userAnswer !== undefined ? evalItem.userAnswer : (activeAnswers[q.id] || "")).trim();
-        const cAns = String(evalItem?.correctAnswer || q.correctAnswer || "").trim();
+      const testKey = String(selectedTestId || 1);
+      if (!hasSavedReadingMistakesRef.current[testKey]) {
+        hasSavedReadingMistakesRef.current[testKey] = true;
 
-        if (!isCorrect && cAns) {
-          wrongReadingMistakes.push({
-            questionNo: String(q.id),
-            prompt: String(q.question || q.prompt || `Reading Question ${q.id}`).slice(0, 500),
-            userAnswer: uAns || "Unanswered (Skipped)",
-            correctAnswer: cAns,
-            topicTag: q.type || null
-          });
-        }
-      });
+        const readingQuestions = serverScoredQuestions.length > 0 
+          ? serverScoredQuestions 
+          : (currentTestData?.questions || []);
+        const wrongReadingMistakes: any[] = [];
+        readingQuestions.forEach((q: any) => {
+          const evalItem = serverEvaluation ? serverEvaluation[q.id] : null;
+          const isCorrect = evalItem ? Boolean(evalItem.isCorrect) : false;
+          const uAns = String(evalItem?.userAnswer !== undefined ? evalItem.userAnswer : (activeAnswers[q.id] || "")).trim();
+          const cAns = String(evalItem?.correctAnswer || q.correctAnswer || "").trim();
 
-      if (wrongReadingMistakes.length > 0) {
-        let userToken = "";
-        try {
-          const authRaw = safeGetItem("sb-khglrnxrjregrqjlcwib-auth-token") || safeGetItem("supabase.auth.token");
-          if (authRaw) {
-            const parsed = JSON.parse(authRaw);
-            userToken = parsed?.access_token || parsed?.currentSession?.access_token || "";
+          if (!isCorrect && cAns) {
+            wrongReadingMistakes.push({
+              questionNo: String(q.id),
+              prompt: String(q.question || q.prompt || `Reading Question ${q.id}`).slice(0, 500),
+              userAnswer: uAns || "Unanswered (Skipped)",
+              correctAnswer: cAns,
+              topicTag: q.type || null
+            });
           }
-        } catch (_) {}
+        });
 
-        fetch("/api/mistake-bank/save", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(userToken ? { Authorization: `Bearer ${userToken}` } : {})
-          },
-          body: JSON.stringify({
-            module: "reading",
-            testId: selectedTestId || 1,
-            testName: `Reading Test ${selectedTestId || 1}`,
-            mistakes: wrongReadingMistakes,
-            userId: user?.uid,
-            userEmail: user?.email
-          })
-        }).catch(err => console.warn("[Mistake Bank] Reading background save note:", err));
+        if (wrongReadingMistakes.length > 0) {
+          let userToken = "";
+          try {
+            const authRaw = safeGetItem("sb-khglrnxrjregrqjlcwib-auth-token") || safeGetItem("supabase.auth.token");
+            if (authRaw) {
+              const parsed = JSON.parse(authRaw);
+              userToken = parsed?.access_token || parsed?.currentSession?.access_token || "";
+            }
+          } catch (_) {}
+
+          if (!userToken && typeof window !== "undefined") {
+            try {
+              const raw = localStorage.getItem("sb-khglrnxrjregrqjlcwib-auth-token") || localStorage.getItem("supabase.auth.token");
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                userToken = parsed?.access_token || parsed?.currentSession?.access_token || "";
+              }
+            } catch (_) {}
+          }
+
+          if (!userToken) {
+            try {
+              const { data: sData } = await supabase.auth.getSession();
+              userToken = sData?.session?.access_token || "";
+            } catch (_) {}
+          }
+
+          fetch("/api/mistake-bank/save", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(userToken ? { Authorization: `Bearer ${userToken}` } : {})
+            },
+            body: JSON.stringify({
+              module: "reading",
+              testId: selectedTestId || 1,
+              testName: `Reading Test ${selectedTestId || 1}`,
+              mistakes: wrongReadingMistakes,
+              userId: user?.id || (user as any)?.uid || "",
+              userEmail: user?.email || ""
+            })
+          }).catch(err => console.warn("[Mistake Bank] Reading background save note:", err));
+        }
       }
     } catch (_) {}
 
@@ -1104,6 +1127,7 @@ export default function App() {
     });
     setTimeLeftRecord((prev) => ({ ...prev, [selectedTestId]: 3600 }));
     setListeningTimeLeftRecord((prev) => ({ ...prev, [selectedTestId]: getListeningTestDuration(selectedTestId) }));
+    hasSavedReadingMistakesRef.current[String(selectedTestId)] = false;
     setIsSubmitted(false);
     setIsSimulated(false);
     setElapsedTimeInSeconds(0);

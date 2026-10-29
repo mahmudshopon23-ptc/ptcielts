@@ -2880,17 +2880,32 @@ export async function recordMistakeBankItems(params: {
       return { count: 0 };
     }
 
-    const cleanUserId = params.userId || "anonymous";
-    const cleanEmail = params.email || "";
+    // Deduplicate incoming mistakes array by questionNo (Requirement 2b)
+    const dedupedMap = new Map<string, typeof params.mistakes[0]>();
+    for (const m of params.mistakes) {
+      const qNo = String(m.questionNo || "").trim();
+      if (!qNo) continue;
+      if (!dedupedMap.has(qNo)) {
+        dedupedMap.set(qNo, m);
+      }
+    }
+    const cleanMistakes = Array.from(dedupedMap.values());
+    if (cleanMistakes.length === 0) {
+      return { count: 0 };
+    }
+
+    const cleanUserId = (params.userId || "anonymous").trim();
+    const cleanEmail = (params.email || "").trim().toLowerCase();
+    const targetTestId = Number(params.testId) || 1;
     const now = new Date().toISOString();
 
-    const rows = params.mistakes.map(m => ({
+    const rows = cleanMistakes.map(m => ({
       id: crypto.randomUUID(),
       user_id: cleanUserId,
       email: cleanEmail,
       module: params.module,
-      test_id: Number(params.testId) || 1,
-      test_name: params.testName || `${params.module === "listening" ? "Listening" : "Reading"} Test ${params.testId || 1}`,
+      test_id: targetTestId,
+      test_name: params.testName || `${params.module === "listening" ? "Listening" : "Reading"} Test ${targetTestId}`,
       question_no: String(m.questionNo || ""),
       question_prompt: String(m.prompt || "").slice(0, 500),
       user_answer: String(m.userAnswer || ""),
@@ -2900,16 +2915,39 @@ export async function recordMistakeBankItems(params: {
       created_at: now
     }));
 
-    // 1. Save to local store fallback
+    // 1. Save to local store fallback: DELETE prior rows for this user_id + module + test_id first
     const store = getLocalStore();
     if (!store.mistake_bank) store.mistake_bank = [];
+    store.mistake_bank = store.mistake_bank.filter(m => {
+      const sameModule = m.module === params.module;
+      const sameTest = Number(m.test_id) === targetTestId;
+      if (!sameModule || !sameTest) return true;
+
+      const sameUser = (cleanUserId && cleanUserId !== "anonymous" && m.user_id === cleanUserId);
+      const sameEmail = (cleanEmail && m.email && m.email.toLowerCase() === cleanEmail);
+      // Remove matching row to replace with current submission
+      return !(sameUser || sameEmail);
+    });
     store.mistake_bank.push(...rows);
     saveLocalStore(store);
 
-    // 2. Save to Supabase table using Service Role key
+    // 2. Save to Supabase table using Service Role key: DELETE prior rows for this user_id + module + test_id first
     const adminSb = getSupabaseAdminClient();
     if (adminSb) {
       try {
+        let delQuery = adminSb.from("mistake_bank")
+          .delete()
+          .eq("module", params.module)
+          .eq("test_id", targetTestId);
+
+        if (cleanUserId && cleanUserId !== "anonymous") {
+          delQuery = delQuery.eq("user_id", cleanUserId);
+        } else if (cleanEmail) {
+          delQuery = delQuery.eq("email", cleanEmail);
+        }
+
+        await delQuery;
+
         await adminSb.from("mistake_bank").insert(rows.map(r => ({
           user_id: r.user_id,
           email: r.email,
@@ -2925,7 +2963,7 @@ export async function recordMistakeBankItems(params: {
           created_at: r.created_at
         })));
       } catch (dbErr) {
-        console.warn("[Mistake Bank] Supabase mistake_bank insert notice:", dbErr);
+        console.warn("[Mistake Bank] Supabase mistake_bank transaction notice:", dbErr);
       }
     }
 

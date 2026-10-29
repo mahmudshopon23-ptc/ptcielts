@@ -107,6 +107,9 @@ export function prepareListeningHtmlForIframe(rawHtml: string, testNumber: strin
   html = html.replace(/function\s+closeCM\s*\(/g, "function __legacy_closeCM(");
   html = html.replace(/id=["']contextMenu["']/g, 'id="legacyContextMenu" style="display:none !important;"');
 
+  // 3.5. Ensure one-time guard on mistake bank autoSave inside iframe
+  html = html.replace(/if\s*\(\s*wrongOnes\.length\s*>\s*0\s*\)\s*\{/g, "if (wrongOnes.length > 0 && !window.__mistakeBankSaved) { window.__mistakeBankSaved = true;");
+
   // 4. Injected CSS into head
   const injectedCss = `
 <style id="ielts-listening-injected-style">

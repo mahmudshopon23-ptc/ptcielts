@@ -1,6 +1,7 @@
 -- ====================================================================
 -- PTC IELTS MISTAKE BANK & MODULE ATTEMPTS SCHEMA (IDEMPOTENT & NON-DESTRUCTIVE)
--- SAFE FOR REPEATED EXECUTION WITHOUT DATA LOSS
+-- SAFE FOR REPEATED EXECUTION WITHOUT ANY DATA LOSS
+-- NEVER DROPS, TRUNCATES, OR DELETES DATA FROM EXISTING TABLES
 -- ====================================================================
 
 -- 1. Create mistake_bank table if not exists
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS public.mistake_bank (
 );
 
 -- Idempotent column additions in case table pre-existed with older schema
+ALTER TABLE public.mistake_bank ADD COLUMN IF NOT EXISTS id UUID DEFAULT gen_random_uuid();
 ALTER TABLE public.mistake_bank ADD COLUMN IF NOT EXISTS user_id TEXT;
 ALTER TABLE public.mistake_bank ADD COLUMN IF NOT EXISTS email TEXT;
 ALTER TABLE public.mistake_bank ADD COLUMN IF NOT EXISTS module TEXT;
@@ -36,33 +38,43 @@ ALTER TABLE public.mistake_bank ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ 
 
 -- Indexes for lightning fast queries
 CREATE INDEX IF NOT EXISTS idx_mistake_bank_user_module ON public.mistake_bank (user_id, module);
+CREATE INDEX IF NOT EXISTS idx_mistake_bank_user_test ON public.mistake_bank (user_id, module, test_id);
 CREATE INDEX IF NOT EXISTS idx_mistake_bank_created_at ON public.mistake_bank (created_at DESC);
 
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.mistake_bank ENABLE ROW LEVEL SECURITY;
 
--- Idempotent RLS Policies: Owner can SELECT, UPDATE, DELETE only their rows
+-- Idempotent RLS Policies created without DROP statements
 DO $$
 BEGIN
-    DROP POLICY IF EXISTS "mistake_bank_owner_select" ON public.mistake_bank;
-    DROP POLICY IF EXISTS "mistake_bank_owner_update" ON public.mistake_bank;
-    DROP POLICY IF EXISTS "mistake_bank_owner_delete" ON public.mistake_bank;
-EXCEPTION WHEN OTHERS THEN
-    NULL;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'mistake_bank' AND policyname = 'mistake_bank_owner_select'
+    ) THEN
+        CREATE POLICY "mistake_bank_owner_select"
+            ON public.mistake_bank FOR SELECT
+            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'mistake_bank' AND policyname = 'mistake_bank_owner_update'
+    ) THEN
+        CREATE POLICY "mistake_bank_owner_update"
+            ON public.mistake_bank FOR UPDATE
+            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
+            WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'mistake_bank' AND policyname = 'mistake_bank_owner_delete'
+    ) THEN
+        CREATE POLICY "mistake_bank_owner_delete"
+            ON public.mistake_bank FOR DELETE
+            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+    END IF;
 END $$;
-
-CREATE POLICY "mistake_bank_owner_select"
-    ON public.mistake_bank FOR SELECT
-    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
-
-CREATE POLICY "mistake_bank_owner_update"
-    ON public.mistake_bank FOR UPDATE
-    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
-    WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
-
-CREATE POLICY "mistake_bank_owner_delete"
-    ON public.mistake_bank FOR DELETE
-    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
 
 
 -- 2. Create module_attempts table if not exists
@@ -79,6 +91,7 @@ CREATE TABLE IF NOT EXISTS public.module_attempts (
 );
 
 -- Idempotent column additions in case table pre-existed
+ALTER TABLE public.module_attempts ADD COLUMN IF NOT EXISTS id UUID DEFAULT gen_random_uuid();
 ALTER TABLE public.module_attempts ADD COLUMN IF NOT EXISTS user_id TEXT;
 ALTER TABLE public.module_attempts ADD COLUMN IF NOT EXISTS email TEXT;
 ALTER TABLE public.module_attempts ADD COLUMN IF NOT EXISTS module TEXT;
@@ -95,25 +108,34 @@ CREATE INDEX IF NOT EXISTS idx_module_attempts_created_at ON public.module_attem
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.module_attempts ENABLE ROW LEVEL SECURITY;
 
--- Idempotent RLS Policies: Owner can SELECT, UPDATE, DELETE only their rows
+-- Idempotent RLS Policies created without DROP statements
 DO $$
 BEGIN
-    DROP POLICY IF EXISTS "module_attempts_owner_select" ON public.module_attempts;
-    DROP POLICY IF EXISTS "module_attempts_owner_update" ON public.module_attempts;
-    DROP POLICY IF EXISTS "module_attempts_owner_delete" ON public.module_attempts;
-EXCEPTION WHEN OTHERS THEN
-    NULL;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'module_attempts' AND policyname = 'module_attempts_owner_select'
+    ) THEN
+        CREATE POLICY "module_attempts_owner_select"
+            ON public.module_attempts FOR SELECT
+            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'module_attempts' AND policyname = 'module_attempts_owner_update'
+    ) THEN
+        CREATE POLICY "module_attempts_owner_update"
+            ON public.module_attempts FOR UPDATE
+            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
+            WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'module_attempts' AND policyname = 'module_attempts_owner_delete'
+    ) THEN
+        CREATE POLICY "module_attempts_owner_delete"
+            ON public.module_attempts FOR DELETE
+            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+    END IF;
 END $$;
-
-CREATE POLICY "module_attempts_owner_select"
-    ON public.module_attempts FOR SELECT
-    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
-
-CREATE POLICY "module_attempts_owner_update"
-    ON public.module_attempts FOR UPDATE
-    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
-    WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
-
-CREATE POLICY "module_attempts_owner_delete"
-    ON public.module_attempts FOR DELETE
-    USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
