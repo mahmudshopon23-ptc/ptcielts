@@ -34,7 +34,7 @@ process.on("uncaughtException", (error) => {
 });
 
 export const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
@@ -2590,6 +2590,111 @@ function saveLocalStore(store: LocalStore) {
   }
 }
 
+let isCloudMistakeBankHydrated = false;
+
+async function hydrateMistakeBankFromCloud(force = false): Promise<void> {
+  if (!force && isCloudMistakeBankHydrated) return;
+  try {
+    const adminSb = getSupabaseAdminClient();
+    if (!adminSb) return;
+
+    // 1. Fetch persistent snapshot from ptc-mistake-bank bucket
+    const { data: fileData, error: downloadErr } = await adminSb.storage
+      .from("ptc-mistake-bank")
+      .download("mistake_bank_persistent.json");
+
+    let cloudMistakes: any[] = [];
+    if (fileData && !downloadErr) {
+      const text = await fileData.text();
+      try {
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed)) cloudMistakes = parsed;
+      } catch (_) {}
+    }
+
+    // 2. Fetch module attempts snapshot
+    const { data: attemptFileData } = await adminSb.storage
+      .from("ptc-mistake-bank")
+      .download("module_attempts_persistent.json");
+
+    let cloudAttempts: any[] = [];
+    if (attemptFileData) {
+      const text = await attemptFileData.text();
+      try {
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed)) cloudAttempts = parsed;
+      } catch (_) {}
+    }
+
+    // 3. Merge into local store
+    const store = getLocalStore();
+    if (!store.mistake_bank) store.mistake_bank = [];
+    if (!store.module_attempts) store.module_attempts = [];
+
+    const mistakeMap = new Map<string, any>();
+    [...store.mistake_bank, ...cloudMistakes].forEach(m => {
+      const key = m.id || `${m.user_id}_${m.module}_${m.test_id}_${m.question_no}_${m.created_at}`;
+      if (!mistakeMap.has(key)) {
+        mistakeMap.set(key, m);
+      }
+    });
+    store.mistake_bank = Array.from(mistakeMap.values());
+
+    const attemptMap = new Map<string, any>();
+    [...store.module_attempts, ...cloudAttempts].forEach(a => {
+      const key = a.id || `${a.user_id}_${a.module}_${a.test_id}_${a.created_at}`;
+      if (!attemptMap.has(key)) {
+        attemptMap.set(key, a);
+      }
+    });
+    store.module_attempts = Array.from(attemptMap.values());
+
+    saveLocalStore(store);
+    isCloudMistakeBankHydrated = true;
+    console.log(`[Mistake Bank] Successfully hydrated ${store.mistake_bank.length} mistakes and ${store.module_attempts.length} attempts from Supabase Cloud Storage.`);
+  } catch (err) {
+    console.warn("[Mistake Bank] Cloud hydration notice:", err);
+  }
+}
+
+async function syncMistakeBankToCloud(store: LocalStore): Promise<void> {
+  try {
+    const adminSb = getSupabaseAdminClient();
+    if (!adminSb) return;
+
+    if (store.mistake_bank && store.mistake_bank.length > 0) {
+      const payload = Buffer.from(JSON.stringify(store.mistake_bank));
+      const res = await adminSb.storage
+        .from("ptc-mistake-bank")
+        .upload("mistake_bank_persistent.json", payload, {
+          upsert: true,
+          contentType: "application/json"
+        });
+      if (res?.error) {
+        console.error("[Mistake Bank Cloud Sync Upload Error]:", res.error);
+      } else {
+        console.log(`[Mistake Bank Cloud Sync] Successfully uploaded ${store.mistake_bank.length} mistakes to Supabase Storage.`);
+      }
+    }
+
+    if (store.module_attempts && store.module_attempts.length > 0) {
+      const payload = Buffer.from(JSON.stringify(store.module_attempts));
+      const res = await adminSb.storage
+        .from("ptc-mistake-bank")
+        .upload("module_attempts_persistent.json", payload, {
+          upsert: true,
+          contentType: "application/json"
+        });
+      if (res?.error) {
+        console.error("[Mistake Bank Cloud Sync Attempts Error]:", res.error);
+      }
+    }
+  } catch (err) {
+    console.warn("[Mistake Bank] Cloud sync upload notice:", err);
+  }
+}
+
+
 // 2. Upsert user profile
 app.post("/api/supabase/user", async (req, res) => {
   const { id, candidateName, email, subscriptionStatus, unlockedTestId } = req.body;
@@ -2930,6 +3035,7 @@ export async function recordMistakeBankItems(params: {
     });
     store.mistake_bank.push(...rows);
     saveLocalStore(store);
+    await syncMistakeBankToCloud(store);
 
     // 2. Save to Supabase table using Service Role key: DELETE prior rows for this user_id + module + test_id first
     const adminSb = getSupabaseAdminClient();
@@ -3005,6 +3111,7 @@ export async function recordModuleAttempt(params: {
     if (!store.module_attempts) store.module_attempts = [];
     store.module_attempts.push(row);
     saveLocalStore(store);
+    await syncMistakeBankToCloud(store);
 
     // 2. Save to Supabase table using Service Role key
     const adminSb = getSupabaseAdminClient();
@@ -3032,6 +3139,7 @@ export async function recordModuleAttempt(params: {
 // 1) POST /api/mistake-bank/save
 app.post("/api/mistake-bank/save", async (req, res) => {
   try {
+    await hydrateMistakeBankFromCloud();
     const { userId, email } = await resolveUserFromRequest(req);
     const { module, testId, testName, mistakes } = req.body;
 
@@ -3063,6 +3171,7 @@ app.post("/api/mistake-bank/save", async (req, res) => {
 // 2) GET /api/mistake-bank/stats
 app.get("/api/mistake-bank/stats", async (req, res) => {
   try {
+    await hydrateMistakeBankFromCloud();
     const { userId, email } = await resolveUserFromRequest(req);
     const effectiveUserId = userId || (email ? `student_${email.replace(/[^a-z0-9]/g, "_")}` : "");
 
@@ -3091,13 +3200,24 @@ app.get("/api/mistake-bank/stats", async (req, res) => {
       }
     }
 
-    const store = getLocalStore();
-    const localMistakes = (store.mistake_bank || []).filter(
+    let store = getLocalStore();
+    let localMistakes = (store.mistake_bank || []).filter(
       m => (!effectiveUserId && !email) || m.user_id === effectiveUserId || (email && m.email === email)
     );
-    const localAttempts = (store.module_attempts || []).filter(
+    let localAttempts = (store.module_attempts || []).filter(
       a => (!effectiveUserId && !email) || a.user_id === effectiveUserId || (email && a.email === email)
     );
+
+    if (localMistakes.length === 0 && localAttempts.length === 0 && (effectiveUserId || email)) {
+      await hydrateMistakeBankFromCloud(true);
+      store = getLocalStore();
+      localMistakes = (store.mistake_bank || []).filter(
+        m => (!effectiveUserId && !email) || m.user_id === effectiveUserId || (email && m.email === email)
+      );
+      localAttempts = (store.module_attempts || []).filter(
+        a => (!effectiveUserId && !email) || a.user_id === effectiveUserId || (email && a.email === email)
+      );
+    }
 
     // Deduplicate mistakes
     const mistakeMap = new Map<string, any>();
@@ -3264,6 +3384,7 @@ app.get("/api/mistake-bank/stats", async (req, res) => {
 // 3) GET /api/mistake-bank/list?module=listening&limit=50
 app.get("/api/mistake-bank/list", async (req, res) => {
   try {
+    await hydrateMistakeBankFromCloud();
     const { userId, email } = await resolveUserFromRequest(req);
     const mod = (req.query.module as string || "listening").toLowerCase();
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string || "50", 10)));
@@ -3322,11 +3443,20 @@ app.get("/api/mistake-bank/list", async (req, res) => {
       }
     }
 
-    const store = getLocalStore();
-    const localMistakes = (store.mistake_bank || []).filter(
+    let store = getLocalStore();
+    let localMistakes = (store.mistake_bank || []).filter(
       m => (mod === "all" || m.module === mod) &&
            ((!effectiveUserId && !email) || m.user_id === effectiveUserId || (email && m.email === email))
     );
+
+    if (localMistakes.length === 0 && (effectiveUserId || email)) {
+      await hydrateMistakeBankFromCloud(true);
+      store = getLocalStore();
+      localMistakes = (store.mistake_bank || []).filter(
+        m => (mod === "all" || m.module === mod) &&
+             ((!effectiveUserId && !email) || m.user_id === effectiveUserId || (email && m.email === email))
+      );
+    }
 
     const map = new Map<string, any>();
     [...cloudMistakes, ...localMistakes].forEach(m => {
@@ -3348,6 +3478,7 @@ app.get("/api/mistake-bank/list", async (req, res) => {
 // 4) POST /api/mistake-bank/review
 app.post("/api/mistake-bank/review", async (req, res) => {
   try {
+    await hydrateMistakeBankFromCloud();
     const { userId, email } = await resolveUserFromRequest(req);
     const { ids } = req.body;
 
@@ -3368,6 +3499,7 @@ app.post("/api/mistake-bank/review", async (req, res) => {
         }
       });
       saveLocalStore(store);
+      await syncMistakeBankToCloud(store);
     }
 
     // 2. Update in Supabase
@@ -6948,11 +7080,13 @@ app.post("/api/listening-mock-test/:id/submit", async (req, res) => {
   return res.json({ success: true, ...result });
 });
 
-// Auto-sync storage on startup if service role key is present
+// Defer storage sync so server binds port 3000 immediately without startup latency
 if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-  syncSupabaseListeningStorage().catch(err => {
-    console.warn("[Startup] Notice during Supabase listening storage sync:", err);
-  });
+  setTimeout(() => {
+    syncSupabaseListeningStorage().catch(err => {
+      console.warn("[Startup] Notice during Supabase listening storage sync:", err);
+    });
+  }, 5000);
 }
 
 
@@ -6980,6 +7114,9 @@ app.use(express.static(path.join(process.cwd(), "public"), {
 }));
 
 async function startServer() {
+  // Restore all persistent mistake bank data immediately on boot
+  hydrateMistakeBankFromCloud().catch(err => console.warn("[Mistake Bank] Boot hydration notice:", err));
+
   if (process.env.NODE_ENV !== "production") {
     console.log("Starting server in DEVELOPMENT mode with Vite integration...");
     const vite = await createViteServer({
