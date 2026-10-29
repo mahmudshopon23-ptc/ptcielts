@@ -102,7 +102,7 @@ export default function App() {
           token = sessionData?.session?.access_token || "";
         } catch (e) {}
 
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = { "Accept": "application/json" };
         if (token) {
           headers["Authorization"] = `Bearer ${token}`;
         }

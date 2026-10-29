@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Test 04</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+    .header { background: #0052cc; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .container { display: flex; max-width: 1400px; margin: 0 auto; height: calc(100vh - 60px); overflow: hidden; }
+    .passage-panel { flex: 1; padding: 24px; overflow-y: auto; border-right: 1px solid #e2e8f0; background: #fff; }
+    .question-panel { flex: 1; padding: 24px; overflow-y: auto; background: #f8fafc; }
+    .passage-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    .passage-subtitle { font-size: 14px; color: #64748b; margin-bottom: 20px; font-style: italic; }
+    .paragraph { margin-bottom: 16px; font-size: 15px; }
+    .paragraph strong { color: #0052cc; margin-right: 6px; }
+    .q-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .q-prompt { font-weight: 600; font-size: 14px; margin-bottom: 10px; color: #1e293b; }
+    .q-input { width: 100%; max-width: 320px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .q-input.correct { border-color: #22c55e; background-color: #f0fdf4; color: #15803d; }
+    .q-input.incorrect { border-color: #ef4444; background-color: #fef2f2; color: #b91c1c; }
+    .btn-submit { background: #0052cc; color: #fff; font-weight: 700; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; margin-top: 16px; }
+    .btn-submit:hover { background: #0041a3; }
+    #result-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; }
+    .modal-box { background: #fff; padding: 28px; border-radius: 16px; max-width: 480px; width: 90%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Reading Test 04</h1>
+    <button class="btn-submit" id="deliver-button" onclick="checkAnswers()">Deliver Test</button>
+  </div>
+  <div class="container">
+    <div class="passage-panel" id="passage-view">
+      
+        <div class="passage-block" id="passage-1">
+          <h2 class="passage-title">The Science of Decision Fatigue</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> In the course of an average day, a modern adult makes hundreds of decisions. What to eat for breakfast, which route to take to work, how to respond to an email, whether to approve a purchase, what time to schedule a meeting. Most of these choices are mundane and carry minimal consequences, yet each consumes a small measure of mental energy. The hypothesis that this cumulative burden of decision-making progressively degrades the quality of subsequent judgments — a phenomenon now known as decision fatigue — has attracted substantial empirical attention over the past two decades, with findings that carry significant implications for everything from judicial sentencing to consumer behaviour.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The foundational research in this domain was conducted by the social psychologist Roy Baumeister and his colleagues at Florida State University in the late 1990s. Baumeister proposed what he termed the 'ego depletion' model, which likens self-control and decision-making to a muscle that becomes fatigued with use. In a landmark 1998 experiment, participants were asked to resist eating freshly baked chocolate chip cookies while allowed to eat radishes instead — a task requiring considerable willpower. Subsequently, these participants gave up significantly faster on a difficult puzzle than those who had not been required to exercise self-control. The implication was clear: the act of exerting willpower in one domain depleted the resources available for persistence in another. Subsequent studies extended this finding to decision-making specifically, demonstrating that individuals who had made a series of choices — even trivial ones such as which brand of laundry detergent to purchase — showed diminished performance on subsequent tasks requiring careful reasoning.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> The practical consequences of decision fatigue are perhaps most starkly illustrated in the legal system. A landmark study published in the *Proceedings of the National Academy of Sciences* in 2011 examined over 1,100 parole decisions made by Israeli judges over a ten-month period. The researchers, led by Dr. Shai Danziger of Ben-Gurion University, found that prisoners were significantly more likely to be granted parole at the beginning of the day or immediately after a food break than later in the session. Specifically, the probability of a favourable ruling dropped from approximately 65% at the start of a session to nearly zero by the end, before rebounding after a break. The cases were presented in random order, ruling out the possibility that case complexity caused the pattern. The most plausible explanation was that the judges' decision-making resources became progressively depleted over the course of successive rulings, leading them to default to the safer, status quo option — denying parole. This finding has been replicated in studies of asylum adjudications, bail decisions, and medical diagnostic accuracy, all showing similar temporal depletion patterns.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> Consumer behaviour researchers have identified decision fatigue as a powerful force in retail environments. A study conducted by researchers at Columbia University examined the purchasing decisions of shoppers at a large supermarket over several months. Shoppers who had made more decisions earlier in their trip — comparing prices, evaluating nutritional information, weighing product features — were significantly more likely to make impulse purchases later in the same shopping trip. More strikingly, the effect was amplified when shoppers were presented with a larger array of choices. Those who encountered extensive product variety early in their shop showed a measurable decline in the quality of their subsequent financial decisions, spending more on unnecessary items and failing to identify objectively better value options. The researchers coined the term 'choice overload' to describe the interaction between the number of decisions and the depletion of decision-making capacity.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> The mechanisms underlying decision fatigue have been extensively debated. The original ego depletion model attributed the effect to the consumption of a limited store of mental energy, typically identified with blood glucose levels. Baumeister's studies found that participants who consumed a sugary drink after an initial depletion task performed better on subsequent tasks than those who consumed a drink with artificial sweetener, suggesting that glucose replenishment restored depleted resources. However, subsequent meta-analyses have cast doubt on the glucose hypothesis, and a large-scale replication effort published in 2016 involving 23 laboratories failed to find consistent evidence for the ego depletion effect, triggering what became known as the 'replication crisis' in social psychology. Contemporary accounts have shifted towards motivational and attributional explanations: rather than running out of a finite energy resource, depleted individuals may lose motivation to exert effort, or may reinterpret their fatigue as a signal that further effort is unwarranted.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> Regardless of the underlying mechanism, the practical strategies for mitigating decision fatigue are reasonably well established. The most effective approach is to reduce the total number of decisions that require active deliberation by routinising recurring choices. Barack Obama, during his presidency, famously wore only blue or grey suits to reduce the number of trivial decisions he faced each day, preserving his cognitive resources for matters of national importance. The same principle underpins the practice of 'meal prep' among health-conscious individuals, who prepare a week's worth of meals in a single session rather than deciding what to eat each day. Structuring decision-making around circadian rhythms is another evidence-based strategy: because most people experience peak cognitive performance in the morning, important decisions should be scheduled early in the day, while routine or low-stakes decisions can be relegated to periods of lower mental energy.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Organisational implications are equally significant. Companies that require employees to make numerous consequential decisions — such as air traffic controllers, emergency room physicians, and stock traders — have begun redesigning work schedules to incorporate regular decision-free recovery periods. Some hospitals have implemented mandatory rest breaks for emergency physicians after a set number of patient consultations, a practice based on evidence that diagnostic accuracy declines measurably after the fourth hour of continuous decision-making. Similarly, financial trading firms have introduced automated 'circuit breakers' that pause trading when decision volume exceeds a threshold, recognising that the quality of trader judgment deteriorates under sustained cognitive load.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> The concept of decision fatigue has entered popular discourse with remarkable speed, but its scientific status remains more nuanced than popular accounts suggest. Early claims about ego depletion and glucose have been substantially qualified, and the effect sizes in well-controlled studies are typically modest. Yet the phenomenon retains practical validity even if its theoretical basis is contested. Whether the cause is depleted resources, shifting motivation, or changing standards of effort, the empirical observation stands: the quality of human decision-making deteriorates as the number of prior decisions accumulates. Recognising this limitation is the first step towards designing environments and habits that protect against its worst consequences.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-2">
+          <h2 class="passage-title">The Silent Screen: Audience Perception in Early Cinema</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> The history of cinema is frequently narrated as a technological progression: from silent to sound, from black-and-white to colour, from celluloid to digital. This teleological framing, while not inaccurate, tends to obscure the extent to which early cinema was a distinct cultural phenomenon with its own aesthetic conventions, social practices, and modes of audience engagement. The silent film era, which spanned roughly from the mid-1890s to the late 1920s, was not merely a primitive precursor to the talkies but a mature art form with sophisticated narrative techniques and a profoundly different relationship between screen and spectator. Understanding how audiences of the silent era experienced films requires us to set aside modern assumptions about what constitutes a complete cinematic experience.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> One of the most significant differences between silent cinema and modern film lies in the nature of spectatorship. Contemporary film audiences are accustomed to passive immersion: the lights dim, the audience falls silent, and the audiovisual spectacle unfolds with minimal interruption. Silent cinema, by contrast, was a fundamentally interactive experience. The absence of synchronised dialogue meant that audiences actively participated in constructing meaning from the visual information on screen, supplemented by intertitles — printed text inserted between scenes to convey dialogue or narrative context. Far from being a limitation, this interactivity was experienced by contemporary viewers as a form of creative engagement. The film scholar Miriam Hansen has argued that early cinema cultivated a 'vernacular modernism' in which audiences developed new modes of visual literacy attuned to rapid editing, close-ups, and parallel action — techniques that required active cognitive processing rather than passive reception.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> The social context of exhibition also differed dramatically from modern norms. Silent films were typically screened in venues ranging from nickelodeons — small converted storefronts charging five cents admission — to grand picture palaces that could accommodate thousands. Unlike the focused, reverential atmosphere of a modern multiplex, these early venues were characterised by constant social activity. Patrons talked, ate, moved about, and reacted audibly to the on-screen action. Live musical accompaniment, ranging from a single pianist to a full orchestra, provided emotional punctuation and covered the mechanical noise of the projector. The experience was closer to a carnival or vaudeville show than to the contemplative solitude of contemporary film viewing. This social dimension was not incidental to the experience but constitutive of it; the collective nature of spectatorship shaped how narratives were received and interpreted.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The performance style of silent film actors has often been misunderstood by modern viewers accustomed to naturalistic acting. Because silent actors could not rely on vocal delivery, they developed a highly expressive physical vocabulary — exaggerated gestures, dramatic facial expressions, and stylised body movements — designed to convey emotion and narrative information across the distance of the theatre. Early film theorists such as Béla Balázs argued that this visual language constituted a universal form of communication, accessible across linguistic and cultural boundaries. While this claim was probably overstated — cultural conventions still shaped how gestures were interpreted — it captured something important about the distinctive communicative mode of silent cinema. The close-up, a technique pioneered and refined during the silent era, allowed filmmakers to convey psychological interiority through minute facial expressions in ways that stage acting could not. When the actress Lillian Gish registered fear, joy, or anguish in close-up, the audience read these emotions directly from the topography of her face, a form of visual psychology that the addition of sound would later transform rather than simply enhance.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> The transition to synchronised sound, beginning with *The Jazz Singer* in 1927, was experienced by many within the industry not as a liberation but as a loss. The film historian Kevin Brownlow has documented the resistance of many silent-era directors and cinematographers to the new technology, which they perceived as a threat to the visual purity of the medium. Sound recording equipment was bulky and immobile, requiring cameras to be housed in soundproof booths that eliminated the fluid camera movement that silent cinematographers had spent decades perfecting. Early microphones were insensitive and omnidirectional, capturing every sound in the studio and forcing actors to remain stationary and speak towards hidden microphones. The spontaneous, kinetic quality of late silent cinema — exemplified by the works of directors such as F. W. Murnau and Buster Keaton — gave way, temporarily, to a more static, stage-bound aesthetic. Audiences, however, enthusiastically embraced sound, and within three years almost all Hollywood productions were talkies.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> Recent scholarship has complicated the simple narrative of sound's triumph over silence by examining the persistence of silent film aesthetics in the sound era. The director Jacques Tati, for example, consciously employed silent-film techniques in his sound comedies of the 1950s and 1960s, minimising dialogue in favour of elaborate visual gags and precisely choreographed sound effects. Similarly, the opening sequence of Charles Chaplin's *City Lights* (1931) — released four years after the arrival of sound — is shot entirely without dialogue, and Chaplin's subsequent films continued to privilege visual storytelling even as they incorporated synchronised sound. The tradition of silent comedy has been revived periodically by directors such as Jean-Pierre Jeunet and Wes Anderson, whose films frequently deploy silent-era techniques of visual comedy and expressive cinematography within a sound-film context. This continuity suggests that the aesthetic possibilities opened up by silent cinema were not superseded but incorporated into the broader vocabulary of film.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> The silent film era also left a profound legacy in the development of film grammar. Techniques such as parallel editing — cutting between two simultaneous actions to create suspense — were perfected during the silent period by directors such as D. W. Griffith. The establishing shot, the medium shot, and the close-up were systematised into a coherent visual language that remains the foundation of mainstream filmmaking. The Soviet montage theorists, particularly Sergei Eisenstein, developed sophisticated theories of how the juxtaposition of images could generate new meanings — a principle that underpins much of modern visual communication, from advertising to music videos. When we watch a film today and understand without conscious effort that a cut signifies a passage of time, that a close-up signals emotional intensity, or that parallel action implies simultaneity, we are drawing on a visual grammar that was largely codified during the silent era.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> To dismiss silent cinema as primitive or incomplete is to miss the point entirely. The silent film was not a deficient form of talkie but a different medium with its own unique capacities and pleasures. It demanded more of its audience — active interpretation, visual literacy, and social engagement — while offering experiences that sound cinema could not replicate. The addition of synchronised sound unquestionably expanded cinema's expressive range, but it also closed off certain possibilities that the silent era had explored. Understanding what was gained and what was lost in that transition illuminates not only the history of cinema but the nature of audiovisual perception itself.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-3">
+          <h2 class="passage-title">Epigenetics: The Dynamic Interface Between Genome and Environment</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> The central dogma of molecular biology, as articulated by Francis Crick in 1958, held that genetic information flows in a single direction: from DNA to RNA to protein. The DNA sequence was understood as the fixed blueprint of an organism, and differences between individuals — in health, behaviour, appearance — were attributed primarily to variations in that sequence. This conception, while enormously productive as a research framework, has been substantially qualified by the emergence of epigenetics, a field that examines how genes are regulated without changes to the underlying DNA sequence. Epigenetic mechanisms determine which genes are expressed in which cells, at what times, and in response to which environmental signals. They explain how identical twins, who share the same genome, can develop different diseases, different body weights, and even different personalities as they age. They also raise the provocative possibility that environmental experiences — including diet, stress, and social conditions — can leave molecular marks on the genome that persist across cell divisions and, in some cases, across generations.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The principal molecular mechanisms of epigenetic regulation are now well characterised. DNA methylation — the addition of methyl groups to cytosine bases in DNA — typically represses gene expression by preventing transcription factors from accessing the DNA. Histone modification — the addition or removal of chemical groups to the histone proteins around which DNA is wound — alters the packing density of chromatin, making genes more or less accessible to the cellular machinery that reads them. Non-coding RNAs, particularly a class known as microRNAs, can silence genes after transcription by targeting messenger RNA molecules for degradation. Together, these mechanisms create what researchers call the 'epigenome' — a layer of molecular information superimposed on the DNA sequence that regulates how the genome is interpreted in different cellular contexts. Unlike the genome, which is largely stable throughout life, the epigenome is dynamic, changing in response to developmental cues, environmental exposures, and even behavioural interventions.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> Perhaps the most extensively studied example of environmentally induced epigenetic change concerns maternal behaviour in rats. In a landmark series of experiments beginning in the early 2000s, the neuroscientist Michael Meaney and his colleagues at McGill University demonstrated that the amount of licking and grooming a rat mother provided to her pups in the first week of life produced lasting epigenetic changes in the pups' brains. Pups that received high levels of maternal care showed reduced DNA methylation at the glucocorticoid receptor gene in the hippocampus, leading to increased expression of this gene and, consequently, a more moderate stress response throughout life. Pups that received low levels of care showed the opposite pattern: increased methylation, reduced receptor expression, and a heightened, prolonged stress response. Crucially, these epigenetic marks persisted into adulthood and were associated with differences in behaviour: offspring of high-care mothers were themselves more likely to become high-care parents, transmitting the epigenetic signature to the next generation through behaviour rather than through the germline. This research provided some of the first experimental evidence that social environment can become biologically embedded through epigenetic mechanisms.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> Human studies, though necessarily correlational rather than experimental, have produced broadly consistent findings. Researchers at the University of British Columbia examined epigenetic profiles in post-mortem brain tissue from individuals who had experienced severe childhood abuse and those who had not. They found that the glucocorticoid receptor gene in the hippocampus — the same gene studied in Meaney's rats — showed increased DNA methylation in abuse victims compared with controls. Further research has linked childhood adversity to epigenetic changes in genes regulating inflammation, neural plasticity, and emotional regulation. A longitudinal study published in *JAMA Psychiatry* tracked a cohort of children from birth through adolescence and found that those who experienced socioeconomic disadvantage in early childhood showed accelerated epigenetic ageing — a measure of biological age derived from DNA methylation patterns — that was associated with increased risk of depression and anxiety in adolescence. These findings suggest that epigenetic mechanisms may mediate the well-established relationship between early-life adversity and later mental health outcomes.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> The possibility that epigenetic modifications might be inherited across generations has been one of the most controversial and exciting directions in the field. Transgenerational epigenetic inheritance — the transmission of epigenetic marks through the germline to offspring who were not themselves exposed to the original environmental trigger — has been convincingly demonstrated in plants and nematode worms. In mammals, the evidence is more contested. A series of studies by Dr. Michael Skinner at Washington State University reported that exposure of pregnant rats to environmental toxins produced epigenetic changes not only in the directly exposed offspring but in the subsequent three generations, none of which had been directly exposed. However, attempts to replicate these findings in independent laboratories have yielded inconsistent results, and the mechanisms by which epigenetic marks might escape the widespread reprogramming that occurs during early embryonic development remain poorly understood. The consensus among most epigenetic researchers is that while transgenerational effects in mammals may occur, they are likely to be rare, subtle, and mechanistically distinct from the robust epigenetic inheritance systems observed in plants.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The translational potential of epigenetics is considerable. Unlike genetic sequence variants, epigenetic modifications are, in principle, reversible, raising the possibility of therapeutic interventions that could reset abnormal epigenetic states. Drugs that inhibit DNA methylation, such as azacitidine and decitabine, are already used in the treatment of certain cancers, where they reactivate tumour suppressor genes that have been epigenetically silenced. Researchers are also exploring epigenetic-based interventions for psychiatric disorders, though the complexity of brain epigenetics presents formidable challenges. A more immediately practical application lies in the development of epigenetic biomarkers — patterns of DNA methylation that can serve as early indicators of disease risk or environmental exposure. Such biomarkers could, for example, identify children who have experienced adversity before behavioural symptoms emerge, enabling earlier intervention. However, ethical concerns loom large: epigenetic information could potentially be used to predict future health outcomes in ways that invite discrimination or fatalism, and the interpretation of epigenetic data is complicated by the fact that methylation patterns vary across tissues and over time.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> The emergence of epigenetics has fundamentally altered the conceptual landscape of biology. It has undermined the strict dichotomy between nature and nurture by demonstrating that environmental influences become literally incorporated into the molecular machinery of gene regulation. It has challenged deterministic readings of the genome, showing that genetic potential is expressed differently under different environmental conditions. And it has opened new horizons for understanding how early-life experiences shape lifelong health trajectories. Yet the field also confronts significant limitations. Many epigenetic studies are underpowered, rely on surrogate tissues such as blood that may not reflect epigenetic states in relevant organs such as the brain, and fail to adequately control for confounding genetic and environmental factors. A further concern is the tendency for popular accounts of epigenetics to overstate the stability and heritability of epigenetic marks, creating expectations that the science does not yet support. Epigenetics offers a richer, more dynamic picture of gene-environment interaction, but it does not — and cannot — provide a complete explanation for human development, health, and behaviour. The blueprint has become a dialogue, but the conversation is far from fully understood.</p>
+          
+        </div>
+      
+    </div>
+    <div class="question-panel" id="questions-view">
+      <form id="reading-form" onsubmit="event.preventDefault(); checkAnswers();">
+        
+          <div class="q-item" id="q-block-1">
+            <p class="q-prompt"><strong>Question 1</strong>: Baumeister's 1998 experiment required participants to resist eating radishes while being allowed to eat cookies.</p>
+            
+              <input type="text" class="q-input" id="q1" name="q1" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-2">
+            <p class="q-prompt"><strong>Question 2</strong>: The Israeli parole study found that the order in which cases were heard determined the likelihood of parole being granted.</p>
+            
+              <input type="text" class="q-input" id="q2" name="q2" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-3">
+            <p class="q-prompt"><strong>Question 3</strong>: The Columbia University shopping study showed that consumers made better financial decisions after comparing product features.</p>
+            
+              <input type="text" class="q-input" id="q3" name="q3" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-4">
+            <p class="q-prompt"><strong>Question 4</strong>: The replication crisis in social psychology confirmed the original ego depletion model.</p>
+            
+              <input type="text" class="q-input" id="q4" name="q4" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-5">
+            <p class="q-prompt"><strong>Question 5</strong>: Barack Obama's choice of clothing was intended to conserve mental resources for important decisions.</p>
+            
+              <input type="text" class="q-input" id="q5" name="q5" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-6">
+            <p class="q-prompt"><strong>Question 6</strong>: Air traffic controllers are among the professionals whose schedules have been redesigned to include recovery periods.</p>
+            
+              <input type="text" class="q-input" id="q6" name="q6" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-7">
+            <p class="q-prompt"><strong>Question 7</strong>: The Israeli parole study was led by ______________ from Ben-Gurion University.</p>
+            
+              <input type="text" class="q-input" id="q7" name="q7" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-8">
+            <p class="q-prompt"><strong>Question 8</strong>: Shoppers who spent a lot of mental energy making decisions earlier in their trip were more likely to make ______________ later on.</p>
+            
+              <input type="text" class="q-input" id="q8" name="q8" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-9">
+            <p class="q-prompt"><strong>Question 9</strong>: Early theories attributed decision fatigue to the depletion of ______________, which could supposedly be restored by a sugary drink.</p>
+            
+              <input type="text" class="q-input" id="q9" name="q9" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-10">
+            <p class="q-prompt"><strong>Question 10</strong>: To minimize decision fatigue, Barack Obama chose to wear only ______________ suits.</p>
+            
+              <input type="text" class="q-input" id="q10" name="q10" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-11">
+            <p class="q-prompt"><strong>Question 11</strong>: What did the 2011 study of Israeli parole decisions reveal?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q11" value="A"> A. Judges were unaware that their decisions were influenced by fatigue
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q11" value="B"> B. More complex cases were scheduled later in the day
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q11" value="C"> C. The likelihood of a favourable ruling depended on how long the judge had been working without a break
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q11" value="D"> D. Experienced judges showed less susceptibility to decision fatigue than inexperienced ones
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-12">
+            <p class="q-prompt"><strong>Question 12</strong>: According to the passage, what is 'choice overload'?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q12" value="A"> A. The tendency for consumers to buy more items when they have more options
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q12" value="B"> B. The interaction between decision quantity and the decline in decision quality
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q12" value="C"> C. The overwhelming number of product options available in modern supermarkets
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q12" value="D"> D. The preference for familiar brands when faced with excessive choices
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-13">
+            <p class="q-prompt"><strong>Question 13</strong>: What does the passage suggest about the current scientific status of decision fatigue? ---</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q13" value="A"> A. The phenomenon has been conclusively disproven by large-scale replication studies
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q13" value="B"> B. The practical observation of declining decision quality remains valid despite theoretical disagreements
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q13" value="C"> C. The glucose hypothesis has been definitively confirmed by recent research
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q13" value="D"> D. The effect is only observable in laboratory settings, not in real-world environments
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-14">
+            <p class="q-prompt"><strong>Question 14</strong>: A description of the physical restrictions imposed by early sound recording equipment.</p>
+            
+              <input type="text" class="q-input" id="q14" name="q14" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-15">
+            <p class="q-prompt"><strong>Question 15</strong>: An example of a director who continued silent film techniques after the arrival of sound.</p>
+            
+              <input type="text" class="q-input" id="q15" name="q15" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-16">
+            <p class="q-prompt"><strong>Question 16</strong>: A comparison between the social atmosphere of early and modern film venues.</p>
+            
+              <input type="text" class="q-input" id="q16" name="q16" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-17">
+            <p class="q-prompt"><strong>Question 17</strong>: The argument that active audience participation was required to understand silent films.</p>
+            
+              <input type="text" class="q-input" id="q17" name="q17" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-18">
+            <p class="q-prompt"><strong>Question 18</strong>: A claim that silent film acting created a universal visual language.</p>
+            
+              <input type="text" class="q-input" id="q18" name="q18" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-19">
+            <p class="q-prompt"><strong>Question 19</strong>: A discussion of the development of editing techniques during the silent era. ---</p>
+            
+              <input type="text" class="q-input" id="q19" name="q19" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-20">
+            <p class="q-prompt"><strong>Question 20</strong>: What does the passage suggest about silent film audiences?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="A"> A. They preferred dialogue-heavy narratives to visual storytelling
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="B"> B. They were passive recipients of information presented on screen
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="C"> C. They engaged actively in interpreting visual cues and intertitles
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="D"> D. They were less sophisticated than modern film audiences
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-21">
+            <p class="q-prompt"><strong>Question 21</strong>: According to the passage, how did early film exhibition venues differ from modern cinemas?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="A"> A. They were quieter and more focused on the film
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="B"> B. They encouraged social interaction among patrons
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="C"> C. They exclusively employed full orchestras for accompaniment
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="D"> D. They only showed films in large picture palaces
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-22">
+            <p class="q-prompt"><strong>Question 22</strong>: What was the reaction of many silent-era directors to the introduction of synchronised sound? ---</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="A"> A. They welcomed it as a long-awaited technical improvement
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="B"> B. They opposed it because they feared it would compromise visual artistry
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="C"> C. They were indifferent because they had already retired from filmmaking
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="D"> D. They adapted immediately and abandoned silent techniques entirely
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-23">
+            <p class="q-prompt"><strong>Question 23</strong>: The performance style of silent film actors</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="A"> A. enabled filmmakers to explore characters' inner emotional states through facial detail.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="B"> B. initially restricted camera movement and actor mobility in early sound films.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="C"> C. relied on exaggerated physical expression in the absence of spoken dialogue.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="D"> D. was quickly forgotten once colour films became widely available.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="E"> E. have persisted in the work of certain directors long after the silent era ended.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="F"> F. was considered a primitive form that modern cinema had to overcome.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-24">
+            <p class="q-prompt"><strong>Question 24</strong>: The introduction of synchronised sound</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="A"> A. enabled filmmakers to explore characters' inner emotional states through facial detail.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="B"> B. initially restricted camera movement and actor mobility in early sound films.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="C"> C. relied on exaggerated physical expression in the absence of spoken dialogue.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="D"> D. was quickly forgotten once colour films became widely available.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="E"> E. have persisted in the work of certain directors long after the silent era ended.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="F"> F. was considered a primitive form that modern cinema had to overcome.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-25">
+            <p class="q-prompt"><strong>Question 25</strong>: The aesthetic techniques of the silent era</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="A"> A. enabled filmmakers to explore characters' inner emotional states through facial detail.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="B"> B. initially restricted camera movement and actor mobility in early sound films.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="C"> C. relied on exaggerated physical expression in the absence of spoken dialogue.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="D"> D. was quickly forgotten once colour films became widely available.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="E"> E. have persisted in the work of certain directors long after the silent era ended.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="F"> F. was considered a primitive form that modern cinema had to overcome.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-26">
+            <p class="q-prompt"><strong>Question 26</strong>: The close-up in silent cinema ---</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="A"> A. enabled filmmakers to explore characters' inner emotional states through facial detail.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="B"> B. initially restricted camera movement and actor mobility in early sound films.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="C"> C. relied on exaggerated physical expression in the absence of spoken dialogue.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="D"> D. was quickly forgotten once colour films became widely available.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="E"> E. have persisted in the work of certain directors long after the silent era ended.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="F"> F. was considered a primitive form that modern cinema had to overcome.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-27">
+            <p class="q-prompt"><strong>Question 27</strong>: Evidence from a longitudinal study linking childhood socioeconomic disadvantage to accelerated biological ageing.</p>
+            
+              <input type="text" class="q-input" id="q27" name="q27" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-28">
+            <p class="q-prompt"><strong>Question 28</strong>: A description of the three main molecular mechanisms that regulate gene expression without changing DNA.</p>
+            
+              <input type="text" class="q-input" id="q28" name="q28" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-29">
+            <p class="q-prompt"><strong>Question 29</strong>: A discussion of the difficulty in replicating findings about inherited epigenetic changes in mammals.</p>
+            
+              <input type="text" class="q-input" id="q29" name="q29" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-30">
+            <p class="q-prompt"><strong>Question 30</strong>: An explanation of how identical twins can develop different characteristics despite sharing the same genome.</p>
+            
+              <input type="text" class="q-input" id="q30" name="q30" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-31">
+            <p class="q-prompt"><strong>Question 31</strong>: A reference to the use of epigenetic drugs in cancer treatment.</p>
+            
+              <input type="text" class="q-input" id="q31" name="q31" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-32">
+            <p class="q-prompt"><strong>Question 32</strong>: A warning about the limitations of studies that use blood samples to infer brain epigenetic states.</p>
+            
+              <input type="text" class="q-input" id="q32" name="q32" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-33">
+            <p class="q-prompt"><strong>Question 33</strong>: An account of experiments showing that the quality of maternal care in rats produced lasting molecular changes. ---</p>
+            
+              <input type="text" class="q-input" id="q33" name="q33" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-34">
+            <p class="q-prompt"><strong>Question 34</strong>: The collective term for the layer of molecular information that regulates how the genome is interpreted is the ______________.</p>
+            
+              <input type="text" class="q-input" id="q34" name="q34" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-35">
+            <p class="q-prompt"><strong>Question 35</strong>: The addition of methyl groups to DNA, which typically represses gene expression, is known as ______________.</p>
+            
+              <input type="text" class="q-input" id="q35" name="q35" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-36">
+            <p class="q-prompt"><strong>Question 36</strong>: Unlike the genome, which is stable, the epigenome is described as ______________ in response to various factors. ---</p>
+            
+              <input type="text" class="q-input" id="q36" name="q36" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-37">
+            <p class="q-prompt"><strong>Question 37</strong>: The central dogma of molecular biology has been completely abandoned as a result of epigenetic research.</p>
+            
+              <input type="text" class="q-input" id="q37" name="q37" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-38">
+            <p class="q-prompt"><strong>Question 38</strong>: Human studies of epigenetic changes resulting from childhood abuse have produced conclusions consistent with animal research.</p>
+            
+              <input type="text" class="q-input" id="q38" name="q38" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-39">
+            <p class="q-prompt"><strong>Question 39</strong>: Drugs that reverse epigenetic modifications are currently approved for the treatment of psychiatric disorders.</p>
+            
+              <input type="text" class="q-input" id="q39" name="q39" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-40">
+            <p class="q-prompt"><strong>Question 40</strong>: The scientific evidence for transgenerational epigenetic inheritance in mammals is as strong as the evidence in plants. ---</p>
+            
+              <input type="text" class="q-input" id="q40" name="q40" placeholder="Your answer...">
+            
+          </div>
+        
+        <button type="button" class="btn-submit" onclick="checkAnswers()" style="width:100%;">Submit Reading Test</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="result-modal">
+    <div class="modal-box">
+      <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">Reading Test Results</h2>
+      <p id="score-summary" style="font-size: 16px; color: #475569; margin-bottom: 20px;"></p>
+      <button class="btn-submit" onclick="document.getElementById('result-modal').style.display='none'">Close</button>
+    </div>
+  </div>
+
+  <script>
+    var answersKey = {"1":"FALSE","2":"TRUE","3":"FALSE","4":"FALSE","5":"TRUE","6":"NOT GIVEN","7":"Dr. Shai Danziger","8":"impulse purchases","9":"blood glucose","10":"blue or grey","11":"C","12":"B","13":"B","14":"E","15":"F","16":"C","17":"B","18":"D","19":"G","20":"C","21":"B","22":"B","23":"C","24":"B","25":"E","26":"A","27":"D","28":"B","29":"E","30":"A","31":"F","32":"G","33":"C","34":"epigenome","35":"DNA methylation","36":"dynamic","37":"NO","38":"YES","39":"NOT GIVEN","40":"NO"};
+    var testQuestions = [{"id":1,"prompt":"Baumeister's 1998 experiment required participants to resist eating radishes while being allowed to eat cookies.","correctAnswer":"FALSE"},{"id":2,"prompt":"The Israeli parole study found that the order in which cases were heard determined the likelihood of parole being granted.","correctAnswer":"TRUE"},{"id":3,"prompt":"The Columbia University shopping study showed that consumers made better financial decisions after comparing product features.","correctAnswer":"FALSE"},{"id":4,"prompt":"The replication crisis in social psychology confirmed the original ego depletion model.","correctAnswer":"FALSE"},{"id":5,"prompt":"Barack Obama's choice of clothing was intended to conserve mental resources for important decisions.","correctAnswer":"TRUE"},{"id":6,"prompt":"Air traffic controllers are among the professionals whose schedules have been redesigned to include recovery periods.","correctAnswer":"NOT GIVEN"},{"id":7,"prompt":"The Israeli parole study was led by ______________ from Ben-Gurion University.","correctAnswer":"Dr. Shai Danziger"},{"id":8,"prompt":"Shoppers who spent a lot of mental energy making decisions earlier in their trip were more likely to make ______________ later on.","correctAnswer":"impulse purchases"},{"id":9,"prompt":"Early theories attributed decision fatigue to the depletion of ______________, which could supposedly be restored by a sugary drink.","correctAnswer":"blood glucose"},{"id":10,"prompt":"To minimize decision fatigue, Barack Obama chose to wear only ______________ suits.","correctAnswer":"blue or grey"},{"id":11,"prompt":"What did the 2011 study of Israeli parole decisions reveal?","correctAnswer":"C"},{"id":12,"prompt":"According to the passage, what is 'choice overload'?","correctAnswer":"B"},{"id":13,"prompt":"What does the passage suggest about the current scientific status of decision fatigue? ---","correctAnswer":"B"},{"id":14,"prompt":"A description of the physical restrictions imposed by early sound recording equipment.","correctAnswer":"E"},{"id":15,"prompt":"An example of a director who continued silent film techniques after the arrival of sound.","correctAnswer":"F"},{"id":16,"prompt":"A comparison between the social atmosphere of early and modern film venues.","correctAnswer":"C"},{"id":17,"prompt":"The argument that active audience participation was required to understand silent films.","correctAnswer":"B"},{"id":18,"prompt":"A claim that silent film acting created a universal visual language.","correctAnswer":"D"},{"id":19,"prompt":"A discussion of the development of editing techniques during the silent era. ---","correctAnswer":"G"},{"id":20,"prompt":"What does the passage suggest about silent film audiences?","correctAnswer":"C"},{"id":21,"prompt":"According to the passage, how did early film exhibition venues differ from modern cinemas?","correctAnswer":"B"},{"id":22,"prompt":"What was the reaction of many silent-era directors to the introduction of synchronised sound? ---","correctAnswer":"B"},{"id":23,"prompt":"The performance style of silent film actors","correctAnswer":"C"},{"id":24,"prompt":"The introduction of synchronised sound","correctAnswer":"B"},{"id":25,"prompt":"The aesthetic techniques of the silent era","correctAnswer":"E"},{"id":26,"prompt":"The close-up in silent cinema ---","correctAnswer":"A"},{"id":27,"prompt":"Evidence from a longitudinal study linking childhood socioeconomic disadvantage to accelerated biological ageing.","correctAnswer":"D"},{"id":28,"prompt":"A description of the three main molecular mechanisms that regulate gene expression without changing DNA.","correctAnswer":"B"},{"id":29,"prompt":"A discussion of the difficulty in replicating findings about inherited epigenetic changes in mammals.","correctAnswer":"E"},{"id":30,"prompt":"An explanation of how identical twins can develop different characteristics despite sharing the same genome.","correctAnswer":"A"},{"id":31,"prompt":"A reference to the use of epigenetic drugs in cancer treatment.","correctAnswer":"F"},{"id":32,"prompt":"A warning about the limitations of studies that use blood samples to infer brain epigenetic states.","correctAnswer":"G"},{"id":33,"prompt":"An account of experiments showing that the quality of maternal care in rats produced lasting molecular changes. ---","correctAnswer":"C"},{"id":34,"prompt":"The collective term for the layer of molecular information that regulates how the genome is interpreted is the ______________.","correctAnswer":"epigenome"},{"id":35,"prompt":"The addition of methyl groups to DNA, which typically represses gene expression, is known as ______________.","correctAnswer":"DNA methylation"},{"id":36,"prompt":"Unlike the genome, which is stable, the epigenome is described as ______________ in response to various factors. ---","correctAnswer":"dynamic"},{"id":37,"prompt":"The central dogma of molecular biology has been completely abandoned as a result of epigenetic research.","correctAnswer":"NO"},{"id":38,"prompt":"Human studies of epigenetic changes resulting from childhood abuse have produced conclusions consistent with animal research.","correctAnswer":"YES"},{"id":39,"prompt":"Drugs that reverse epigenetic modifications are currently approved for the treatment of psychiatric disorders.","correctAnswer":"NOT GIVEN"},{"id":40,"prompt":"The scientific evidence for transgenerational epigenetic inheritance in mammals is as strong as the evidence in plants. ---","correctAnswer":"NO"}];
+
+    function checkAnswers() {
+      var score = 0;
+      var results = [];
+      testQuestions.forEach(function(q) {
+        var userVal = "";
+        var radioChecked = document.querySelector('input[name="q' + q.id + '"]:checked');
+        if (radioChecked) {
+          userVal = radioChecked.value.trim();
+        } else {
+          var inputField = document.getElementById('q' + q.id);
+          if (inputField) userVal = inputField.value.trim();
+        }
+
+        var isOk = false;
+        var correctVal = String(q.correctAnswer || "").trim();
+        if (userVal && correctVal && userVal.toLowerCase() === correctVal.toLowerCase()) {
+          isOk = true;
+          score++;
+        }
+
+        results.push({
+          q: q.id,
+          user: userVal || "No Answer",
+          correct: correctVal,
+          ok: isOk
+        });
+
+        var field = document.getElementById('q' + q.id);
+        if (field) {
+          field.classList.remove('correct', 'incorrect');
+          field.classList.add(isOk ? 'correct' : 'incorrect');
+        }
+      });
+
+      var summaryEl = document.getElementById('score-summary');
+      if (summaryEl) {
+        summaryEl.textContent = 'You scored ' + score + ' out of ' + testQuestions.length;
+      }
+      var modalEl = document.getElementById('result-modal');
+      if (modalEl) modalEl.style.display = 'flex';
+
+      try {
+        if (window.__mistakeBankSaved) {
+          // Guard: already saved once this attempt
+        } else {
+          window.__mistakeBankSaved = true;
+          var wrongOnes = (results || []).filter(function(r) { return !r.ok; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Reading Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+          if (wrongOnes.length > 0) {
+            var authToken = '';
+            try {
+              var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+              if (rawAuth) {
+                var parsed = JSON.parse(rawAuth);
+                authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+              }
+            } catch(e){}
+            if (!authToken && window.parent && window.parent !== window) {
+              try {
+                var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+                if (pAuth) {
+                  var parsedP = JSON.parse(pAuth);
+                  authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+                }
+              } catch(e){}
+            }
+            fetch('/api/mistake-bank/save', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+              },
+              body: JSON.stringify({
+                module: 'reading',
+                testId: 4,
+                testName: 'Reading Test 4',
+                mistakes: wrongOnes
+              })
+            }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+          }
+        }
+      } catch(e) {
+        console.warn('[Mistake Bank] autoSave error:', e);
+      }
+    }
+  </script>
+</body>
+</html>

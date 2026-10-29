@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Test 09</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+    .header { background: #0052cc; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .container { display: flex; max-width: 1400px; margin: 0 auto; height: calc(100vh - 60px); overflow: hidden; }
+    .passage-panel { flex: 1; padding: 24px; overflow-y: auto; border-right: 1px solid #e2e8f0; background: #fff; }
+    .question-panel { flex: 1; padding: 24px; overflow-y: auto; background: #f8fafc; }
+    .passage-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    .passage-subtitle { font-size: 14px; color: #64748b; margin-bottom: 20px; font-style: italic; }
+    .paragraph { margin-bottom: 16px; font-size: 15px; }
+    .paragraph strong { color: #0052cc; margin-right: 6px; }
+    .q-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .q-prompt { font-weight: 600; font-size: 14px; margin-bottom: 10px; color: #1e293b; }
+    .q-input { width: 100%; max-width: 320px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .q-input.correct { border-color: #22c55e; background-color: #f0fdf4; color: #15803d; }
+    .q-input.incorrect { border-color: #ef4444; background-color: #fef2f2; color: #b91c1c; }
+    .btn-submit { background: #0052cc; color: #fff; font-weight: 700; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; margin-top: 16px; }
+    .btn-submit:hover { background: #0041a3; }
+    #result-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; }
+    .modal-box { background: #fff; padding: 28px; border-radius: 16px; max-width: 480px; width: 90%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Reading Test 09</h1>
+    <button class="btn-submit" id="deliver-button" onclick="checkAnswers()">Deliver Test</button>
+  </div>
+  <div class="container">
+    <div class="passage-panel" id="passage-view">
+      
+        <div class="passage-block" id="passage-1">
+          <h2 class="passage-title">The Domestication of Fire: A Turning Point in Human Evolution</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> The control of fire stands alongside the development of stone tools and the emergence of language as one of the defining achievements of the human lineage. Yet unlike tool-making, which has left abundant archaeological evidence, or language, which left none until the invention of writing, fire use occupies an ambiguous position in the archaeological record. The earliest evidence for human interaction with fire is fragmentary and contested, and the question of when hominins moved from opportunistic use of natural fires to the deliberate control of fire — the ability to kindle, maintain, transport, and extinguish flames at will — remains one of the most vigorously debated topics in palaeoanthropology.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The oldest widely accepted evidence for hominin-controlled fire comes from Wonderwerk Cave in South Africa, where sediment analysis has revealed ash deposits and burned bone fragments dated to approximately 1 million years ago. The depth of the cave — more than 30 metres from the entrance — makes it unlikely that the fires were natural; lightning-ignited grass fires would not have penetrated so far into the cave. However, critics have pointed out that the evidence does not demonstrate the ability to *kindle* fire, as opposed to capturing and maintaining natural fires. The distinction is significant: opportunistic use of natural fire requires only that hominins recognised its value and transported burning material into the cave, while deliberate fire-making implies a level of cognitive sophistication — understanding of cause and effect, planning, and perhaps symbolic thought — that may not have been present a million years ago.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> Clearer evidence for habitual fire use emerges from sites dating to around 400,000 years ago. At Qesem Cave in Israel, archaeologists have found deeply stratified hearths containing thousands of burned animal bones, suggesting that fire was used regularly for cooking over an extended period. The hearths are arranged in consistent locations within the cave, indicating spatial organisation of activities around fire. Chemical analysis of the sediments has revealed high concentrations of phosphorus and potassium, elements associated with wood ash and organic waste, supporting the interpretation of repeated, long-term fire use. The hominins associated with these deposits were likely *Homo heidelbergensis*, a species with brain sizes approaching those of modern humans and with evidence of increasingly complex social behaviour.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The consequences of fire control for human evolution were profound and multifaceted. Most obviously, cooking transformed the nutritional value of food. External digestion — processing food outside the body through heat — breaks down tough plant fibres, denatures proteins, and makes starches more digestible, extracting more energy from the same quantity of food. The anthropologist Richard Wrangham has argued that cooking was the enabling factor behind the evolution of the large human brain. Because brain tissue is energetically expensive to maintain — representing approximately 20% of resting metabolic rate despite constituting only 2% of body mass — a high-quality diet was necessary to sustain it. Cooking, Wrangham contends, provided that diet by increasing caloric yield and reducing the time and effort required for chewing and digestion.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> Fire also extended the human day. Before the control of fire, hominins were confined to activity during daylight hours; after dark, they were vulnerable to predators and unable to perform most tasks. Fire provided light that extended the active period into the evening, creating time for social interaction, tool maintenance, storytelling, and the transmission of cultural knowledge. The campfire became a focus of communal life, and the extended evening hours may have been critical for the development of language and complex social bonds. The archaeologist Steven Mithen has suggested that the social dynamics around the hearth created selective pressures for more sophisticated communication, contributing to the evolution of language.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The control of fire also facilitated human dispersal out of Africa. The ability to generate and maintain fire allowed hominins to survive in colder climates during the expansion into Eurasia. Fire provided warmth, enabled the production of warm clothing through hide processing, and allowed access to high-latitude environments that would otherwise have been uninhabitable. It also provided a defence against large predators, allowing hominins to occupy landscapes where they would otherwise have been vulnerable.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Despite its transformative impact, fire use carried significant costs. The reliance on fire created a new form of dependency: groups that lost their fire — through rain, lack of fuel, or carelessness — faced immediate survival challenges. The ethnographic record of modern hunter-gatherers suggests that fire-making was not a skill possessed by all group members but was often restricted to specific individuals who guarded the knowledge carefully. Among the Tasmanian Aborigines encountered by European explorers in the seventeenth century, the ability to make fire was possessed only by a few elders, and when those individuals died without passing on the knowledge, entire groups lost the capacity to kindle fire, becoming dependent on maintaining naturally ignited fires or on neighbouring groups.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> The archaeological evidence for the controlled use of fire thus tells a story not of a single discovery but of a gradual, uneven process spanning hundreds of thousands of years. Different hominin populations probably acquired and lost the ability multiple times before fire use became a permanent feature of the human adaptive toolkit. The control of fire was not an event but a transition — and one of the most consequential in the history of our species.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-2">
+          <h2 class="passage-title">Measuring Intelligence Across the Animal Kingdom</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> Intelligence in non-human animals presents a fundamental scientific puzzle. On one hand, anyone who has lived with a dog, watched a chimpanzee solve a problem, or observed a crow manipulate a tool knows intuitively that animals are capable of sophisticated behaviour that looks very much like what we call intelligence in humans. On the other hand, defining animal intelligence in a way that allows meaningful comparison across species is extraordinarily difficult. Human intelligence tests measure culturally specific knowledge and skills; applying the same logic to animals risks imposing human-centred criteria on creatures whose cognitive abilities evolved to solve problems entirely different from our own. The question is not whether animals are intelligent, but how to study intelligence in forms that may be radically alien to our own.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> A persistent obstacle to the scientific study of animal intelligence is the human tendency towards anthropomorphism — the attribution of human mental states and motivations to non-human animals. Early research on animal cognition was often dismissed as anecdotal and anthropomorphic, leading to a backlash in the mid-twentieth century known as behaviourism, which insisted that only observable behaviour, not internal mental states, should be studied. While behaviourism produced rigorous experimental methods, it also prevented researchers from asking interesting questions about what animals might be thinking. Contemporary animal cognition research has navigated a middle path: it asks questions about mental processes — memory, reasoning, problem-solving — but requires experimental evidence rigorous enough to rule out simpler explanations. The challenge is to avoid both naive anthropomorphism and the equally problematic opposite error — 'anthropodenial', the unwillingness to attribute any cognitive capacity to animals that is not strictly forced by evidence.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> One of the most productive approaches to studying animal intelligence has been comparative neuroanatomy — examining the relationship between brain structure and cognitive ability across species. For decades, the standard measure was the encephalisation quotient (EQ), which compares actual brain size to the expected brain size for an animal of that body mass. Mammals with high EQ — including humans, dolphins, and elephants — tend to display complex learning and behavioural flexibility. However, recent research has challenged the supremacy of EQ by demonstrating that birds, particularly corvids (crows, ravens, jays) and parrots, achieve sophisticated cognitive performance with brains that are absolutely small and organised differently from mammalian brains. Bird brains lack a neocortex — the layered structure associated with higher cognition in mammals — yet corvids perform at levels comparable to great apes on tasks involving causal reasoning, future planning, and social cognition. This suggests that the relationship between brain structure and intelligence is more complex than simple size comparisons can capture.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> Numerical competence — the ability to distinguish between quantities, recognise ordinal relationships, and perform rudimentary arithmetic — has been demonstrated across a remarkably wide range of species. Chimpanzees can learn to associate Arabic numerals with quantities and perform simple addition. Rhesus monkeys can compare two sets of objects and select the larger without explicit training. More surprisingly, newly hatched chicks can discriminate between quantities and perform operations resembling addition and subtraction. In a classic experiment, chicks were shown two sets of objects that then disappeared behind screens; when the screens were removed, the chicks spent longer looking at the incorrect result, suggesting they had tracked the expected quantity. This ability appears to be innate rather than learned, and its presence across birds and mammals suggests that rudimentary numerical competence has deep evolutionary roots.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> Social cognition — the ability to navigate complex social relationships — has been proposed as a major driver of intelligence evolution. The social brain hypothesis, originally formulated to explain neocortex size in primates, argues that the cognitive demands of living in large, fluid social groups — remembering who is allied with whom, tracking social debts and obligations, predicting others' behaviour, and manipulating social situations to one's advantage — selected for enhanced general cognitive abilities. Evidence supporting this hypothesis comes from the positive correlation across primate species between social group size and neocortex ratio. However, the hypothesis faces challenges: some solitary species show surprising cognitive abilities, and some highly social species, such as certain insects, achieve complex social organisation through instinct rather than individual intelligence. The relationship between sociality and intelligence appears to be real but neither simple nor universal.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> Perhaps the most dramatic examples of animal intelligence come from studies of metacognition — the awareness of one's own knowledge or uncertainty. In a landmark series of experiments, dolphins, monkeys, and rats have been given tasks in which they can choose to decline a trial if they are uncertain of the answer, receiving a small guaranteed reward rather than risking a larger reward or penalty. Many animals reliably choose to opt out of difficult trials, suggesting that they monitor their own knowledge state — they know when they do not know. This capacity for uncertainty monitoring was once thought to be uniquely human, but the evidence now suggests that it is present in a diverse range of species. Whether this constitutes genuine metacognition — conscious awareness of one's own mental states — or a more primitive form of behavioural regulation remains vigorously debated, but the phenomenon clearly demonstrates that the line between human and animal minds is far less sharp than has traditionally been assumed.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-3">
+          <h2 class="passage-title">The Economics of Happiness</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> For most of its history, economics has operated on a straightforward assumption: more income means more wellbeing. The discipline's foundational texts treat utility — roughly, satisfaction or happiness — as a direct function of consumption, and policy recommendations have traditionally focused on maximising economic growth as the surest path to human welfare. Yet beginning in the 1970s, a growing body of empirical research began to challenge this assumption. The 'Easterlin paradox', named after the economist Richard Easterlin, documented a striking finding: within countries, wealthier individuals are indeed happier than poorer ones, but across countries and over time, rising national income does not produce corresponding increases in average happiness. This paradox has spawned an entire subfield — the economics of happiness — and has forced economists to reconsider what factors truly determine human wellbeing.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The Easterlin paradox has been both influential and controversial. Subsequent research using improved data and methods has partially qualified Easterlin's original findings. Some studies have found a positive relationship between GDP per capita and average life satisfaction across countries, particularly when comparing very poor countries with middle-income ones. Above a certain threshold — estimated at approximately $20,000 to $30,000 per capita annually — the relationship weakens considerably. Additional income in wealthy countries yields diminishing marginal returns in terms of subjective wellbeing. The explanation lies partly in adaptation: humans adjust to improved material circumstances, so that the happiness boost from a pay rise, a new car, or a larger house tends to fade within months or years. It also reflects social comparison: what matters for happiness is not absolute income but relative position within one's reference group. If everyone's income rises together, no one becomes happier, because relative standing remains unchanged.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> If income beyond a certain point contributes little to happiness, what does? A substantial body of research has converged on several factors that consistently predict higher subjective wellbeing. The strongest and most consistent predictor is the quality of social relationships. People who are married, have close friendships, and are embedded in supportive community networks report significantly higher happiness than those who are socially isolated. The effect of social connection on happiness is comparable to or larger than the effect of doubling one's income. A second critical factor is physical and mental health — unsurprisingly, but importantly, chronic illness and depression substantially reduce life satisfaction. A third factor is employment: being unemployed has a large negative effect on happiness that goes well beyond the loss of income, reflecting the loss of social identity, daily structure, and sense of purpose that work provides. Meaningful employment, autonomy in one's work, and a sense of accomplishment are all independently associated with higher wellbeing.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The relationship between income and happiness is further complicated by the distinction between 'material' and 'experiential' purchases. Research by the psychologists Leaf Van Boven and Thomas Gilovich has demonstrated that spending money on experiences — travel, concerts, restaurant meals, learning new skills — produces more lasting happiness than spending on material possessions. Experiences are less subject to adaptation: the memory of a holiday or a concert may continue to generate pleasure years later, while the satisfaction derived from a new car or a larger television fades as the item becomes familiar. Experiences also tend to strengthen social relationships, as they are often shared with others and provide material for conversation and shared memories. The implication is that the same income can produce different levels of happiness depending on how it is spent, suggesting that the relationship between money and wellbeing is mediated by choices about consumption.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> National policies aimed at increasing happiness face the challenge that many of the strongest determinants of wellbeing are not easily amenable to direct government intervention. Governments cannot legislate happy marriages or close friendships. However, policy can influence the conditions under which wellbeing flourishes. Investments in mental health services, urban green spaces, and community infrastructure can facilitate social connection. Labour market policies that reduce unemployment and improve job quality can address one of the largest sources of unhappiness. The provision of public goods — parks, libraries, cultural institutions, public transportation — can enhance wellbeing in ways that private consumption cannot easily replicate. Several countries, including Bhutan, New Zealand, and Iceland, have begun to incorporate wellbeing metrics into policy evaluation alongside traditional economic indicators, shifting the focus from GDP growth to broader measures of societal progress.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The economics of happiness also has implications for individual decision-making. The finding that adaptation erodes the happiness gains from material acquisition suggests a strategy of 'focussing on what one will not adapt to'. Social relationships, meaningful work, and good health are domains in which adaptation is slower and the returns to investment are more durable. The evidence on social comparison suggests that striving for positional goods — items whose value depends on their scarcity relative to others — is likely to produce a zero-sum competition that leaves aggregate happiness unchanged. More controversially, some happiness researchers have argued for policies such as higher taxes on luxury consumption, shorter working hours, and restrictions on advertising, all justified on the grounds that they would redirect economic activity from positional competition towards activities with higher wellbeing returns.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Critics of the economics of happiness raise both methodological and philosophical objections. Methodologically, subjective wellbeing measures rely on self-report, which may be influenced by cultural norms, momentary mood, and response biases. Different cultures may have different understandings of what it means to be 'happy' or 'satisfied with life', making cross-country comparisons problematic. Philosophically, some critics argue that the pursuit of happiness as measured by surveys is an impoverished conception of human flourishing. The philosopher Martha Nussbaum has argued that what matters is not subjective satisfaction but whether individuals have the capabilities to live lives they have reason to value — a framework that may diverge significantly from what makes people feel happy in the moment. Despite these criticisms, the economics of happiness has succeeded in broadening the conversation about what economic progress should aim to achieve, moving beyond the narrow focus on income that dominated the discipline for most of its history.</p>
+          
+        </div>
+      
+    </div>
+    <div class="question-panel" id="questions-view">
+      <form id="reading-form" onsubmit="event.preventDefault(); checkAnswers();">
+        
+          <div class="q-item" id="q-block-1">
+            <p class="q-prompt"><strong>Question 1</strong>: Which site in South Africa provides the earliest widely accepted evidence of hominin-controlled fire?</p>
+            
+              <input type="text" class="q-input" id="q1" name="q1" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-2">
+            <p class="q-prompt"><strong>Question 2</strong>: Which species of hominin is associated with the repeated fire use at Qesem Cave?</p>
+            
+              <input type="text" class="q-input" id="q2" name="q2" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-3">
+            <p class="q-prompt"><strong>Question 3</strong>: According to Richard Wrangham, what factor enabled the evolution of the large human brain?</p>
+            
+              <input type="text" class="q-input" id="q3" name="q3" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-4">
+            <p class="q-prompt"><strong>Question 4</strong>: What aspect of fire control does the Wonderwerk Cave evidence NOT demonstrate, according to critics?</p>
+            
+              <input type="text" class="q-input" id="q4" name="q4" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-5">
+            <p class="q-prompt"><strong>Question 5</strong>: Which group of people lost the ability to make fire when their elders died without transmitting their knowledge?</p>
+            
+              <input type="text" class="q-input" id="q5" name="q5" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-6">
+            <p class="q-prompt"><strong>Question 6</strong>: Hearth deposits arranged in consistent positions within the cave.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="A"> A. Wonderwerk Cave
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="B"> B. Qesem Cave
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="C"> C. Tasmanian Aborigines
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="D"> D. Steven Mithen's research
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="E"> E. Richard Wrangham's research
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-7">
+            <p class="q-prompt"><strong>Question 7</strong>: Ash and burned bone found deep inside a cave shelter.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="A"> A. Wonderwerk Cave
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="B"> B. Qesem Cave
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="C"> C. Tasmanian Aborigines
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="D"> D. Steven Mithen's research
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="E"> E. Richard Wrangham's research
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-8">
+            <p class="q-prompt"><strong>Question 8</strong>: Evidence that fire-making knowledge was held by a limited number of individuals.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="A"> A. Wonderwerk Cave
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="B"> B. Qesem Cave
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="C"> C. Tasmanian Aborigines
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="D"> D. Steven Mithen's research
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="E"> E. Richard Wrangham's research
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-9">
+            <p class="q-prompt"><strong>Question 9</strong>: Social dynamics around fire may have contributed to language development.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="A"> A. Wonderwerk Cave
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="B"> B. Qesem Cave
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="C"> C. Tasmanian Aborigines
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="D"> D. Steven Mithen's research
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="E"> E. Richard Wrangham's research
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-10">
+            <p class="q-prompt"><strong>Question 10</strong>: Brain tissue represents approximately 20% of resting ______________ despite being only 2% of body mass.</p>
+            
+              <input type="text" class="q-input" id="q10" name="q10" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-11">
+            <p class="q-prompt"><strong>Question 11</strong>: Processing food outside the body through heat is referred to as ______________.</p>
+            
+              <input type="text" class="q-input" id="q11" name="q11" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-12">
+            <p class="q-prompt"><strong>Question 12</strong>: Fire allowed hominins to survive in colder climates during their ______________ out of Africa.</p>
+            
+              <input type="text" class="q-input" id="q12" name="q12" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-13">
+            <p class="q-prompt"><strong>Question 13</strong>: The story of fire control is not a single discovery but a gradual, ______________ process.</p>
+            
+              <input type="text" class="q-input" id="q13" name="q13" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-14">
+            <p class="q-prompt"><strong>Question 14</strong>: Paragraph A</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="i"> i. Avoiding the twin errors of anthropomorphism and 'anthropodenial'
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="i"> ii. When social living drives the growth of brainpower
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="i"> iii. The role of instinct in insect societies
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="i"> iv. A universal capacity for quantity recognition
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="v"> v. Why comparing cognitive abilities across species is so difficult
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="v"> vi. The problem of studying mental states in non-human subjects
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="v"> vii. Brain structure and intelligence: unexpected findings from birds
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="v"> viii. The invention of a test for self-awareness in animals
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="i"> ix. The relationship between body mass and brain size
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q14" value="x"> x. Knowing when you do not know: evidence across species
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-15">
+            <p class="q-prompt"><strong>Question 15</strong>: Paragraph B</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="i"> i. Avoiding the twin errors of anthropomorphism and 'anthropodenial'
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="i"> ii. When social living drives the growth of brainpower
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="i"> iii. The role of instinct in insect societies
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="i"> iv. A universal capacity for quantity recognition
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="v"> v. Why comparing cognitive abilities across species is so difficult
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="v"> vi. The problem of studying mental states in non-human subjects
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="v"> vii. Brain structure and intelligence: unexpected findings from birds
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="v"> viii. The invention of a test for self-awareness in animals
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="i"> ix. The relationship between body mass and brain size
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q15" value="x"> x. Knowing when you do not know: evidence across species
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-16">
+            <p class="q-prompt"><strong>Question 16</strong>: Paragraph C</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="i"> i. Avoiding the twin errors of anthropomorphism and 'anthropodenial'
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="i"> ii. When social living drives the growth of brainpower
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="i"> iii. The role of instinct in insect societies
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="i"> iv. A universal capacity for quantity recognition
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="v"> v. Why comparing cognitive abilities across species is so difficult
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="v"> vi. The problem of studying mental states in non-human subjects
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="v"> vii. Brain structure and intelligence: unexpected findings from birds
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="v"> viii. The invention of a test for self-awareness in animals
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="i"> ix. The relationship between body mass and brain size
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q16" value="x"> x. Knowing when you do not know: evidence across species
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-17">
+            <p class="q-prompt"><strong>Question 17</strong>: Paragraph D</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="i"> i. Avoiding the twin errors of anthropomorphism and 'anthropodenial'
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="i"> ii. When social living drives the growth of brainpower
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="i"> iii. The role of instinct in insect societies
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="i"> iv. A universal capacity for quantity recognition
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="v"> v. Why comparing cognitive abilities across species is so difficult
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="v"> vi. The problem of studying mental states in non-human subjects
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="v"> vii. Brain structure and intelligence: unexpected findings from birds
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="v"> viii. The invention of a test for self-awareness in animals
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="i"> ix. The relationship between body mass and brain size
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q17" value="x"> x. Knowing when you do not know: evidence across species
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-18">
+            <p class="q-prompt"><strong>Question 18</strong>: Paragraph E</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="i"> i. Avoiding the twin errors of anthropomorphism and 'anthropodenial'
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="i"> ii. When social living drives the growth of brainpower
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="i"> iii. The role of instinct in insect societies
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="i"> iv. A universal capacity for quantity recognition
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="v"> v. Why comparing cognitive abilities across species is so difficult
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="v"> vi. The problem of studying mental states in non-human subjects
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="v"> vii. Brain structure and intelligence: unexpected findings from birds
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="v"> viii. The invention of a test for self-awareness in animals
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="i"> ix. The relationship between body mass and brain size
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q18" value="x"> x. Knowing when you do not know: evidence across species
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-19">
+            <p class="q-prompt"><strong>Question 19</strong>: Paragraph F</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="i"> i. Avoiding the twin errors of anthropomorphism and 'anthropodenial'
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="i"> ii. When social living drives the growth of brainpower
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="i"> iii. The role of instinct in insect societies
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="i"> iv. A universal capacity for quantity recognition
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="v"> v. Why comparing cognitive abilities across species is so difficult
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="v"> vi. The problem of studying mental states in non-human subjects
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="v"> vii. Brain structure and intelligence: unexpected findings from birds
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="v"> viii. The invention of a test for self-awareness in animals
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="i"> ix. The relationship between body mass and brain size
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="x"> x. Knowing when you do not know: evidence across species
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-20">
+            <p class="q-prompt"><strong>Question 20</strong>: Which of the following animal species is mentioned in the passage as having demonstrated numerical competence? (Select Chimpanzees)</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="A"> A. Dolphins
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="B"> B. Chimpanzees
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="C"> C. Dogs
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="D"> D. Rhesus monkeys
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="E"> E. Newly hatched chicks
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-21">
+            <p class="q-prompt"><strong>Question 21</strong>: Which of the following animal species is mentioned in the passage as having demonstrated numerical competence? (Select Rhesus monkeys)</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="A"> A. Dolphins
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="B"> B. Chimpanzees
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="C"> C. Dogs
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="D"> D. Rhesus monkeys
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="E"> E. Newly hatched chicks
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-22">
+            <p class="q-prompt"><strong>Question 22</strong>: Which of the following animal species is mentioned in the passage as having demonstrated numerical competence? (Select Newly hatched chicks)</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="A"> A. Dolphins
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="B"> B. Chimpanzees
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="C"> C. Dogs
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="D"> D. Rhesus monkeys
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="E"> E. Newly hatched chicks
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-23">
+            <p class="q-prompt"><strong>Question 23</strong>: Animals are given tasks in which they can choose to 23 ______________ a trial.</p>
+            
+              <input type="text" class="q-input" id="q23" name="q23" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-24">
+            <p class="q-prompt"><strong>Question 24</strong>: If uncertain, they receive a 24 ______________ rather than risking a larger reward or penalty.</p>
+            
+              <input type="text" class="q-input" id="q24" name="q24" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-25">
+            <p class="q-prompt"><strong>Question 25</strong>: Dolphins, monkeys, and 25 ______________ reliably opt out of difficult trials.</p>
+            
+              <input type="text" class="q-input" id="q25" name="q25" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-26">
+            <p class="q-prompt"><strong>Question 26</strong>: This suggests that these animals 26 ______________ their own knowledge state.</p>
+            
+              <input type="text" class="q-input" id="q26" name="q26" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-27">
+            <p class="q-prompt"><strong>Question 27</strong>: The argument that subjective satisfaction measures are an inadequate way to assess human flourishing.</p>
+            
+              <input type="text" class="q-input" id="q27" name="q27" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-28">
+            <p class="q-prompt"><strong>Question 28</strong>: A reference to countries that have integrated happiness indicators into their policy evaluation.</p>
+            
+              <input type="text" class="q-input" id="q28" name="q28" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-29">
+            <p class="q-prompt"><strong>Question 29</strong>: The finding that people's satisfaction from material gains diminishes as they become accustomed to them.</p>
+            
+              <input type="text" class="q-input" id="q29" name="q29" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-30">
+            <p class="q-prompt"><strong>Question 30</strong>: A discussion of how purchasing experiences rather than objects can lead to greater long-term happiness.</p>
+            
+              <input type="text" class="q-input" id="q30" name="q30" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-31">
+            <p class="q-prompt"><strong>Question 31</strong>: The claim that the value of certain goods depends on their scarcity relative to others.</p>
+            
+              <input type="text" class="q-input" id="q31" name="q31" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-32">
+            <p class="q-prompt"><strong>Question 32</strong>: Evidence that rising national wealth does not translate into rising average happiness.</p>
+            
+              <input type="text" class="q-input" id="q32" name="q32" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-33">
+            <p class="q-prompt"><strong>Question 33</strong>: Which of the following is mentioned in the passage as a strong predictor of higher subjective wellbeing? (Select Quality of social relationships)</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="A"> A. High levels of income
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="B"> B. Quality of social relationships
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="C"> C. Frequent holidays abroad
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="D"> D. Physical and mental health
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="E"> E. Ownership of luxury goods
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-34">
+            <p class="q-prompt"><strong>Question 34</strong>: Which of the following is mentioned in the passage as a strong predictor of higher subjective wellbeing? (Select Physical and mental health)</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="A"> A. High levels of income
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="B"> B. Quality of social relationships
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="C"> C. Frequent holidays abroad
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="D"> D. Physical and mental health
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="E"> E. Ownership of luxury goods
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-35">
+            <p class="q-prompt"><strong>Question 35</strong>: The negative impact of unemployment on happiness is caused entirely by the loss of income.</p>
+            
+              <input type="text" class="q-input" id="q35" name="q35" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-36">
+            <p class="q-prompt"><strong>Question 36</strong>: Martha Nussbaum's capabilities approach is based exclusively on subjective satisfaction surveys.</p>
+            
+              <input type="text" class="q-input" id="q36" name="q36" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-37">
+            <p class="q-prompt"><strong>Question 37</strong>: Governments are able to create conditions that help wellbeing to flourish.</p>
+            
+              <input type="text" class="q-input" id="q37" name="q37" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-38">
+            <p class="q-prompt"><strong>Question 38</strong>: Spending money on items such as travel and concerts is described as ______________ purchases.</p>
+            
+              <input type="text" class="q-input" id="q38" name="q38" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-39">
+            <p class="q-prompt"><strong>Question 39</strong>: Above approximately $20,000 per capita annually, additional income yields diminishing ______________ in terms of wellbeing.</p>
+            
+              <input type="text" class="q-input" id="q39" name="q39" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-40">
+            <p class="q-prompt"><strong>Question 40</strong>: According to critics, subjective wellbeing measures rely on ______________, which may be affected by cultural norms.</p>
+            
+              <input type="text" class="q-input" id="q40" name="q40" placeholder="Your answer...">
+            
+          </div>
+        
+        <button type="button" class="btn-submit" onclick="checkAnswers()" style="width:100%;">Submit Reading Test</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="result-modal">
+    <div class="modal-box">
+      <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">Reading Test Results</h2>
+      <p id="score-summary" style="font-size: 16px; color: #475569; margin-bottom: 20px;"></p>
+      <button class="btn-submit" onclick="document.getElementById('result-modal').style.display='none'">Close</button>
+    </div>
+  </div>
+
+  <script>
+    var answersKey = {"1":"Wonderwerk Cave","2":"Homo heidelbergensis","3":"Cooking","4":"ability to kindle fire","5":"Tasmanian Aborigines","6":"B","7":"A","8":"C","9":"D","10":"metabolic rate","11":"external digestion","12":"dispersal","13":"uneven","14":"v","15":"i","16":"vii","17":"iv","18":"ii","19":"x","20":"B","21":"D","22":"E","23":"decline","24":"small guaranteed reward","25":"rats","26":"monitor","27":"G","28":"E","29":"B","30":"D","31":"F","32":"A","33":"B","34":"D","35":"NO","36":"NO","37":"YES","38":"experiential","39":"marginal returns","40":"self-report"};
+    var testQuestions = [{"id":1,"prompt":"Which site in South Africa provides the earliest widely accepted evidence of hominin-controlled fire?","correctAnswer":"Wonderwerk Cave"},{"id":2,"prompt":"Which species of hominin is associated with the repeated fire use at Qesem Cave?","correctAnswer":"Homo heidelbergensis"},{"id":3,"prompt":"According to Richard Wrangham, what factor enabled the evolution of the large human brain?","correctAnswer":"Cooking"},{"id":4,"prompt":"What aspect of fire control does the Wonderwerk Cave evidence NOT demonstrate, according to critics?","correctAnswer":"ability to kindle fire"},{"id":5,"prompt":"Which group of people lost the ability to make fire when their elders died without transmitting their knowledge?","correctAnswer":"Tasmanian Aborigines"},{"id":6,"prompt":"Hearth deposits arranged in consistent positions within the cave.","correctAnswer":"B"},{"id":7,"prompt":"Ash and burned bone found deep inside a cave shelter.","correctAnswer":"A"},{"id":8,"prompt":"Evidence that fire-making knowledge was held by a limited number of individuals.","correctAnswer":"C"},{"id":9,"prompt":"Social dynamics around fire may have contributed to language development.","correctAnswer":"D"},{"id":10,"prompt":"Brain tissue represents approximately 20% of resting ______________ despite being only 2% of body mass.","correctAnswer":"metabolic rate"},{"id":11,"prompt":"Processing food outside the body through heat is referred to as ______________.","correctAnswer":"external digestion"},{"id":12,"prompt":"Fire allowed hominins to survive in colder climates during their ______________ out of Africa.","correctAnswer":"dispersal"},{"id":13,"prompt":"The story of fire control is not a single discovery but a gradual, ______________ process.","correctAnswer":"uneven"},{"id":14,"prompt":"Paragraph A","correctAnswer":"v"},{"id":15,"prompt":"Paragraph B","correctAnswer":"i"},{"id":16,"prompt":"Paragraph C","correctAnswer":"vii"},{"id":17,"prompt":"Paragraph D","correctAnswer":"iv"},{"id":18,"prompt":"Paragraph E","correctAnswer":"ii"},{"id":19,"prompt":"Paragraph F","correctAnswer":"x"},{"id":20,"prompt":"Which of the following animal species is mentioned in the passage as having demonstrated numerical competence? (Select Chimpanzees)","correctAnswer":"B"},{"id":21,"prompt":"Which of the following animal species is mentioned in the passage as having demonstrated numerical competence? (Select Rhesus monkeys)","correctAnswer":"D"},{"id":22,"prompt":"Which of the following animal species is mentioned in the passage as having demonstrated numerical competence? (Select Newly hatched chicks)","correctAnswer":"E"},{"id":23,"prompt":"Animals are given tasks in which they can choose to 23 ______________ a trial.","correctAnswer":"decline"},{"id":24,"prompt":"If uncertain, they receive a 24 ______________ rather than risking a larger reward or penalty.","correctAnswer":"small guaranteed reward"},{"id":25,"prompt":"Dolphins, monkeys, and 25 ______________ reliably opt out of difficult trials.","correctAnswer":"rats"},{"id":26,"prompt":"This suggests that these animals 26 ______________ their own knowledge state.","correctAnswer":"monitor"},{"id":27,"prompt":"The argument that subjective satisfaction measures are an inadequate way to assess human flourishing.","correctAnswer":"G"},{"id":28,"prompt":"A reference to countries that have integrated happiness indicators into their policy evaluation.","correctAnswer":"E"},{"id":29,"prompt":"The finding that people's satisfaction from material gains diminishes as they become accustomed to them.","correctAnswer":"B"},{"id":30,"prompt":"A discussion of how purchasing experiences rather than objects can lead to greater long-term happiness.","correctAnswer":"D"},{"id":31,"prompt":"The claim that the value of certain goods depends on their scarcity relative to others.","correctAnswer":"F"},{"id":32,"prompt":"Evidence that rising national wealth does not translate into rising average happiness.","correctAnswer":"A"},{"id":33,"prompt":"Which of the following is mentioned in the passage as a strong predictor of higher subjective wellbeing? (Select Quality of social relationships)","correctAnswer":"B"},{"id":34,"prompt":"Which of the following is mentioned in the passage as a strong predictor of higher subjective wellbeing? (Select Physical and mental health)","correctAnswer":"D"},{"id":35,"prompt":"The negative impact of unemployment on happiness is caused entirely by the loss of income.","correctAnswer":"NO"},{"id":36,"prompt":"Martha Nussbaum's capabilities approach is based exclusively on subjective satisfaction surveys.","correctAnswer":"NO"},{"id":37,"prompt":"Governments are able to create conditions that help wellbeing to flourish.","correctAnswer":"YES"},{"id":38,"prompt":"Spending money on items such as travel and concerts is described as ______________ purchases.","correctAnswer":"experiential"},{"id":39,"prompt":"Above approximately $20,000 per capita annually, additional income yields diminishing ______________ in terms of wellbeing.","correctAnswer":"marginal returns"},{"id":40,"prompt":"According to critics, subjective wellbeing measures rely on ______________, which may be affected by cultural norms.","correctAnswer":"self-report"}];
+
+    function checkAnswers() {
+      var score = 0;
+      var results = [];
+      testQuestions.forEach(function(q) {
+        var userVal = "";
+        var radioChecked = document.querySelector('input[name="q' + q.id + '"]:checked');
+        if (radioChecked) {
+          userVal = radioChecked.value.trim();
+        } else {
+          var inputField = document.getElementById('q' + q.id);
+          if (inputField) userVal = inputField.value.trim();
+        }
+
+        var isOk = false;
+        var correctVal = String(q.correctAnswer || "").trim();
+        if (userVal && correctVal && userVal.toLowerCase() === correctVal.toLowerCase()) {
+          isOk = true;
+          score++;
+        }
+
+        results.push({
+          q: q.id,
+          user: userVal || "No Answer",
+          correct: correctVal,
+          ok: isOk
+        });
+
+        var field = document.getElementById('q' + q.id);
+        if (field) {
+          field.classList.remove('correct', 'incorrect');
+          field.classList.add(isOk ? 'correct' : 'incorrect');
+        }
+      });
+
+      var summaryEl = document.getElementById('score-summary');
+      if (summaryEl) {
+        summaryEl.textContent = 'You scored ' + score + ' out of ' + testQuestions.length;
+      }
+      var modalEl = document.getElementById('result-modal');
+      if (modalEl) modalEl.style.display = 'flex';
+
+      try {
+        if (window.__mistakeBankSaved) {
+          // Guard: already saved once this attempt
+        } else {
+          window.__mistakeBankSaved = true;
+          var wrongOnes = (results || []).filter(function(r) { return !r.ok; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Reading Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+          if (wrongOnes.length > 0) {
+            var authToken = '';
+            try {
+              var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+              if (rawAuth) {
+                var parsed = JSON.parse(rawAuth);
+                authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+              }
+            } catch(e){}
+            if (!authToken && window.parent && window.parent !== window) {
+              try {
+                var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+                if (pAuth) {
+                  var parsedP = JSON.parse(pAuth);
+                  authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+                }
+              } catch(e){}
+            }
+            fetch('/api/mistake-bank/save', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+              },
+              body: JSON.stringify({
+                module: 'reading',
+                testId: 9,
+                testName: 'Reading Test 9',
+                mistakes: wrongOnes
+              })
+            }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+          }
+        }
+      } catch(e) {
+        console.warn('[Mistake Bank] autoSave error:', e);
+      }
+    }
+  </script>
+</body>
+</html>

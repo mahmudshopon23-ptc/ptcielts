@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Test 01</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+    .header { background: #0052cc; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .container { display: flex; max-width: 1400px; margin: 0 auto; height: calc(100vh - 60px); overflow: hidden; }
+    .passage-panel { flex: 1; padding: 24px; overflow-y: auto; border-right: 1px solid #e2e8f0; background: #fff; }
+    .question-panel { flex: 1; padding: 24px; overflow-y: auto; background: #f8fafc; }
+    .passage-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    .passage-subtitle { font-size: 14px; color: #64748b; margin-bottom: 20px; font-style: italic; }
+    .paragraph { margin-bottom: 16px; font-size: 15px; }
+    .paragraph strong { color: #0052cc; margin-right: 6px; }
+    .q-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .q-prompt { font-weight: 600; font-size: 14px; margin-bottom: 10px; color: #1e293b; }
+    .q-input { width: 100%; max-width: 320px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .q-input.correct { border-color: #22c55e; background-color: #f0fdf4; color: #15803d; }
+    .q-input.incorrect { border-color: #ef4444; background-color: #fef2f2; color: #b91c1c; }
+    .btn-submit { background: #0052cc; color: #fff; font-weight: 700; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; margin-top: 16px; }
+    .btn-submit:hover { background: #0041a3; }
+    #result-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; }
+    .modal-box { background: #fff; padding: 28px; border-radius: 16px; max-width: 480px; width: 90%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Reading Test 01</h1>
+    <button class="btn-submit" id="deliver-button" onclick="checkAnswers()">Deliver Test</button>
+  </div>
+  <div class="container">
+    <div class="passage-panel" id="passage-view">
+      
+        <div class="passage-block" id="passage-1">
+          <h2 class="passage-title">The Psychology of Resilience in Extreme Environments</h2>
+          <p class="passage-subtitle">How isolated, confined, and extreme (ICE) environments teach us about human mental endurance.</p>
+          
+            <p class="paragraph"><strong>[A]</strong> Human beings have long been fascinated by the limits of endurance. From the earliest polar expeditions to contemporary space missions, the capacity to withstand psychological strain in hostile settings has drawn the attention of researchers seeking to understand what separates those who break under pressure from those who adapt and thrive. This field, known broadly as extreme-environment psychology, has undergone significant transformation over the past five decades, shifting from anecdotal accounts of heroic survival towards rigorous empirical investigation.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The modern era of systematic study began in the 1960s, when scientists first established research stations in Antarctica. What emerged from these early studies was a recognition that psychological resilience in isolated, confined, and extreme (ICE) environments is not a single trait but a dynamic interplay of cognitive, emotional, and social factors. Initial findings suggested that individuals who coped well shared certain characteristics: emotional stability, a tendency towards task-focused coping, and the ability to derive meaning from adversity. However, these early models tended to oversimplify resilience as a fixed personality attribute, neglecting the extent to which it could be developed and trained.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> Subsequent research at the turn of the century refined this understanding considerably. Longitudinal studies conducted by the European Space Agency, tracking astronauts during prolonged missions aboard the International Space Station, revealed that resilience fluctuates significantly over time. Crew members typically passed through three distinct phases: an initial period of adjustment lasting roughly two to three weeks, characterised by heightened vigilance and occasional anxiety; a middle phase of stabilised performance and routine adaptation; and a final phase approaching mission completion, marked by declining motivation and increased irritability. This temporal pattern challenged the assumption that resilience, once established, remains stable.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> One of the most influential frameworks to emerge from this research is the 'Resilience Reservoir' model, proposed by psychologists at the University of Cambridge's Institute for Psychological Research. The model posits that each individual possesses a finite reservoir of psychological resources that can be drawn upon during periods of stress. These resources include cognitive flexibility, emotional regulation capacity, social support networks, and physical health. Crucially, the reservoir can be replenished through restorative activities such as adequate sleep, meaningful social interaction, and engagement with personally significant tasks, but it can also be depleted through prolonged stress without adequate recovery. The model explains why even highly resilient individuals may eventually exhibit signs of breakdown if stressors persist beyond their capacity for replenishment.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> A particularly compelling line of investigation concerns the role of sleep in maintaining psychological resilience. Research conducted at the Institute for Circadian and Sleep Science in Oslo examined winter-over crews at the Concordia Research Station in Antarctica, where periods of total darkness extend for several months. The study found that even modest sleep disruption — defined as a reduction of one to two hours per night over consecutive weeks — produced measurable declines in emotional regulation, social cohesion, and decision-making accuracy. Participants who maintained consistent sleep schedules, despite the absence of natural daylight cues, demonstrated markedly better psychological outcomes. This finding carries profound implications for long-duration space travel, particularly planned missions to Mars, where astronauts will face extended periods without Earth-normal day-night cycles.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> Social dynamics within small, isolated groups have also attracted considerable scholarly attention. Research by Dr. Elena Marchetti at the University of Melbourne's Centre for Extreme Environments examined the diaries and psychological assessments of crews participating in simulated Mars missions in the Utah desert. Marchetti identified a phenomenon she termed 'social thinning', whereby the quality of interpersonal relationships deteriorates progressively over time in the absence of external social input. Crew members who initially reported high levels of cohesion and mutual support began, after approximately four months, to exhibit patterns of withdrawal, heightened sensitivity to minor disagreements, and the formation of informal subgroups. Interestingly, groups that engaged in structured communal activities — shared meal preparation, collaborative problem-solving exercises, and scheduled recreational periods — experienced significantly slower rates of social thinning than those that did not.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> The implications of this research extend beyond space exploration. Professionals working in remote mining operations, offshore oil rigs, military deployments, and even contemporary work-from-home arrangements face analogous challenges. The COVID-19 pandemic provided an unexpected natural experiment, as millions of people worldwide suddenly found themselves navigating prolonged isolation and uncertainty. Studies published in the Journal of Applied Psychology during 2021 and 2022 confirmed that the same protective factors identified in ICE environments — structured routines, meaningful goal pursuit, social connectivity, and adequate rest — predicted better psychological outcomes among home-bound populations.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> Nevertheless, questions remain. Critics of the resilience paradigm argue that the concept has been over-extended, used to place undue responsibility on individuals for circumstances that are fundamentally structural or systemic. They contend that focusing on individual resilience can obscure the need for organisational and policy-level interventions that address the root causes of psychological distress. This critique has particular force in the context of extreme environments, where institutional decisions about mission duration, resource allocation, and communication infrastructure exert enormous influence on crew wellbeing regardless of individual psychological characteristics.</p>
+          
+
+            <p class="paragraph"><strong>[I]</strong> Despite these debates, the trajectory of research in this domain points towards increasingly sophisticated interventions. Emerging work in real-time physiological monitoring, using wearable sensors to track heart rate variability, electrodermal activity, and sleep architecture, offers the possibility of detecting resilience depletion before it manifests as psychological breakdown. Machine learning algorithms trained on these data streams may soon enable mission support teams to predict which crew members are at greatest risk and intervene proactively.</p>
+          
+
+            <p class="paragraph"><strong>[J]</strong> For now, the central lesson of extreme-environment psychology remains both simple and profound: resilience is not the absence of struggle but the capacity to navigate it. Understanding how that capacity operates, how it can be sustained, and how it sometimes fails, holds value not only for astronauts and polar explorers, but for anyone confronting the ordinary adversities of human life.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-2">
+          <h2 class="passage-title">The Rise and Fall of Industrial Cities: A Comparative Archaeology</h2>
+          <p class="passage-subtitle">Exploring urban abandonment, archaeological records, and structural resilience across different historical periods.</p>
+          
+            <p class="paragraph"><strong>[A]</strong> The earliest known cities devoted primarily to manufacturing emerged not in the Industrial Revolution, but several millennia earlier. Tell Hamoukar, located in modern-day northeastern Syria, was a thriving urban centre of specialised production by approximately 3500 BCE. Excavations directed by the University of Chicago's Oriental Institute uncovered extensive workshop districts where mass-produced obsidian tools and ceramic vessels were manufactured for regional trade networks spanning hundreds of kilometres. What is remarkable about Hamoukar is not its early industrial character, but the suddenness of its collapse. Stratigraphic evidence indicates that the city was violently destroyed around 3200 BCE, with layers of burning and destruction debris separating the industrial phase from later, smaller-scale occupation. For decades, archaeologists attributed this destruction to military conquest by expanding Mesopotamian powers. However, recent chemical analysis of soil samples from the destruction layer has revealed elevated concentrations of sulphur and iron compounds inconsistent with ordinary building fires but consistent with bitumen-based incendiary weapons. This suggests that Hamoukar's downfall was not an accidental byproduct of regional conflict but a deliberate military target precisely because of its industrial wealth — a pattern that would repeat itself across history.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The Roman imperial period offers another instructive example. The city of Ostia, situated at the mouth of the Tiber River, functioned as Rome's primary commercial and manufacturing hub during the first and second centuries CE. Archaeological surveys have mapped over one hundred warehouses, dozens of fulling workshops for textile processing, and extensive facilities for milling grain, baking bread, and producing fish sauce — the ancient world's equivalent of an industrial estate. Ostia's prosperity depended on the efficient movement of goods between the Mediterranean Sea and the capital, a system that required constant maintenance of harbour infrastructure and political stability in the provinces supplying raw materials. By the late third century, however, silting of the harbour had rendered it increasingly difficult for large ships to dock, while political instability in North Africa disrupted grain shipments. Rather than investing in new infrastructure or alternative technologies, Ostia's elite gradually withdrew their capital to Rome itself. Population declined steadily, and by the fifth century, the once-bustling manufacturing centre had contracted to a small village. Ostia's decline was not sudden but gradual, the product of cumulative infrastructural neglect and economic disinvestment — what one historian has called 'death by a thousand cuts'. The lesson is pertinent: urban industrial economies are vulnerable not only to catastrophic shocks but to slow erosion of the systems that sustain them.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> The medieval period provides a striking contrast in the form of the Flemish cloth towns — Bruges, Ghent, and Ypres — which dominated European textile production from the twelfth through the fifteenth centuries. Unlike the centralised manufacturing of Hamoukar and Ostia, the Flemish industrial economy was organised through an elaborate guild system that distributed production across numerous small workshops. This decentralised structure conferred remarkable resilience. When Bruges suffered the silting of its Zwin river access in the late fifteenth century, effectively cutting off maritime trade routes, Ghent quickly emerged as the region's dominant textile centre, having invested in canal infrastructure and river dredging technologies. The system as a whole adapted, even as individual cities rose and fell. What ultimately undermined the Flemish cloth industry was not infrastructure failure but technological displacement: the emergence of lighter, cheaper woollen fabrics produced in England using water-powered fulling mills. These mills dramatically reduced labour costs and enabled English producers to undercut Flemish prices across European markets. The guild-based system that had sustained the Flemish cities for centuries proved incapable of adopting the new mechanised technology, partly because of regulatory barriers and partly because the guilds' social structure resisted the centralisation of production that water-powered mills required.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The modern era's most iconic industrial decline — the deindustrialisation of the American Rust Belt — has been extensively documented, but comparative archaeological perspectives enrich this understanding in unexpected ways. Archaeologist Dr. Sarah Thornton of the University of Pittsburgh has conducted extensive surveys of abandoned manufacturing sites in Pennsylvania, Ohio, and Michigan, documenting the physical remains of twentieth-century industry. Her work reveals striking parallels with earlier industrial collapses. In cities such as Youngstown, Ohio, the physical infrastructure of manufacturing — mills, factories, rail yards — was abandoned so rapidly that entire industrial landscapes were left largely intact, a phenomenon Thornton terms 'accelerated abandonment'. Unlike the gradual decay of Ostia, where buildings were systematically dismantled and materials recycled over centuries, Rust Belt abandonment occurred within a single generation, preserving industrial sites as what she describes as 'instant archaeological landscapes'. These sites present unique research opportunities, revealing the spatial organisation of labour, the material culture of industrial work, and the abrupt transition from production to abandonment.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> Perhaps the most significant insight from this comparative survey concerns the role of adaptability. Cities that survived economic transitions shared a capacity for institutional innovation. London, which evolved from a medieval manufacturing centre into a global financial hub, succeeded not because its industrial base remained strong, but because its economic institutions — banks, markets, legal frameworks — enabled the reallocation of capital from declining industries to emerging ones. Conversely, cities that tied their identities and institutions too tightly to a single industrial sector, whether obsidian tools, woollen cloth, or steel production, proved brittle. The pattern holds across millennia: economic monocultures, whether ancient or modern, are fragile.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> This is not to suggest that decline is inevitable or that cities are passive victims of larger economic forces. The archaeological record demonstrates that deliberate political choices — about infrastructure investment, technological adoption, educational systems, and institutional reform — shape urban trajectories decisively. In this sense, the ruins of Hamoukar, Ostia, and Youngstown are not merely warnings about the fragility of industrial civilisation, but also reminders that the fate of cities is, to a significant extent, written by the decisions their inhabitants make.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-3">
+          <h2 class="passage-title">The Nature of Consciousness: Integrated Information and the Search for a Unified Theory</h2>
+          <p class="passage-subtitle">Exploring subjective experience, integrated information theory (IIT), global workspace theory (GWT), and clinical applications.</p>
+          
+            <p class="paragraph"><strong>[A]</strong> Consciousness presents a peculiar paradox for scientific inquiry. On one hand, nothing is more intimately familiar to us than our own subjective experience — the vivid panorama of sensations, thoughts, and emotions that constitutes our inner lives. On the other hand, this very familiarity has proven extraordinarily resistant to objective explanation. How does the electrical and chemical activity of billions of neurons give rise to the qualitative richness of experience? Why should any physical system be accompanied by subjective awareness at all? These questions, which the philosopher David Chalmers famously termed the 'hard problem of consciousness', have moved from the periphery of scientific respectability to occupy a central position in contemporary neuroscience, psychology, and philosophy of mind.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> Among the most ambitious theoretical frameworks to emerge in the last two decades is the Integrated Information Theory (IIT), developed principally by the neuroscientist Giulio Tononi at the University of Wisconsin-Madison. IIT begins from a striking premise: consciousness is identical to integrated information. More precisely, the theory proposes that any physical system that possesses a certain quantity of integrated information — denoted by the Greek letter phi (Φ) — is conscious, and that the quality of its conscious experience is determined by the specific structure of that information integration. A system's Φ value represents the extent to which its constituent parts interact in a way that generates information that is irreducible to the sum of its parts. A simple digital camera, for example, has many photoreceptors that respond independently to light, but the information each generates is not integrated across the system; the camera's Φ value is near zero, and according to IIT, it is not conscious. The human brain, by contrast, exhibits extraordinarily high integration, with countless neural interactions that produce information whose whole exceeds the sum of its parts.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> Empirical support for IIT has grown substantially. Perhaps the most compelling evidence comes from studies using transcranial magnetic stimulation (TMS) combined with electroencephalography (EEG) to assess the level of consciousness in patients with severe brain injuries. Researchers led by Dr. Marcello Massimini at the University of Milan developed a procedure known as the 'perturbational complexity index' (PCI), which involves delivering a brief magnetic pulse to the cortex and measuring the complexity of the resulting electrical response. In wakeful, conscious individuals, the brain's response is both widespread and differentiated — it activates diverse neural populations in complex, non-repeating patterns. In deep sleep, under anaesthesia, or in patients in a vegetative state, the response is either localised and simple or, conversely, a global but stereotyped wave that lacks differentiation. The PCI effectively measures a practical approximation of Φ, and studies have shown it can distinguish between conscious and unconscious states with remarkable accuracy, including identifying residual consciousness in patients diagnosed as vegetative who later recovered awareness.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> Despite its empirical traction, IIT has attracted substantial criticism. One major objection concerns the theory's commitment to panpsychism — the view that consciousness might be far more widespread in the universe than commonly assumed. Because IIT identifies consciousness with integrated information in any sufficiently organised system, it implies that certain artificial neural networks, perhaps even relatively simple ones, could possess some degree of phenomenal experience. This conclusion strikes many philosophers and scientists as implausible, even absurd. The philosopher John Searle has argued that IIT confuses the mere processing of information with genuine subjective experience, which he contends requires specific biological machinery that artificial systems lack. Tononi and his collaborators have responded by clarifying that IIT does not predict consciousness in current digital computers, because digital architectures operate through discrete, sequential processing rather than the dense, bidirectional integration characteristic of biological neural networks. Nevertheless, the spectre of conscious machines remains a point of vigorous debate.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> A second line of criticism targets the theory's explanatory scope. Critics, including the neuroscientist Anil Seth, have argued that IIT offers a powerful account of the level of consciousness — that is, whether a system is conscious at all — but provides limited insight into the specific contents of consciousness. How does integrated information theory explain why the experience of seeing red differs from the experience of tasting cinnamon, or why the quality of auditory perception differs from that of visual perception? Tononi has attempted to address this through the concept of the 'qualitative structure' of information integration, arguing that each conscious experience corresponds to a unique 'shape' in a high-dimensional informational space. However, critics maintain that this remains a promissory note rather than a working explanation, and that the theory has yet to generate specific, testable predictions about the relationship between neural activity and particular experiential qualities.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> An alternative approach, the Global Workspace Theory (GWT), originally formulated by the psychologist Bernard Baars and later developed by Stanislas Dehaene and others, offers a competing framework. GWT proposes that consciousness arises when information gains access to a central 'workspace' — a distributed network of neural processes that makes information available to a wide range of cognitive systems, including attention, memory, language, and voluntary action. Unconscious information, by contrast, remains confined to specialised, modular processors. The theory has generated a substantial body of experimental evidence, particularly through studies of 'subliminal' processing, in which stimuli presented below the threshold of awareness nonetheless activate specialised brain regions without engaging the broader workspace. GWT's strength lies in its detailed account of the cognitive and neural mechanisms that distinguish conscious from unconscious processing. Its weakness, according to critics, is that it largely sidesteps the hard problem: it explains the functional role of conscious information but does not explain why that information should be accompanied by subjective experience at all.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> In recent years, efforts have emerged to reconcile these competing frameworks. Some theorists have suggested that IIT and GWT may be complementary rather than contradictory — IIT addressing the ontological question of what consciousness is, and GWT addressing the functional question of how conscious information is accessed and used. The philosopher Andy Clark has proposed an 'extended consciousness' framework, drawing on his earlier work on the extended mind, which suggests that conscious experience may sometimes extend beyond the biological brain into technological and environmental structures. Meanwhile, advances in artificial intelligence have given the debate new urgency. As AI systems become increasingly sophisticated, the question of whether they could possess consciousness — or even whether we could reliably detect it if they did — has moved from speculative philosophy to pressing practical concern.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> What unites these diverse approaches is a shared recognition that consciousness research has entered a genuinely interdisciplinary phase, requiring collaboration between neuroscience, psychology, philosophy, computer science, and physics. The stakes are considerable. A mature science of consciousness would not only transform our understanding of the human mind but would carry profound ethical implications — for the treatment of patients with disorders of consciousness, for the design of artificial systems, and for our place in the natural order. The path forward remains contested, but the question no longer seems unanswerable. For the first time in human history, the tools exist to investigate consciousness with scientific rigour, and the only certainty is that the answers will be more surprising than we can presently imagine.</p>
+          
+        </div>
+      
+    </div>
+    <div class="question-panel" id="questions-view">
+      <form id="reading-form" onsubmit="event.preventDefault(); checkAnswers();">
+        
+          <div class="q-item" id="q-block-1">
+            <p class="q-prompt"><strong>Question 1</strong>: Early research into extreme-environment psychology was based entirely on personal narratives of survival.</p>
+            
+              <input type="text" class="q-input" id="q1" name="q1" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-2">
+            <p class="q-prompt"><strong>Question 2</strong>: The 'Resilience Reservoir' model was developed at a single European research institution.</p>
+            
+              <input type="text" class="q-input" id="q2" name="q2" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-3">
+            <p class="q-prompt"><strong>Question 3</strong>: Crew members on the International Space Station showed consistent psychological performance throughout their missions.</p>
+            
+              <input type="text" class="q-input" id="q3" name="q3" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-4">
+            <p class="q-prompt"><strong>Question 4</strong>: The Oslo study found that sleep disruption in Antarctic crews affected teamwork as well as individual cognition.</p>
+            
+              <input type="text" class="q-input" id="q4" name="q4" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-5">
+            <p class="q-prompt"><strong>Question 5</strong>: Dr. Marchetti's research was conducted exclusively at a field site in North America.</p>
+            
+              <input type="text" class="q-input" id="q5" name="q5" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-6">
+            <p class="q-prompt"><strong>Question 6</strong>: The 'Resilience Reservoir' model describes psychological resources as finite. These resources include [cognitive flexibility], the capacity to regulate emotions, access to social support, and physical wellbeing.</p>
+            
+              <input type="text" class="q-input" id="q6" name="q6" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-7">
+            <p class="q-prompt"><strong>Question 7</strong>: The model suggests that restorative activities such as obtaining adequate sleep and engaging in [personally significant tasks] can replenish these resources.</p>
+            
+              <input type="text" class="q-input" id="q7" name="q7" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-8">
+            <p class="q-prompt"><strong>Question 8</strong>: However, if stress continues without sufficient [recovery], even resilient individuals may experience psychological breakdown.</p>
+            
+              <input type="text" class="q-input" id="q8" name="q8" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-9">
+            <p class="q-prompt"><strong>Question 9</strong>: The model provides a useful framework for understanding why the [resilience] of individuals may alter over time.</p>
+            
+              <input type="text" class="q-input" id="q9" name="q9" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-10">
+            <p class="q-prompt"><strong>Question 10</strong>: According to Paragraph E, what did the study at Concordia Research Station find regarding sleep disruption?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q10" value="A"> A It only had a negative impact on physical health markers.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q10" value="B"> B It was experienced by all participants to the same degree.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q10" value="C"> C Even modest reductions in sleep led to drops in social cohesion and decision-making accuracy.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q10" value="D"> D It was completely prevented by the presence of natural daylight.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-11">
+            <p class="q-prompt"><strong>Question 11</strong>: What did Dr. Elena Marchetti observe about small, isolated groups in her simulated Mars missions research?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q11" value="A"> A Interpersonal relations tended to improve over longer durations.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q11" value="B"> B Crew members experienced a progressive deterioration of relationships over time.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q11" value="C"> C The formation of informal subgroups always prevented conflicts.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q11" value="D"> D Group cohesion remained high and stable without any external social input.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-12">
+            <p class="q-prompt"><strong>Question 12</strong>: Which of the following slower-down methods for 'social thinning' is highlighted in Dr. Marchetti's findings?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q12" value="A"> A Scheduling separate individual recreational periods.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q12" value="B"> B Engaging in structured communal tasks such as shared food preparation.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q12" value="C"> C Avoiding sensitive topics during minor disagreements.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q12" value="D"> D Reducing the frequency of collaborative problem-solving exercises.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-13">
+            <p class="q-prompt"><strong>Question 13</strong>: What did the research published during the COVID-19 pandemic confirm about protective factors?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q13" value="A"> A Protective factors from extreme environments were ineffective for home-bound populations.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q13" value="B"> B Only individuals with prior space travel training maintained psychological wellbeing.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q13" value="C"> C The same protective factors from ICE settings predicted better mental outcomes for isolated populations.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q13" value="D"> D Social connectivity was less important than physical rest during pandemic lockdowns.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-14">
+            <p class="q-prompt"><strong>Question 14</strong>: A reference to a change in infrastructure that directly contributed to urban economic decline.</p>
+            
+              <input type="text" class="q-input" id="q14" name="q14" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-15">
+            <p class="q-prompt"><strong>Question 15</strong>: A comparison between rapid and gradual forms of urban industrial collapse.</p>
+            
+              <input type="text" class="q-input" id="q15" name="q15" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-16">
+            <p class="q-prompt"><strong>Question 16</strong>: The identification of a weapon used in the destruction of an ancient city.</p>
+            
+              <input type="text" class="q-input" id="q16" name="q16" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-17">
+            <p class="q-prompt"><strong>Question 17</strong>: An example of an urban economic system that demonstrated flexibility through decentralisation.</p>
+            
+              <input type="text" class="q-input" id="q17" name="q17" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-18">
+            <p class="q-prompt"><strong>Question 18</strong>: A description of how industrial sites from the twentieth century have been preserved in their original state.</p>
+            
+              <input type="text" class="q-input" id="q18" name="q18" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-19">
+            <p class="q-prompt"><strong>Question 19</strong>: A mention of the role of capital reallocation in successful urban economic transformation.</p>
+            
+              <input type="text" class="q-input" id="q19" name="q19" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-20">
+            <p class="q-prompt"><strong>Question 20</strong>: According to the passage, what was the primary reason for Ostia's decline?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="A"> A Military conquest by an invading force
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="B"> B A catastrophic fire that destroyed harbour facilities
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="C"> C Progressive deterioration of key infrastructure combined with reduced investment
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="D"> D Competition from rival manufacturing centres in North Africa
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-21">
+            <p class="q-prompt"><strong>Question 21</strong>: What does the passage suggest about the Flemish guild system?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="A"> A It was more efficient than English textile production methods
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="B"> B It hindered the adoption of labour-saving technology
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="C"> C It was deliberately dismantled by political authorities
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="D"> D It originated in response to harbour silting at Bruges
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-22">
+            <p class="q-prompt"><strong>Question 22</strong>: How does Dr. Thornton's research contribute to the study of industrial decline?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="A"> A It demonstrates that modern industrial collapse was slower than ancient examples
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="B"> B It provides evidence that American industrial sites are older than previously thought
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="C"> C It shows that contemporary deindustrialisation preserved physical evidence for study
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="D"> D It proves that rapid abandonment was unique to the twentieth century
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-23">
+            <p class="q-prompt"><strong>Question 23</strong>: The destruction of Tell Hamoukar []</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="A"> A: was driven by the deliberate targeting of its productive capacity.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="B"> B: was enabled by institutional frameworks that allowed economic restructuring.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="C"> C: was caused primarily by widespread disease within the workforce.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="D"> D: was facilitated by a production system that did not rely on centralisation.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="E"> E: was the result of a single catastrophic natural disaster.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="F"> F: was accelerated by the introduction of tariffs on imported goods.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="G"> G: was characterised by the systematic salvage and reuse of building materials.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q23" value="H"> H: was preceded by a period of sustained population growth.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-24">
+            <p class="q-prompt"><strong>Question 24</strong>: The resilience of the Flemish cloth towns []</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="A"> A: was driven by the deliberate targeting of its productive capacity.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="B"> B: was enabled by institutional frameworks that allowed economic restructuring.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="C"> C: was caused primarily by widespread disease within the workforce.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="D"> D: was facilitated by a production system that did not rely on centralisation.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="E"> E: was the result of a single catastrophic natural disaster.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="F"> F: was accelerated by the introduction of tariffs on imported goods.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="G"> G: was characterised by the systematic salvage and reuse of building materials.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q24" value="H"> H: was preceded by a period of sustained population growth.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-25">
+            <p class="q-prompt"><strong>Question 25</strong>: The transition of London's economy []</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="A"> A: was driven by the deliberate targeting of its productive capacity.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="B"> B: was enabled by institutional frameworks that allowed economic restructuring.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="C"> C: was caused primarily by widespread disease within the workforce.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="D"> D: was facilitated by a production system that did not rely on centralisation.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="E"> E: was the result of a single catastrophic natural disaster.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="F"> F: was accelerated by the introduction of tariffs on imported goods.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="G"> G: was characterised by the systematic salvage and reuse of building materials.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q25" value="H"> H: was preceded by a period of sustained population growth.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-26">
+            <p class="q-prompt"><strong>Question 26</strong>: The urban decline of Ostia []</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="A"> A: was driven by the deliberate targeting of its productive capacity.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="B"> B: was enabled by institutional frameworks that allowed economic restructuring.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="C"> C: was caused primarily by widespread disease within the workforce.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="D"> D: was facilitated by a production system that did not rely on centralisation.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="E"> E: was the result of a single catastrophic natural disaster.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="F"> F: was accelerated by the introduction of tariffs on imported goods.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="G"> G: was characterised by the systematic salvage and reuse of building materials.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q26" value="H"> H: was preceded by a period of sustained population growth.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-27">
+            <p class="q-prompt"><strong>Question 27</strong>: A description of a technique used to assess consciousness levels in non-responsive patients.</p>
+            
+              <input type="text" class="q-input" id="q27" name="q27" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-28">
+            <p class="q-prompt"><strong>Question 28</strong>: A philosophical objection to Integrated Information Theory concerning the possible consciousness of non-biological systems.</p>
+            
+              <input type="text" class="q-input" id="q28" name="q28" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-29">
+            <p class="q-prompt"><strong>Question 29</strong>: An account of how one theory fails to address the fundamental question of why subjective experience exists.</p>
+            
+              <input type="text" class="q-input" id="q29" name="q29" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-30">
+            <p class="q-prompt"><strong>Question 30</strong>: A reference to the potential ethical consequences of a complete scientific understanding of consciousness.</p>
+            
+              <input type="text" class="q-input" id="q30" name="q30" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-31">
+            <p class="q-prompt"><strong>Question 31</strong>: A comparison of the explanatory strengths of two major theories of consciousness.</p>
+            
+              <input type="text" class="q-input" id="q31" name="q31" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-32">
+            <p class="q-prompt"><strong>Question 32</strong>: A statement that the degree of integrated information in a simple electronic device is essentially zero.</p>
+            
+              <input type="text" class="q-input" id="q32" name="q32" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-33">
+            <p class="q-prompt"><strong>Question 33</strong>: A proposal regarding the possible extension of conscious experience beyond the brain.</p>
+            
+              <input type="text" class="q-input" id="q33" name="q33" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-34">
+            <p class="q-prompt"><strong>Question 34</strong>: In IIT, the symbol Φ is used to denote the amount of [integrated information] in a physical system.</p>
+            
+              <input type="text" class="q-input" id="q34" name="q34" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-35">
+            <p class="q-prompt"><strong>Question 35</strong>: The 'qualitative structure' of integrated information is described as having a distinct [shape] in a high-dimensional space.</p>
+            
+              <input type="text" class="q-input" id="q35" name="q35" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-36">
+            <p class="q-prompt"><strong>Question 36</strong>: Massimini's PCI technique uses a magnetic pulse and [electroencephalography] to measure brain responses.</p>
+            
+              <input type="text" class="q-input" id="q36" name="q36" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-37">
+            <p class="q-prompt"><strong>Question 37</strong>: Integrated Information Theory has been more influential than Global Workspace Theory in clinical settings.</p>
+            
+              <input type="text" class="q-input" id="q37" name="q37" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-38">
+            <p class="q-prompt"><strong>Question 38</strong>: The author believes that the 'hard problem' of consciousness is now solvable using existing scientific methods.</p>
+            
+              <input type="text" class="q-input" id="q38" name="q38" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-39">
+            <p class="q-prompt"><strong>Question 39</strong>: Critics of IIT claim that it has failed to provide detailed explanations of qualitative differences between conscious experiences.</p>
+            
+              <input type="text" class="q-input" id="q39" name="q39" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-40">
+            <p class="q-prompt"><strong>Question 40</strong>: The Global Workspace Theory provides a complete answer to the question of why consciousness accompanies certain neural processes.</p>
+            
+              <input type="text" class="q-input" id="q40" name="q40" placeholder="Your answer...">
+            
+          </div>
+        
+        <button type="button" class="btn-submit" onclick="checkAnswers()" style="width:100%;">Submit Reading Test</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="result-modal">
+    <div class="modal-box">
+      <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">Reading Test Results</h2>
+      <p id="score-summary" style="font-size: 16px; color: #475569; margin-bottom: 20px;"></p>
+      <button class="btn-submit" onclick="document.getElementById('result-modal').style.display='none'">Close</button>
+    </div>
+  </div>
+
+  <script>
+    var answersKey = {"1":"FALSE","2":"TRUE","3":"FALSE","4":"TRUE","5":"NOT GIVEN","6":"cognitive flexibility","7":"personally significant tasks","8":"recovery","9":"resilience","10":"C","11":"B","12":"B","13":"C","14":"B","15":"D","16":"A","17":"C","18":"D","19":"E","20":"C","21":"B","22":"C","23":"A","24":"D","25":"B","26":"G","27":"C","28":"D","29":"F","30":"H","31":"G","32":"B","33":"G","34":"integrated information","35":"shape","36":"electroencephalography","37":"NOT GIVEN","38":"NO","39":"YES","40":"NO"};
+    var testQuestions = [{"id":1,"prompt":"Early research into extreme-environment psychology was based entirely on personal narratives of survival.","correctAnswer":"FALSE"},{"id":2,"prompt":"The 'Resilience Reservoir' model was developed at a single European research institution.","correctAnswer":"TRUE"},{"id":3,"prompt":"Crew members on the International Space Station showed consistent psychological performance throughout their missions.","correctAnswer":"FALSE"},{"id":4,"prompt":"The Oslo study found that sleep disruption in Antarctic crews affected teamwork as well as individual cognition.","correctAnswer":"TRUE"},{"id":5,"prompt":"Dr. Marchetti's research was conducted exclusively at a field site in North America.","correctAnswer":"NOT GIVEN"},{"id":6,"prompt":"The 'Resilience Reservoir' model describes psychological resources as finite. These resources include [cognitive flexibility], the capacity to regulate emotions, access to social support, and physical wellbeing.","correctAnswer":"cognitive flexibility"},{"id":7,"prompt":"The model suggests that restorative activities such as obtaining adequate sleep and engaging in [personally significant tasks] can replenish these resources.","correctAnswer":"personally significant tasks"},{"id":8,"prompt":"However, if stress continues without sufficient [recovery], even resilient individuals may experience psychological breakdown.","correctAnswer":"recovery"},{"id":9,"prompt":"The model provides a useful framework for understanding why the [resilience] of individuals may alter over time.","correctAnswer":"resilience"},{"id":10,"prompt":"According to Paragraph E, what did the study at Concordia Research Station find regarding sleep disruption?","correctAnswer":"C"},{"id":11,"prompt":"What did Dr. Elena Marchetti observe about small, isolated groups in her simulated Mars missions research?","correctAnswer":"B"},{"id":12,"prompt":"Which of the following slower-down methods for 'social thinning' is highlighted in Dr. Marchetti's findings?","correctAnswer":"B"},{"id":13,"prompt":"What did the research published during the COVID-19 pandemic confirm about protective factors?","correctAnswer":"C"},{"id":14,"prompt":"A reference to a change in infrastructure that directly contributed to urban economic decline.","correctAnswer":"B"},{"id":15,"prompt":"A comparison between rapid and gradual forms of urban industrial collapse.","correctAnswer":"D"},{"id":16,"prompt":"The identification of a weapon used in the destruction of an ancient city.","correctAnswer":"A"},{"id":17,"prompt":"An example of an urban economic system that demonstrated flexibility through decentralisation.","correctAnswer":"C"},{"id":18,"prompt":"A description of how industrial sites from the twentieth century have been preserved in their original state.","correctAnswer":"D"},{"id":19,"prompt":"A mention of the role of capital reallocation in successful urban economic transformation.","correctAnswer":"E"},{"id":20,"prompt":"According to the passage, what was the primary reason for Ostia's decline?","correctAnswer":"C"},{"id":21,"prompt":"What does the passage suggest about the Flemish guild system?","correctAnswer":"B"},{"id":22,"prompt":"How does Dr. Thornton's research contribute to the study of industrial decline?","correctAnswer":"C"},{"id":23,"prompt":"The destruction of Tell Hamoukar []","correctAnswer":"A"},{"id":24,"prompt":"The resilience of the Flemish cloth towns []","correctAnswer":"D"},{"id":25,"prompt":"The transition of London's economy []","correctAnswer":"B"},{"id":26,"prompt":"The urban decline of Ostia []","correctAnswer":"G"},{"id":27,"prompt":"A description of a technique used to assess consciousness levels in non-responsive patients.","correctAnswer":"C"},{"id":28,"prompt":"A philosophical objection to Integrated Information Theory concerning the possible consciousness of non-biological systems.","correctAnswer":"D"},{"id":29,"prompt":"An account of how one theory fails to address the fundamental question of why subjective experience exists.","correctAnswer":"F"},{"id":30,"prompt":"A reference to the potential ethical consequences of a complete scientific understanding of consciousness.","correctAnswer":"H"},{"id":31,"prompt":"A comparison of the explanatory strengths of two major theories of consciousness.","correctAnswer":"G"},{"id":32,"prompt":"A statement that the degree of integrated information in a simple electronic device is essentially zero.","correctAnswer":"B"},{"id":33,"prompt":"A proposal regarding the possible extension of conscious experience beyond the brain.","correctAnswer":"G"},{"id":34,"prompt":"In IIT, the symbol Φ is used to denote the amount of [integrated information] in a physical system.","correctAnswer":"integrated information"},{"id":35,"prompt":"The 'qualitative structure' of integrated information is described as having a distinct [shape] in a high-dimensional space.","correctAnswer":"shape"},{"id":36,"prompt":"Massimini's PCI technique uses a magnetic pulse and [electroencephalography] to measure brain responses.","correctAnswer":"electroencephalography"},{"id":37,"prompt":"Integrated Information Theory has been more influential than Global Workspace Theory in clinical settings.","correctAnswer":"NOT GIVEN"},{"id":38,"prompt":"The author believes that the 'hard problem' of consciousness is now solvable using existing scientific methods.","correctAnswer":"NO"},{"id":39,"prompt":"Critics of IIT claim that it has failed to provide detailed explanations of qualitative differences between conscious experiences.","correctAnswer":"YES"},{"id":40,"prompt":"The Global Workspace Theory provides a complete answer to the question of why consciousness accompanies certain neural processes.","correctAnswer":"NO"}];
+
+    function checkAnswers() {
+      var score = 0;
+      var results = [];
+      testQuestions.forEach(function(q) {
+        var userVal = "";
+        var radioChecked = document.querySelector('input[name="q' + q.id + '"]:checked');
+        if (radioChecked) {
+          userVal = radioChecked.value.trim();
+        } else {
+          var inputField = document.getElementById('q' + q.id);
+          if (inputField) userVal = inputField.value.trim();
+        }
+
+        var isOk = false;
+        var correctVal = String(q.correctAnswer || "").trim();
+        if (userVal && correctVal && userVal.toLowerCase() === correctVal.toLowerCase()) {
+          isOk = true;
+          score++;
+        }
+
+        results.push({
+          q: q.id,
+          user: userVal || "No Answer",
+          correct: correctVal,
+          ok: isOk
+        });
+
+        var field = document.getElementById('q' + q.id);
+        if (field) {
+          field.classList.remove('correct', 'incorrect');
+          field.classList.add(isOk ? 'correct' : 'incorrect');
+        }
+      });
+
+      var summaryEl = document.getElementById('score-summary');
+      if (summaryEl) {
+        summaryEl.textContent = 'You scored ' + score + ' out of ' + testQuestions.length;
+      }
+      var modalEl = document.getElementById('result-modal');
+      if (modalEl) modalEl.style.display = 'flex';
+
+      try {
+        if (window.__mistakeBankSaved) {
+          // Guard: already saved once this attempt
+        } else {
+          window.__mistakeBankSaved = true;
+          var wrongOnes = (results || []).filter(function(r) { return !r.ok; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Reading Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+          if (wrongOnes.length > 0) {
+            var authToken = '';
+            try {
+              var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+              if (rawAuth) {
+                var parsed = JSON.parse(rawAuth);
+                authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+              }
+            } catch(e){}
+            if (!authToken && window.parent && window.parent !== window) {
+              try {
+                var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+                if (pAuth) {
+                  var parsedP = JSON.parse(pAuth);
+                  authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+                }
+              } catch(e){}
+            }
+            fetch('/api/mistake-bank/save', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+              },
+              body: JSON.stringify({
+                module: 'reading',
+                testId: 1,
+                testName: 'Reading Test 1',
+                mistakes: wrongOnes
+              })
+            }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+          }
+        }
+      } catch(e) {
+        console.warn('[Mistake Bank] autoSave error:', e);
+      }
+    }
+  </script>
+</body>
+</html>

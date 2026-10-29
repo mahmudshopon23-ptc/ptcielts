@@ -1,7 +1,7 @@
 -- ====================================================================
 -- PTC IELTS MISTAKE BANK & MODULE ATTEMPTS SCHEMA (IDEMPOTENT & NON-DESTRUCTIVE)
 -- SAFE FOR REPEATED EXECUTION WITHOUT ANY DATA LOSS
--- NEVER DROPS, TRUNCATES, OR DELETES DATA FROM EXISTING TABLES
+-- NEVER DROPS, TRUNCATES, OR REMOVES DATA FROM EXISTING TABLES
 -- ====================================================================
 
 -- 1. Create mistake_bank table if not exists
@@ -44,35 +44,17 @@ CREATE INDEX IF NOT EXISTS idx_mistake_bank_created_at ON public.mistake_bank (c
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.mistake_bank ENABLE ROW LEVEL SECURITY;
 
--- Idempotent RLS Policies created without DROP statements
+-- Idempotent RLS Policies created safely without any DROP or DESTRUCTIVE statements
 DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM pg_policies 
-        WHERE tablename = 'mistake_bank' AND policyname = 'mistake_bank_owner_select'
+        WHERE tablename = 'mistake_bank' AND policyname = 'mistake_bank_owner_all'
     ) THEN
-        CREATE POLICY "mistake_bank_owner_select"
-            ON public.mistake_bank FOR SELECT
-            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE tablename = 'mistake_bank' AND policyname = 'mistake_bank_owner_update'
-    ) THEN
-        CREATE POLICY "mistake_bank_owner_update"
-            ON public.mistake_bank FOR UPDATE
+        CREATE POLICY "mistake_bank_owner_all"
+            ON public.mistake_bank FOR ALL
             USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
             WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE tablename = 'mistake_bank' AND policyname = 'mistake_bank_owner_delete'
-    ) THEN
-        CREATE POLICY "mistake_bank_owner_delete"
-            ON public.mistake_bank FOR DELETE
-            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
     END IF;
 END $$;
 
@@ -108,34 +90,16 @@ CREATE INDEX IF NOT EXISTS idx_module_attempts_created_at ON public.module_attem
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.module_attempts ENABLE ROW LEVEL SECURITY;
 
--- Idempotent RLS Policies created without DROP statements
+-- Idempotent RLS Policies created safely without any DROP or DESTRUCTIVE statements
 DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM pg_policies 
-        WHERE tablename = 'module_attempts' AND policyname = 'module_attempts_owner_select'
+        WHERE tablename = 'module_attempts' AND policyname = 'module_attempts_owner_all'
     ) THEN
-        CREATE POLICY "module_attempts_owner_select"
-            ON public.module_attempts FOR SELECT
-            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE tablename = 'module_attempts' AND policyname = 'module_attempts_owner_update'
-    ) THEN
-        CREATE POLICY "module_attempts_owner_update"
-            ON public.module_attempts FOR UPDATE
+        CREATE POLICY "module_attempts_owner_all"
+            ON public.module_attempts FOR ALL
             USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
             WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE tablename = 'module_attempts' AND policyname = 'module_attempts_owner_delete'
-    ) THEN
-        CREATE POLICY "module_attempts_owner_delete"
-            ON public.module_attempts FOR DELETE
-            USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
     END IF;
 END $$;

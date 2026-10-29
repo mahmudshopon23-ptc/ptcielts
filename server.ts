@@ -6647,7 +6647,50 @@ app.get("/api/course-cover", async (req, res) => {
   }
 });
 
-// Authenticated endpoint to serve sanitized reading tests (WITHOUT answers, evidence, explanations)
+async function loadPrivateReadingTestHtml(testNum: number): Promise<string | null> {
+  const padNum = testNum < 10 ? `0${testNum}` : `${testNum}`;
+  const possibleNames = [
+    `Test-${padNum}.html`,
+    `TEST-${testNum}.html`,
+    `Test-${testNum}.html`
+  ];
+
+  // 1. Try Supabase Storage private bucket 'ptc-reading' with service role key
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+      const adminClient = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      for (const fn of possibleNames) {
+        const { data, error } = await adminClient.storage.from("ptc-reading").download(fn);
+        if (!error && data) {
+          const text = await data.text();
+          if (text) return text;
+        }
+      }
+    } catch (storageErr) {
+      // ignore
+    }
+  }
+
+  // 2. Server-side private directory fallback
+  const secureDir = path.join(process.cwd(), "secure_storage", "reading");
+  for (const fn of possibleNames) {
+    const filePath = path.join(secureDir, fn);
+    if (fs.existsSync(filePath)) {
+      try {
+        return fs.readFileSync(filePath, "utf-8");
+      } catch (readErr) {
+        console.error(`[Reading Storage] Failed reading secure file ${filePath}:`, readErr);
+      }
+    }
+  }
+
+  return null;
+}
+
+// Authenticated endpoint to serve sanitized reading tests or HTML test page with auto-save hook
 app.get("/api/reading-test/:id", async (req, res) => {
   const rawId = req.params.id;
   const testNum = parseInt(rawId, 10);
@@ -6662,13 +6705,118 @@ app.get("/api/reading-test/:id", async (req, res) => {
     return res.status(entitlement.status || 403).json({ error: entitlement.error || "Upgrade required" });
   }
 
-  const testData = getSanitizedReadingTest(testNum);
-  if (!testData) {
+  // If client specifically requests JSON (e.g. from React SPA fetch with Accept: application/json)
+  const isJsonPreferred = req.query.format === "json" || (req.headers.accept && req.headers.accept.includes("application/json") && !req.headers.accept.includes("text/html"));
+
+  if (isJsonPreferred) {
+    const testData = getSanitizedReadingTest(testNum);
+    if (!testData) {
+      return res.status(404).json({ error: `Reading test ${testNum} content not found.` });
+    }
+    res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+    return res.json({ success: true, ...testData });
+  }
+
+  // Otherwise, serve full Reading Test HTML page containing the exact auto-save hook
+  let html = await loadPrivateReadingTestHtml(testNum);
+  if (!html) {
     return res.status(404).json({ error: `Reading test ${testNum} content not found.` });
   }
 
+  // Ensure HTML always contains auto-save call to /api/mistake-bank/save even if fetched from older storage
+  if (!html.includes("/api/mistake-bank/save")) {
+    const autoSnippet = `
+<script>
+(function() {
+  var origCheckAnswers = window.checkAnswers;
+  if (typeof origCheckAnswers === 'function') {
+    window.checkAnswers = function() {
+      var ret = origCheckAnswers.apply(this, arguments);
+      try {
+        if (window.__mistakeBankSaved) return ret;
+        var rawMistakes = [];
+        if (typeof results !== 'undefined' && Array.isArray(results)) {
+          rawMistakes = results.filter(function(r) { return !r.ok; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Reading Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+        } else if (typeof resultsData !== 'undefined' && Array.isArray(resultsData)) {
+          rawMistakes = resultsData.filter(function(r) { return !r.isCorrect; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Reading Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+        } else if (typeof testQuestions !== 'undefined' && Array.isArray(testQuestions)) {
+          rawMistakes = testQuestions.map(function(q) {
+            var input = document.getElementById('q' + q.id);
+            var val = input ? input.value : '';
+            return {
+              questionNo: String(q.id),
+              prompt: 'Reading Question ' + q.id,
+              userAnswer: String(val || 'No Answer'),
+              correctAnswer: String(q.correctAnswer || '')
+            };
+          });
+        }
+        if (rawMistakes.length > 0) {
+          window.__mistakeBankSaved = true;
+          var authToken = '';
+          try {
+            var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+            if (rawAuth) {
+              var parsed = JSON.parse(rawAuth);
+              authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+            }
+          } catch(e){}
+          if (!authToken && window.parent && window.parent !== window) {
+            try {
+              var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+              if (pAuth) {
+                var parsedP = JSON.parse(pAuth);
+                authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+              }
+            } catch(e){}
+          }
+          fetch('/api/mistake-bank/save', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+            },
+            body: JSON.stringify({
+              module: 'reading',
+              testId: ${testNum},
+              testName: 'Reading Test ' + ${testNum},
+              mistakes: rawMistakes
+            })
+          }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+        }
+      } catch(e) {
+        console.warn('[Mistake Bank] autoSave error:', e);
+      }
+      return ret;
+    };
+  }
+})();
+</script>
+`;
+    if (html.includes("</body>")) {
+      html = html.replace("</body>", autoSnippet + "</body>");
+    } else {
+      html += autoSnippet;
+    }
+  }
+
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
-  return res.json({ success: true, ...testData });
+  return res.send(html);
 });
 
 // Authenticated endpoint to submit reading test answers, score server-side, and return results + explanations

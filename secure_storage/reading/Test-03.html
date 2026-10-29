@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Test 03</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+    .header { background: #0052cc; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .container { display: flex; max-width: 1400px; margin: 0 auto; height: calc(100vh - 60px); overflow: hidden; }
+    .passage-panel { flex: 1; padding: 24px; overflow-y: auto; border-right: 1px solid #e2e8f0; background: #fff; }
+    .question-panel { flex: 1; padding: 24px; overflow-y: auto; background: #f8fafc; }
+    .passage-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    .passage-subtitle { font-size: 14px; color: #64748b; margin-bottom: 20px; font-style: italic; }
+    .paragraph { margin-bottom: 16px; font-size: 15px; }
+    .paragraph strong { color: #0052cc; margin-right: 6px; }
+    .q-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .q-prompt { font-weight: 600; font-size: 14px; margin-bottom: 10px; color: #1e293b; }
+    .q-input { width: 100%; max-width: 320px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .q-input.correct { border-color: #22c55e; background-color: #f0fdf4; color: #15803d; }
+    .q-input.incorrect { border-color: #ef4444; background-color: #fef2f2; color: #b91c1c; }
+    .btn-submit { background: #0052cc; color: #fff; font-weight: 700; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; margin-top: 16px; }
+    .btn-submit:hover { background: #0041a3; }
+    #result-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; }
+    .modal-box { background: #fff; padding: 28px; border-radius: 16px; max-width: 480px; width: 90%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Reading Test 03</h1>
+    <button class="btn-submit" id="deliver-button" onclick="checkAnswers()">Deliver Test</button>
+  </div>
+  <div class="container">
+    <div class="passage-panel" id="passage-view">
+      
+        <div class="passage-block" id="passage-1">
+          <h2 class="passage-title">The Economics of Biomimicry: Learning from Nature's Design Patents</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> For most of human history, technological innovation has proceeded through a combination of trial and error, theoretical insight, and occasional serendipity. A relatively recent addition to this repertoire is biomimicry — the practice of drawing inspiration from biological structures, processes, and systems to solve human engineering challenges. The term was popularised by the science writer Janine Benyus in her 1997 book *Biomimicry: Innovation Inspired by Nature*, but the underlying approach has a much longer pedigree. The aerodynamic principles that enable modern aviation, for example, were anticipated by the wing morphology of birds; the hook-and-loop fastener known commercially as Velcro was directly inspired by the burrs that cling to animal fur; and the self-cleaning properties of certain building materials derive from the microstructure of lotus leaves. What was once an intuitive, unsystematic practice has, over the past two decades, become a formalised discipline with its own research institutes, design methodologies, and increasingly, its own economic logic.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The economic case for biomimicry rests on a striking observation: after approximately 3.8 billion years of evolution by natural selection, biological organisms have already solved many of the engineering problems that human industries continue to grapple with. They have done so using materials and energy with extraordinary efficiency, producing minimal waste, and operating within circular metabolic systems where one organism's output serves as another's input. A spider's silk, for instance, is stronger by weight than steel and more elastic than Kevlar, yet it is produced at ambient temperature and pressure from aqueous protein solutions — conditions that human manufacturing processes cannot remotely approach. A leaf converts sunlight into chemical energy with a quantum efficiency that photovoltaic panels have only recently begun to approach. These biological solutions are, in effect, nature's design patents, and they are available for study at negligible licensing cost.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> Despite this apparent advantage, the adoption of biomimetic approaches in commercial industry has been slower than early proponents anticipated. A comprehensive analysis published in the *Journal of Cleaner Production* in 2021 examined the commercial trajectory of biomimetic innovations over the previous two decades and identified several recurrent barriers. The most significant of these was the 'translation problem': biological principles are typically described in the language of ecology, physiology, and evolutionary biology, whereas engineering design requires quantitative specifications, material properties, and manufacturing protocols. Bridging this linguistic and conceptual gap demands interdisciplinary teams that many firms lack the resources to assemble. A second barrier concerns scalability. A biological mechanism that functions effectively at the microscale — such as the water-repellent surface of a lotus leaf — may not translate directly to macroscopic applications, and the engineering required to manufacture biomimetic structures at industrial scale often proves prohibitively expensive.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> Nevertheless, the economic incentives driving biomimicry are strengthening. One major factor is the rising cost of raw materials and energy. As commodity prices increase, the efficiency advantages inherent in biological designs become more economically attractive. The cement industry, for example, accounts for approximately 8% of global carbon dioxide emissions, largely because the production of ordinary Portland cement requires heating limestone to temperatures exceeding 1,400 degrees Celsius. Researchers at the University of Colorado Boulder have developed a biomimetic cement that mimics the way marine organisms such as corals and molluscs produce calcium carbonate structures at ambient temperatures, potentially reducing energy consumption by 70% or more. If this technology can be scaled commercially, the economic savings would be substantial.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> A second economic driver is the growing regulatory pressure to reduce waste and pollution. Linear economic models — take, make, dispose — are increasingly subject to taxation, restriction, and reputational cost. Biomimetic approaches often align with circular economy principles, because biological systems generate no net waste; all byproducts are metabolised within the system. The concept of 'industrial symbiosis', where the waste output of one manufacturing process becomes the feedstock for another, directly mirrors ecological nutrient cycling. Kalundborg Symbiosis in Denmark, a network of industrial facilities that exchange waste heat, steam, water, and byproducts, has demonstrated that such arrangements can reduce costs, generate new revenue streams, and buffer participating companies against resource price volatility.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The construction and architecture sectors have been particularly fertile ground for biomimetic innovation. The Eastgate Centre in Harare, Zimbabwe, designed by the architect Mick Pearce, uses a ventilation system modelled on the structure of termite mounds. Termite colonies maintain stable internal temperatures despite external fluctuations of up to 30 degrees Celsius through a system of carefully oriented tunnels that regulate airflow by passive means. The Eastgate Centre employs the same principle, consuming only 10% of the energy that a conventional air-conditioned building of equivalent size would require. The savings on energy infrastructure alone recouped the additional design costs within five years of operation. Similar principles have been applied in the design of data centres, which generate enormous quantities of heat, and in the emerging field of 'bio-facades' — building surfaces covered with living algae or moss that provide insulation, shade, and even biofuel production.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> The manufacturing sector is also beginning to embrace biomimetic principles in material science. The adhesive produced by mussels, which enables them to attach firmly to underwater surfaces despite constant wave action, has inspired a new generation of surgical adhesives that can seal wounds in wet, dynamic biological environments without the toxicity associated with conventional chemical glues. Researchers at the Massachusetts Institute of Technology have developed a waterproof adhesive based on the mussel's protein chemistry that achieves bonding strengths comparable to synthetic cyanoacrylates while maintaining biocompatibility. The commercial market for such adhesives, driven by an ageing population and increasing surgical volumes, is estimated to exceed $3 billion annually by 2030.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> Critics of the biomimicry movement argue that its economic potential is frequently overstated. They point out that many celebrated biomimetic products, such as self-cleaning paints and façade coatings based on the lotus effect, have captured only niche market segments rather than transforming entire industries. They also note that natural selection optimises for fitness within specific ecological niches, not for human economic criteria such as cost, durability, or manufacturability. A termite mound's ventilation system functions beautifully in the Zimbabwean climate, but replicating its performance in a glass-and-steel high rise in a temperate zone requires substantial modification and additional energy inputs. The question, critics contend, is not whether nature provides elegant solutions, but whether those solutions can be manufactured at a cost that competes with established industrial alternatives.</p>
+          
+
+            <p class="paragraph"><strong>[I]</strong> Proponents acknowledge these challenges but maintain that the trajectory is positive. The field has moved from isolated curiosity-driven projects towards systematic institutional investment. The European Union's Horizon Europe research programme has allocated significant funding to biomimetic research, and networks such as the Biomimicry Institute and the Bioinspired Materials Institute are building the interdisciplinary infrastructure necessary to address the translation problem. As climate change accelerates the need for resource-efficient technologies, and as computational modelling tools become sophisticated enough to simulate biological systems at multiple scales, the economic logic of biomimicry is likely to become increasingly compelling. Whether it will fulfil its proponents' grandest visions remains an open question, but the direction of travel is unmistakable.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-2">
+          <h2 class="passage-title">The Digital Divide: Persistence, Consequences, and the Path to Equity</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> When the term 'digital divide' first entered public discourse in the mid-1990s, it referred principally to a binary distinction between those who had access to computers and the internet and those who did not. Early policy interventions focused heavily on infrastructure deployment — laying cables, establishing community technology centres, and subsidising hardware purchases. Two decades later, the global landscape of digital access has been transformed. According to the International Telecommunication Union, the proportion of households with internet access in developed countries reached 89% by 2022, and even in the least developed countries, mobile broadband coverage extends to approximately 80% of the population. Yet the persistence of digital inequality in new forms has forced researchers to reconceptualise the digital divide as a far more complex and multidimensional phenomenon than its original formulation suggested.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> Contemporary scholarship distinguishes between three levels of digital inequality. The first level concerns physical access to devices and connectivity — the dimension that dominated early policy efforts. The second level focuses on digital skills and usage patterns: even when access is available, significant disparities exist in the capacity to use digital technologies effectively. The third and most recently recognised level concerns the tangible outcomes that different groups achieve through their digital engagement. An individual may have excellent connectivity and strong technical skills, yet still derive less benefit from digital participation due to factors such as social network composition, algorithmic discrimination, or the design of digital platforms themselves. This three-level framework, developed principally by the sociologist Jan van Dijk of the University of Twente, has shifted attention from the mere presence of technology to the conditions under which technology delivers meaningful benefits.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> Evidence for the persistence of second-level digital divides is substantial. Large-scale surveys conducted across European Union member states by Eurostat have consistently found that age, educational attainment, and occupational category are strong predictors of digital skills proficiency. Among adults aged 65–74 in the EU, only 35% possess basic digital skills, compared with 92% of those aged 16–24. More surprisingly, these gaps have not narrowed over time; if anything, the skill gradient has steepened as digital technologies have become more complex. The emergence of artificial intelligence tools, data analytics platforms, and cloud-based workflow systems has created new skill demands that disproportionately benefit those who already have strong digital foundations, a phenomenon that researchers term 'digital deepening' — the tendency of technological advance to widen rather than close existing skill gaps.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The third-level digital divide — disparities in outcomes — has attracted growing attention from researchers concerned with social justice. A study published in the *Journal of Communication* examined the online job search outcomes of unemployed workers in the United States, controlling for educational background, prior work experience, and geographic location. The researchers found that African American job seekers received significantly fewer callbacks than equally qualified white job seekers when both used the same online platforms, suggesting that algorithmic filtering and employer search practices embedded racial biases into ostensibly neutral digital systems. Similarly, research on credit scoring algorithms has revealed that certain demographic groups systematically receive lower creditworthiness assessments, not because of their financial behaviour, but because the training data used to develop these algorithms encoded historical patterns of discrimination. The digital divide, in this view, is not merely a problem of access or skills but a mechanism through which existing social inequalities are reproduced and amplified within digital environments.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> Educational settings provide a particularly vivid illustration of how digital divides operate across multiple levels. During the COVID-19 pandemic, the rapid shift to remote learning exposed the material dimensions of the first-level divide: students lacking reliable internet connections or adequate devices were simply excluded from schooling. Yet even among students with equivalent access, substantial disparities emerged. Research conducted by the OECD analysed the learning outcomes of 15-year-old students across 38 countries during the pandemic period and found that the variance in educational achievement was better explained by differences in digital learning strategies and home support environments than by hardware access alone. Students whose families actively mediated their digital engagement — discussing content, setting boundaries, and providing contextual knowledge — achieved significantly better outcomes than those left to navigate digital learning independently, even when the latter had superior technology. This finding underscores the importance of what researchers call 'digital parenting' as a factor in educational inequality, and it highlights the inadequacy of policies that focus exclusively on device distribution.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The geography of the digital divide has also shifted in significant ways. While urban-rural disparities in basic connectivity have narrowed in many developed countries, a new spatial dimension has emerged: the divide between locations with high-capacity broadband and those with only basic connectivity. This distinction matters because bandwidth-intensive applications — high-definition video conferencing, cloud-based collaborative software, real-time data visualisation — are increasingly central to economic participation, education, and healthcare. A 2023 report from the Federal Communications Commission in the United States found that while 96% of urban households had access to broadband meeting the agency's minimum speed threshold, only 74% of rural households did, and the gap widened considerably at higher speed thresholds. Moreover, rural areas are disproportionately served by a single provider, limiting consumer choice and allowing higher prices — a phenomenon sometimes described as a 'digital exclusion premium' in which those with the least connectivity pay the most for it.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Addressing the multidimensional digital divide requires policy frameworks that match its complexity. Countries that have made the most progress — such as Estonia, South Korea, and Finland — have adopted integrated strategies that simultaneously address infrastructure, skills, and outcomes. Estonia's approach is instructive: the government established a nationwide digital identity system, mandated digital literacy education from primary school onwards, and invested in public-private partnerships that ensured universal broadband access by the early 2000s. Crucially, these policies were designed with explicit attention to equity, including free digital skills training for older adults, subsidised connectivity for low-income households, and the adaptation of government services to multiple languages and ability levels. The result has been not merely high rates of digital participation but relatively narrow outcome disparities across demographic groups.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> Yet even these success stories face emerging challenges. The rapid deployment of artificial intelligence systems in public administration, hiring, credit assessment, and criminal justice raises new concerns about algorithmic fairness that existing policy frameworks are poorly equipped to address. AI systems trained on data that reflect historical inequalities risk perpetuating those inequalities at scale, creating what the legal scholar Danielle Keats Citron has termed 'technological due process' problems. As the digital divide evolves from a problem of access to a problem of algorithmic justice, the policy toolkit must evolve correspondingly. The foundational insight of digital divide research — that technology alone does not solve social inequality — remains as relevant as ever, but the specific mechanisms through which inequality operates in digital environments continue to multiply and transform.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-3">
+          <h2 class="passage-title">The Cognitive Neuroscience of Language Acquisition</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> The human capacity for language is one of the most remarkable and puzzling features of our species. Unlike the communication systems of other animals, human language exhibits a property known as discrete infinity: a finite set of elements — words and grammatical rules — can generate an infinite number of distinct expressions. Understanding how the brain enables this capacity has been a central objective of cognitive neuroscience for more than a century. The terrain is complicated by the fact that language is not a unitary function but a constellation of interrelated processes — phonological, syntactic, semantic, and pragmatic — each of which may draw on partially distinct neural substrates. Contemporary research has moved beyond the classical debate between localisationist and holist views, embracing instead a sophisticated model of distributed neural networks that interact dynamically across temporal and spatial scales.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The classical model of language in the brain, established in the nineteenth century by the physicians Paul Broca and Carl Wernicke, identified two principal language regions: Broca's area, located in the left inferior frontal gyrus, associated with speech production and syntactic processing; and Wernicke's area, in the left superior temporal gyrus, associated with language comprehension. The standard account held that damage to Broca's area produced expressive aphasia — difficulty producing grammatical speech despite intact comprehension — while damage to Wernicke's area produced receptive aphasia — fluent but meaningless speech with impaired comprehension. This dual-centre model dominated neurolinguistics for over a century and remains influential in clinical education. However, advances in neuroimaging have substantially revised this picture. It is now clear that both Broca's and Wernicke's areas participate in a wider network of regions, and that the classical aphasia syndromes can arise from damage to subcortical white matter tracts that connect these regions, rather than from damage to the cortical areas themselves. The arcuate fasciculus, a bundle of nerve fibres connecting the temporal and frontal lobes, has emerged as particularly critical: disruption of this tract produces conduction aphasia, in which patients can comprehend language and produce speech but cannot repeat spoken language accurately.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> The question of how language is acquired in infancy has generated one of the most enduring controversies in cognitive science. The nativist position, most forcefully articulated by Noam Chomsky, holds that human infants are born with an innate language faculty — a 'universal grammar' — that constrains the range of possible human languages and enables rapid acquisition from limited input. Against this, empiricist and usage-based approaches argue that language acquisition is driven by domain-general learning mechanisms — pattern recognition, statistical learning, and social cognition — that operate on the linguistic input the child receives. The debate has been polarised, but recent evidence increasingly supports a synthesis. Neuroimaging studies of infants have revealed that even before birth, the human brain is pre-configured with certain biases that favour linguistic processing: neonates show left-hemisphere specialisation for speech sounds compared with non-speech sounds of equivalent acoustic complexity. This suggests an innate predisposition for language. Yet the same studies demonstrate that the precise organisation of language networks is profoundly shaped by experience: the brains of infants raised in bilingual environments process language differently from those raised in monolingual environments, even before the onset of productive speech.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> A powerful experimental paradigm for investigating the neural bases of language acquisition is the study of 'artificial grammar learning', in which participants are exposed to strings of stimuli generated by a set of rules and later tested on their ability to distinguish novel rule-following strings from rule-violating ones. Functional neuroimaging studies using this paradigm have revealed that the brain regions engaged during artificial grammar learning overlap substantially with those involved in natural language processing, including Broca's area and the basal ganglia. Crucially, these studies have demonstrated that implicit learning — acquiring knowledge about the underlying rules without conscious awareness — recruits different neural circuits than explicit learning. Implicit learning of grammatical patterns activates the basal ganglia and supplementary motor area, while explicit rule learning engages the dorsolateral prefrontal cortex and hippocampus. This dissociation has important implications for understanding developmental language disorders: children with specific language impairment, who struggle to acquire grammatical rules despite normal intelligence and hearing, show abnormalities in the basal ganglia circuits associated with implicit learning, while their explicit learning capacities remain intact.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> The role of sleep in language acquisition has attracted increasing research attention. It has long been known that sleep consolidates declarative memories — facts and events — but its role in the acquisition of procedural skills, including language, is less widely appreciated. A series of experiments conducted by Dr. Rebecca Gómez at the University of Arizona examined the effect of sleep on infants' ability to extract grammatical patterns from artificial languages. Infants aged twelve months were exposed to a continuous stream of nonsense syllables containing an underlying statistical structure. Those who napped within four hours of exposure showed significantly better recognition of the grammatical structure when tested twenty-four hours later, compared with those who did not nap. Electroencephalographic recordings during sleep revealed that the infants who learned showed characteristic patterns of slow-wave activity and sleep spindles — oscillations in brain activity associated with memory consolidation. These findings suggest that sleep plays an active role in the extraction of linguistic regularities from the input stream, a process that may be critical for real-world language acquisition.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The advent of representational similarity analysis (RSA), a computational technique that compares patterns of neural activity across different conditions, has opened new avenues for investigating how the brain represents linguistic meaning. Traditional neuroimaging analysis identifies regions that respond more strongly to one type of stimulus than another, but RSA goes further, asking whether the *pattern* of neural activity across a region is similar when a participant processes related meanings. In a landmark study, researchers at the University of California, Berkeley used RSA to examine neural activity while participants listened to naturalistic stories. They found that the semantic content of the stories could be decoded from distributed patterns of activity across multiple cortical regions, including the angular gyrus, the anterior temporal lobe, and the posterior cingulate cortex. Moreover, the similarity structure of neural representations — which concepts cluster together in neural space — mirrored the similarity structure derived from computational models of word meaning, suggesting that the brain organises semantic knowledge in ways that are consistent across individuals.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Despite these advances, significant challenges remain. One of the most pressing concerns the integration of different levels of linguistic analysis. How does the brain simultaneously process the sound structure, the grammatical organisation, and the meaning of a spoken sentence within the milliseconds required for fluent conversation? Current models propose that language processing occurs through interactive processing across multiple timescales, with predictions flowing bidirectionally between levels — higher-level syntactic and semantic information constraining lower-level phonological processing, and vice versa. This predictive coding framework, initially developed in visual neuroscience, is increasingly being applied to language, but the specific neural mechanisms that implement these interactions remain poorly understood. Another unresolved question concerns the relationship between language and other cognitive domains. The degree to which language functions are subserved by dedicated neural machinery, as opposed to domain-general cognitive systems, continues to be hotly debated, and the answer may differ across different components of language.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> What emerges from the accumulated evidence is a picture of language as both biologically prepared and environmentally shaped. The human brain comes equipped with predispositions that channel linguistic development, but the specific form that development takes is deeply influenced by the linguistic environment. Neural plasticity — the brain's capacity to reorganise itself in response to experience — is especially pronounced during early childhood, a period now recognised as a 'sensitive period' for language acquisition. Yet the closing of this sensitive period is not absolute; adults can and do acquire new languages, though typically with greater effort and different neural engagement than children. Understanding the neural mechanisms that constrain and enable language acquisition across the lifespan remains one of the most important challenges for cognitive neuroscience, with implications ranging from educational practice to the treatment of language disorders and the development of artificial language systems.</p>
+          
+        </div>
+      
+    </div>
+    <div class="question-panel" id="questions-view">
+      <form id="reading-form" onsubmit="event.preventDefault(); checkAnswers();">
+        
+          <div class="q-item" id="q-block-1">
+            <p class="q-prompt"><strong>Question 1</strong>: The term 'biomimicry' was brought into widespread use by Janine Benyus in a book published in ______________.</p>
+            
+              <input type="text" class="q-input" id="q1" name="q1" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-2">
+            <p class="q-prompt"><strong>Question 2</strong>: The hook-and-loop fastener Velcro was inspired by the ______________ that attach to animal fur.</p>
+            
+              <input type="text" class="q-input" id="q2" name="q2" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-3">
+            <p class="q-prompt"><strong>Question 3</strong>: Spider silk is stronger than steel by weight and also more ______________ than Kevlar.</p>
+            
+              <input type="text" class="q-input" id="q3" name="q3" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-4">
+            <p class="q-prompt"><strong>Question 4</strong>: A significant obstacle to commercial biomimicry is the ______________ between biological and engineering terminology.</p>
+            
+              <input type="text" class="q-input" id="q4" name="q4" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-5">
+            <p class="q-prompt"><strong>Question 5</strong>: Marine organisms such as corals produce calcium carbonate structures at ______________, unlike cement production which requires extremely high temperatures. ---</p>
+            
+              <input type="text" class="q-input" id="q5" name="q5" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-6">
+            <p class="q-prompt"><strong>Question 6</strong>: The adoption of biomimetic approaches in industry has been faster than early supporters expected.</p>
+            
+              <input type="text" class="q-input" id="q6" name="q6" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-7">
+            <p class="q-prompt"><strong>Question 7</strong>: The high price of energy and raw materials is making biomimetic designs more economically viable.</p>
+            
+              <input type="text" class="q-input" id="q7" name="q7" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-8">
+            <p class="q-prompt"><strong>Question 8</strong>: The Eastgate Centre in Harare cost more to build than a conventional building of the same size.</p>
+            
+              <input type="text" class="q-input" id="q8" name="q8" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-9">
+            <p class="q-prompt"><strong>Question 9</strong>: Critics believe that biomimicry will eventually transform most major manufacturing industries.</p>
+            
+              <input type="text" class="q-input" id="q9" name="q9" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-10">
+            <p class="q-prompt"><strong>Question 10</strong>: The Eastgate Centre's unique ventilation system was designed to replicate the structure of bee hives.</p>
+            
+              <input type="text" class="q-input" id="q10" name="q10" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-11">
+            <p class="q-prompt"><strong>Question 11</strong>: The extra design costs of the Eastgate Centre were recovered within five years of its opening.</p>
+            
+              <input type="text" class="q-input" id="q11" name="q11" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-12">
+            <p class="q-prompt"><strong>Question 12</strong>: Mussels produce an adhesive that can bond securely even in wet environments.</p>
+            
+              <input type="text" class="q-input" id="q12" name="q12" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-13">
+            <p class="q-prompt"><strong>Question 13</strong>: Critics point out that natural selection does not design organisms to meet human economic standards such as durability.</p>
+            
+              <input type="text" class="q-input" id="q13" name="q13" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-14">
+            <p class="q-prompt"><strong>Question 14</strong>: An example of a country that has successfully reduced digital inequality through coordinated policies.</p>
+            
+              <input type="text" class="q-input" id="q14" name="q14" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-15">
+            <p class="q-prompt"><strong>Question 15</strong>: The finding that racial bias can be embedded within digital platforms used for employment.</p>
+            
+              <input type="text" class="q-input" id="q15" name="q15" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-16">
+            <p class="q-prompt"><strong>Question 16</strong>: A framework that analyses digital inequality as having three distinct layers.</p>
+            
+              <input type="text" class="q-input" id="q16" name="q16" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-17">
+            <p class="q-prompt"><strong>Question 17</strong>: Evidence that digital skill gaps have grown wider as technology has advanced.</p>
+            
+              <input type="text" class="q-input" id="q17" name="q17" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-18">
+            <p class="q-prompt"><strong>Question 18</strong>: A description of a pricing disadvantage faced by populations with limited internet options.</p>
+            
+              <input type="text" class="q-input" id="q18" name="q18" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-19">
+            <p class="q-prompt"><strong>Question 19</strong>: A reference to the role of family involvement in determining digital learning outcomes. ---</p>
+            
+              <input type="text" class="q-input" id="q19" name="q19" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-20">
+            <p class="q-prompt"><strong>Question 20</strong>: What does the passage suggest about the original concept of the digital divide?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="A"> A. It was overly focused on differences between countries rather than within them
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="B"> B. It failed to anticipate the importance of mobile broadband access
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="C"> C. It was too narrow in its definition of what constitutes inequality
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="D"> D. It underestimated the speed at which connectivity gaps would close
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-21">
+            <p class="q-prompt"><strong>Question 21</strong>: What does the term 'digital deepening' refer to?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="A"> A. The increase in the number of people using advanced digital tools
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="B"> B. The tendency for technological progress to widen existing skill inequalities
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="C"> C. The growing depth of broadband coverage in rural areas
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="D"> D. The process by which digital skills become more evenly distributed
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-22">
+            <p class="q-prompt"><strong>Question 22</strong>: What did the OECD research on education during the pandemic reveal?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="A"> A. Students with better technology consistently outperformed those with poorer technology
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="B"> B. The digital divide in education was largely resolved through device distribution programmes
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="C"> C. Family guidance was more important than hardware quality in predicting student outcomes
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="D"> D. Remote learning was equally effective across all demographic groups
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-23">
+            <p class="q-prompt"><strong>Question 23</strong>: In the European Union, only ______________ of older adults aged 65 to 74 have basic digital skills.</p>
+            
+              <input type="text" class="q-input" id="q23" name="q23" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-24">
+            <p class="q-prompt"><strong>Question 24</strong>: Research shows that algorithmic filters can lead to ______________ receiving fewer callbacks on online job platforms.</p>
+            
+              <input type="text" class="q-input" id="q24" name="q24" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-25">
+            <p class="q-prompt"><strong>Question 25</strong>: When rural populations have only a single internet provider, they may face high prices known as a ______________.</p>
+            
+              <input type="text" class="q-input" id="q25" name="q25" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-26">
+            <p class="q-prompt"><strong>Question 26</strong>: The government of ______________ successfully reduced digital divides by establishing a nationwide digital identity system.</p>
+            
+              <input type="text" class="q-input" id="q26" name="q26" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-27">
+            <p class="q-prompt"><strong>Question 27</strong>: A description of a computational technique used to compare neural activity patterns related to meaning.</p>
+            
+              <input type="text" class="q-input" id="q27" name="q27" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-28">
+            <p class="q-prompt"><strong>Question 28</strong>: Evidence that infants' brains are specialised for speech processing before they are born.</p>
+            
+              <input type="text" class="q-input" id="q28" name="q28" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-29">
+            <p class="q-prompt"><strong>Question 29</strong>: A discussion of the role of a specific white matter pathway in language processing.</p>
+            
+              <input type="text" class="q-input" id="q29" name="q29" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-30">
+            <p class="q-prompt"><strong>Question 30</strong>: An explanation of why the classical two-region model of language has been revised.</p>
+            
+              <input type="text" class="q-input" id="q30" name="q30" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-31">
+            <p class="q-prompt"><strong>Question 31</strong>: A description of how napping affects infants' ability to learn linguistic patterns.</p>
+            
+              <input type="text" class="q-input" id="q31" name="q31" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-32">
+            <p class="q-prompt"><strong>Question 32</strong>: A proposal that language processing may involve predictions moving in both directions between different levels.</p>
+            
+              <input type="text" class="q-input" id="q32" name="q32" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-33">
+            <p class="q-prompt"><strong>Question 33</strong>: Research showing that children with a particular language disorder have impairments in a specific set of brain circuits. ---</p>
+            
+              <input type="text" class="q-input" id="q33" name="q33" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-34">
+            <p class="q-prompt"><strong>Question 34</strong>: The property of language that allows a limited set of elements to produce unlimited expressions is called ______________.</p>
+            
+              <input type="text" class="q-input" id="q34" name="q34" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-35">
+            <p class="q-prompt"><strong>Question 35</strong>: Damage to the arcuate fasciculus can cause a condition known as ______________.</p>
+            
+              <input type="text" class="q-input" id="q35" name="q35" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-36">
+            <p class="q-prompt"><strong>Question 36</strong>: The classical view identified Broca's area with ______________ and syntactic processing. ---</p>
+            
+              <input type="text" class="q-input" id="q36" name="q36" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-37">
+            <p class="q-prompt"><strong>Question 37</strong>: The nativist and empiricist views of language acquisition are now considered equally valid by most researchers.</p>
+            
+              <input type="text" class="q-input" id="q37" name="q37" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-38">
+            <p class="q-prompt"><strong>Question 38</strong>: Representational similarity analysis has been used to predict which individuals will develop language disorders.</p>
+            
+              <input type="text" class="q-input" id="q38" name="q38" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-39">
+            <p class="q-prompt"><strong>Question 39</strong>: The brains of bilingual infants process language differently from monolingual infants before they begin to speak.</p>
+            
+              <input type="text" class="q-input" id="q39" name="q39" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-40">
+            <p class="q-prompt"><strong>Question 40</strong>: The predictive coding framework was originally developed in the field of auditory perception. ---</p>
+            
+              <input type="text" class="q-input" id="q40" name="q40" placeholder="Your answer...">
+            
+          </div>
+        
+        <button type="button" class="btn-submit" onclick="checkAnswers()" style="width:100%;">Submit Reading Test</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="result-modal">
+    <div class="modal-box">
+      <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">Reading Test Results</h2>
+      <p id="score-summary" style="font-size: 16px; color: #475569; margin-bottom: 20px;"></p>
+      <button class="btn-submit" onclick="document.getElementById('result-modal').style.display='none'">Close</button>
+    </div>
+  </div>
+
+  <script>
+    var answersKey = {"1":"1997","2":"burrs","3":"elastic","4":"translation problem","5":"ambient temperatures","6":"NO","7":"YES","8":"NOT GIVEN","9":"NO","10":"NO","11":"YES","12":"YES","13":"YES","14":"G","15":"D","16":"B","17":"C","18":"F","19":"E","20":"C","21":"B","22":"C","23":"35%","24":"African American job seekers","25":"digital exclusion premium","26":"Estonia","27":"F","28":"C","29":"B","30":"B","31":"E","32":"G","33":"D","34":"discrete infinity","35":"conduction aphasia","36":"speech production","37":"NOT GIVEN","38":"NOT GIVEN","39":"YES","40":"NO"};
+    var testQuestions = [{"id":1,"prompt":"The term 'biomimicry' was brought into widespread use by Janine Benyus in a book published in ______________.","correctAnswer":"1997"},{"id":2,"prompt":"The hook-and-loop fastener Velcro was inspired by the ______________ that attach to animal fur.","correctAnswer":"burrs"},{"id":3,"prompt":"Spider silk is stronger than steel by weight and also more ______________ than Kevlar.","correctAnswer":"elastic"},{"id":4,"prompt":"A significant obstacle to commercial biomimicry is the ______________ between biological and engineering terminology.","correctAnswer":"translation problem"},{"id":5,"prompt":"Marine organisms such as corals produce calcium carbonate structures at ______________, unlike cement production which requires extremely high temperatures. ---","correctAnswer":"ambient temperatures"},{"id":6,"prompt":"The adoption of biomimetic approaches in industry has been faster than early supporters expected.","correctAnswer":"NO"},{"id":7,"prompt":"The high price of energy and raw materials is making biomimetic designs more economically viable.","correctAnswer":"YES"},{"id":8,"prompt":"The Eastgate Centre in Harare cost more to build than a conventional building of the same size.","correctAnswer":"NOT GIVEN"},{"id":9,"prompt":"Critics believe that biomimicry will eventually transform most major manufacturing industries.","correctAnswer":"NO"},{"id":10,"prompt":"The Eastgate Centre's unique ventilation system was designed to replicate the structure of bee hives.","correctAnswer":"NO"},{"id":11,"prompt":"The extra design costs of the Eastgate Centre were recovered within five years of its opening.","correctAnswer":"YES"},{"id":12,"prompt":"Mussels produce an adhesive that can bond securely even in wet environments.","correctAnswer":"YES"},{"id":13,"prompt":"Critics point out that natural selection does not design organisms to meet human economic standards such as durability.","correctAnswer":"YES"},{"id":14,"prompt":"An example of a country that has successfully reduced digital inequality through coordinated policies.","correctAnswer":"G"},{"id":15,"prompt":"The finding that racial bias can be embedded within digital platforms used for employment.","correctAnswer":"D"},{"id":16,"prompt":"A framework that analyses digital inequality as having three distinct layers.","correctAnswer":"B"},{"id":17,"prompt":"Evidence that digital skill gaps have grown wider as technology has advanced.","correctAnswer":"C"},{"id":18,"prompt":"A description of a pricing disadvantage faced by populations with limited internet options.","correctAnswer":"F"},{"id":19,"prompt":"A reference to the role of family involvement in determining digital learning outcomes. ---","correctAnswer":"E"},{"id":20,"prompt":"What does the passage suggest about the original concept of the digital divide?","correctAnswer":"C"},{"id":21,"prompt":"What does the term 'digital deepening' refer to?","correctAnswer":"B"},{"id":22,"prompt":"What did the OECD research on education during the pandemic reveal?","correctAnswer":"C"},{"id":23,"prompt":"In the European Union, only ______________ of older adults aged 65 to 74 have basic digital skills.","correctAnswer":"35%"},{"id":24,"prompt":"Research shows that algorithmic filters can lead to ______________ receiving fewer callbacks on online job platforms.","correctAnswer":"African American job seekers"},{"id":25,"prompt":"When rural populations have only a single internet provider, they may face high prices known as a ______________.","correctAnswer":"digital exclusion premium"},{"id":26,"prompt":"The government of ______________ successfully reduced digital divides by establishing a nationwide digital identity system.","correctAnswer":"Estonia"},{"id":27,"prompt":"A description of a computational technique used to compare neural activity patterns related to meaning.","correctAnswer":"F"},{"id":28,"prompt":"Evidence that infants' brains are specialised for speech processing before they are born.","correctAnswer":"C"},{"id":29,"prompt":"A discussion of the role of a specific white matter pathway in language processing.","correctAnswer":"B"},{"id":30,"prompt":"An explanation of why the classical two-region model of language has been revised.","correctAnswer":"B"},{"id":31,"prompt":"A description of how napping affects infants' ability to learn linguistic patterns.","correctAnswer":"E"},{"id":32,"prompt":"A proposal that language processing may involve predictions moving in both directions between different levels.","correctAnswer":"G"},{"id":33,"prompt":"Research showing that children with a particular language disorder have impairments in a specific set of brain circuits. ---","correctAnswer":"D"},{"id":34,"prompt":"The property of language that allows a limited set of elements to produce unlimited expressions is called ______________.","correctAnswer":"discrete infinity"},{"id":35,"prompt":"Damage to the arcuate fasciculus can cause a condition known as ______________.","correctAnswer":"conduction aphasia"},{"id":36,"prompt":"The classical view identified Broca's area with ______________ and syntactic processing. ---","correctAnswer":"speech production"},{"id":37,"prompt":"The nativist and empiricist views of language acquisition are now considered equally valid by most researchers.","correctAnswer":"NOT GIVEN"},{"id":38,"prompt":"Representational similarity analysis has been used to predict which individuals will develop language disorders.","correctAnswer":"NOT GIVEN"},{"id":39,"prompt":"The brains of bilingual infants process language differently from monolingual infants before they begin to speak.","correctAnswer":"YES"},{"id":40,"prompt":"The predictive coding framework was originally developed in the field of auditory perception. ---","correctAnswer":"NO"}];
+
+    function checkAnswers() {
+      var score = 0;
+      var results = [];
+      testQuestions.forEach(function(q) {
+        var userVal = "";
+        var radioChecked = document.querySelector('input[name="q' + q.id + '"]:checked');
+        if (radioChecked) {
+          userVal = radioChecked.value.trim();
+        } else {
+          var inputField = document.getElementById('q' + q.id);
+          if (inputField) userVal = inputField.value.trim();
+        }
+
+        var isOk = false;
+        var correctVal = String(q.correctAnswer || "").trim();
+        if (userVal && correctVal && userVal.toLowerCase() === correctVal.toLowerCase()) {
+          isOk = true;
+          score++;
+        }
+
+        results.push({
+          q: q.id,
+          user: userVal || "No Answer",
+          correct: correctVal,
+          ok: isOk
+        });
+
+        var field = document.getElementById('q' + q.id);
+        if (field) {
+          field.classList.remove('correct', 'incorrect');
+          field.classList.add(isOk ? 'correct' : 'incorrect');
+        }
+      });
+
+      var summaryEl = document.getElementById('score-summary');
+      if (summaryEl) {
+        summaryEl.textContent = 'You scored ' + score + ' out of ' + testQuestions.length;
+      }
+      var modalEl = document.getElementById('result-modal');
+      if (modalEl) modalEl.style.display = 'flex';
+
+      try {
+        if (window.__mistakeBankSaved) {
+          // Guard: already saved once this attempt
+        } else {
+          window.__mistakeBankSaved = true;
+          var wrongOnes = (results || []).filter(function(r) { return !r.ok; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Reading Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+          if (wrongOnes.length > 0) {
+            var authToken = '';
+            try {
+              var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+              if (rawAuth) {
+                var parsed = JSON.parse(rawAuth);
+                authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+              }
+            } catch(e){}
+            if (!authToken && window.parent && window.parent !== window) {
+              try {
+                var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+                if (pAuth) {
+                  var parsedP = JSON.parse(pAuth);
+                  authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+                }
+              } catch(e){}
+            }
+            fetch('/api/mistake-bank/save', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+              },
+              body: JSON.stringify({
+                module: 'reading',
+                testId: 3,
+                testName: 'Reading Test 3',
+                mistakes: wrongOnes
+              })
+            }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+          }
+        }
+      } catch(e) {
+        console.warn('[Mistake Bank] autoSave error:', e);
+      }
+    }
+  </script>
+</body>
+</html>

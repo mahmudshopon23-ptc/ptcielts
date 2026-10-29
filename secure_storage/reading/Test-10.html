@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Test 10</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+    .header { background: #0052cc; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .container { display: flex; max-width: 1400px; margin: 0 auto; height: calc(100vh - 60px); overflow: hidden; }
+    .passage-panel { flex: 1; padding: 24px; overflow-y: auto; border-right: 1px solid #e2e8f0; background: #fff; }
+    .question-panel { flex: 1; padding: 24px; overflow-y: auto; background: #f8fafc; }
+    .passage-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    .passage-subtitle { font-size: 14px; color: #64748b; margin-bottom: 20px; font-style: italic; }
+    .paragraph { margin-bottom: 16px; font-size: 15px; }
+    .paragraph strong { color: #0052cc; margin-right: 6px; }
+    .q-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .q-prompt { font-weight: 600; font-size: 14px; margin-bottom: 10px; color: #1e293b; }
+    .q-input { width: 100%; max-width: 320px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .q-input.correct { border-color: #22c55e; background-color: #f0fdf4; color: #15803d; }
+    .q-input.incorrect { border-color: #ef4444; background-color: #fef2f2; color: #b91c1c; }
+    .btn-submit { background: #0052cc; color: #fff; font-weight: 700; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; margin-top: 16px; }
+    .btn-submit:hover { background: #0041a3; }
+    #result-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; }
+    .modal-box { background: #fff; padding: 28px; border-radius: 16px; max-width: 480px; width: 90%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Reading Test 10</h1>
+    <button class="btn-submit" id="deliver-button" onclick="checkAnswers()">Deliver Test</button>
+  </div>
+  <div class="container">
+    <div class="passage-panel" id="passage-view">
+      
+        <div class="passage-block" id="passage-1">
+          <h2 class="passage-title">The Hidden Kingdom: Understanding Fungi</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> Fungi constitute one of the most diverse and ecologically important groups of organisms on Earth, yet they remain among the least understood by the general public. Current estimates suggest that there are between 2.2 and 3.8 million species of fungi worldwide, of which only approximately 148,000 have been formally described and classified by science. This means that more than 90% of the fungal kingdom remains unknown to science. Fungi are found in virtually every environment on Earth, from Arctic permafrost to tropical rainforests, from the surface of human skin to the deep ocean floor. They can survive extreme temperatures, high radiation levels, and prolonged desiccation. Some species have even been found growing inside the Chernobyl nuclear reactor, apparently using radiation as an energy source through a process involving the pigment melanin.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> For most of scientific history, fungi were classified as plants. They were placed in the botanical kingdom because they appeared to share certain characteristics: they grow in soil, have cell walls, and reproduce by structures that superficially resemble plant organs. However, as microscopic analysis and biochemistry advanced, it became clear that fungi are fundamentally different from plants. Unlike plants, fungi cannot photosynthesise; they lack chlorophyll and must obtain their energy by absorbing nutrients from organic matter in their environment. Their cell walls are made of chitin — the same material found in the exoskeletons of insects — rather than cellulose, which characterises plant cell walls. In 1969, the biologist Robert Whittaker formally proposed the establishment of a separate kingdom, Fungi, recognising that these organisms are evolutionarily closer to animals than to plants.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> Perhaps the most ecologically significant role of fungi occurs beneath our feet, invisible to the naked eye. The vast majority of land plants form mutually beneficial associations with fungi through their root systems, known as mycorrhizal symbiosis. In this partnership, the fungal network — the mycelium — extends far beyond the plant's root system, accessing water and mineral nutrients such as phosphorus and nitrogen from the soil that the plant could not reach on its own. In return, the plant supplies the fungus with carbohydrates produced through photosynthesis — typically between 10 and 30% of the carbon the plant fixes. This exchange is so fundamental that an estimated 90% of all land plants participate in mycorrhizal relationships. Without fungi, most terrestrial ecosystems as we know them would not exist.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The interconnected nature of fungal mycelium has led researchers to describe forest soils as vast communication networks, sometimes called the 'Wood Wide Web'. Through these networks, fungi can transfer nutrients not only between themselves and plants but between different plants, potentially allowing trees to share resources with neighbouring trees that may be struggling. Research by the ecologist Suzanne Simard in Canadian forests demonstrated that carbon, nitrogen, and phosphorus can move between paper birch and Douglas fir trees through shared mycorrhizal networks, with older, established trees apparently supporting younger seedlings. The extent and significance of this nutrient sharing remains debated: some scientists argue that it is an incidental byproduct of fungal foraging rather than a deliberate cooperative system. Nevertheless, the discovery of these underground networks has fundamentally changed how ecologists understand forest ecosystems.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> Fungi also perform indispensable roles as decomposers. Without fungi, dead plant material — wood, leaves, stems — would accumulate indefinitely, and the carbon and nutrients locked within it would be unavailable for new life. Fungi secrete powerful enzymes into their surroundings that break down lignin and cellulose, the tough structural components of plant cell walls. This ability to decompose wood is unique to fungi and certain bacteria; no other group of organisms can effectively degrade lignin on a significant scale. The carbon cycle of terrestrial ecosystems depends critically on this decomposer activity. However, this same decomposing power makes fungi economically destructive: they cause rot in wooden buildings, railway sleepers, fence posts, and ships, costing the global economy billions of dollars annually in damage and prevention.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> Fungal pathogens pose a growing threat to both human health and food security. The fungus *Batrachochytrium dendrobatidis*, which causes chytridiomycosis, has driven the decline or extinction of over 200 species of amphibians worldwide, representing the most devastating wildlife disease ever recorded. In agriculture, fungal pathogens cause major losses: rice blast disease, caused by *Magnaporthe oryzae*, destroys enough rice annually to feed 60 million people. Wheat stem rust, once thought to be controlled, has re-emerged in new virulent forms that threaten global wheat production. The emergence of drug-resistant fungal infections in humans, particularly among immunocompromised patients, has added urgency to the search for new antifungal treatments. These challenges highlight both the power of fungi and the critical importance of understanding them better.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-2">
+          <h2 class="passage-title">The Rise of Plant-Based Proteins</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> The global food system is undergoing a transformation that would have seemed improbable just a decade ago. Plant-based proteins — products designed to replicate the taste, texture, and nutritional profile of animal-derived foods using ingredients sourced entirely from plants — have moved from niche health-food stores to mainstream supermarkets, restaurant chains, and fast-food menus. The market for plant-based meat alternatives grew by approximately 27% annually between 2019 and 2023 in the United States alone, and similar trends have been observed across Europe, Australia, and parts of Asia. This growth has been driven by converging concerns: the environmental impact of animal agriculture, which accounts for approximately 14.5% of global greenhouse gas emissions; growing awareness of animal welfare issues in industrial farming; and increasing recognition that reducing meat consumption is associated with improved health outcomes.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The technological challenge faced by plant-based protein manufacturers is considerable. Animal meat is a complex biological material with specific structural, chemical, and sensory properties that consumers have learned to expect over a lifetime of consumption. Replicating these properties using plant ingredients requires a sophisticated understanding of food science. The primary approach, used by companies such as Beyond Meat and Impossible Foods, involves extracting protein from plants — typically soy, pea, or rice — and subjecting it to a process called 'high-moisture extrusion'. This technique uses heat, pressure, and controlled water content to align the protein molecules into fibrous structures that mimic the texture of muscle tissue. Fats, typically coconut oil or shea butter, are incorporated to provide juiciness and mouthfeel. Colourants, such as beet juice or soy leghemoglobin, are added to replicate the colour changes that occur during cooking.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> A second wave of innovation is focused on fermentation-derived proteins. Rather than extracting protein from whole plants, companies such as Perfect Day and Nature's Fynd use microorganisms — fungi, yeast, or bacteria — to produce specific proteins through precision fermentation. The microorganisms are genetically programmed to produce milk proteins (casein and whey), egg proteins (ovalbumin), or other functional proteins, which are then harvested and used as ingredients. This approach offers several advantages: the proteins are molecularly identical to their animal-derived counterparts, meaning they melt, stretch, and foam in exactly the same way. Precision fermentation can also achieve much higher protein purity than plant extraction methods. However, the technology is currently more expensive and faces regulatory hurdles, particularly in the European Union, where genetically modified organisms are subject to strict approval processes.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The nutritional adequacy of plant-based proteins has been the subject of considerable debate. Critics point out that plant proteins are typically 'incomplete' — they lack one or more of the essential amino acids that the human body cannot synthesise. Cereal grains are low in lysine; legumes are low in methionine. However, this limitation is easily overcome by consuming complementary plant proteins — rice and beans, hummus and pita, peanut butter and wholemeal bread — that together provide all essential amino acids. Most commercial plant-based meat products are also fortified with vitamin B12, iron, and zinc, nutrients that are naturally abundant in animal products but less available in plant foods. A 2021 systematic review published in the *American Journal of Clinical Nutrition* concluded that well-formulated plant-based diets are nutritionally adequate for all stages of life.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> Consumer acceptance of plant-based proteins varies considerably across demographic and cultural groups. Younger consumers, particularly those under 35, are significantly more likely to purchase plant-based meat alternatives than older consumers. This age gradient is consistent across Western countries and suggests that as younger cohorts age, the market will continue to expand. Cultural factors also play a significant role: in India, where vegetarianism has deep religious and cultural roots, plant-based protein products have been readily accepted, though often reformulated to align with local taste preferences using ingredients such as chickpeas and jackfruit. In contrast, consumers in countries with strong meat-centric culinary traditions, such as Argentina and Brazil, have been slower to adopt plant-based alternatives, though acceptance is growing in urban areas.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The environmental claims of plant-based proteins have also attracted scrutiny. Lifecycle analyses consistently show that plant-based meats generate 30–90% fewer greenhouse gas emissions than their animal-derived equivalents, use 40–80% less land, and consume 50–90% less water. However, these comparisons depend critically on the specific products being compared and the production methods used. Highly processed plant-based products with numerous ingredients may have higher energy inputs than minimally processed plant proteins such as tofu or tempeh. Furthermore, the ingredients used in plant-based meats — peas, soy, coconut oil — are themselves agricultural products with their own environmental footprints. Some of these crops, particularly soy, are associated with deforestation in South America when grown unsustainably, though the vast majority of soy grown globally is used for animal feed rather than human food.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Looking ahead, the plant-based protein industry faces several critical challenges. Achieving price parity with conventional meat remains elusive — plant-based alternatives typically cost 50–100% more per kilogram than their animal-derived equivalents, limiting their accessibility to higher-income consumers. Scaling production capacity to meet growing demand requires significant capital investment. The industry also confronts a growing regulatory landscape, as governments debate labelling requirements: can plant-based products legally be called 'burgers', 'sausages', or 'milk'? Several countries and US states have passed laws restricting the use of meat and dairy terms for plant-based products, arguing that they mislead consumers. These regulatory battles will shape the industry's trajectory in the coming decade. What is clear, however, is that plant-based proteins have established themselves as a permanent feature of the global food system.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-3">
+          <h2 class="passage-title">The Neuroscience of Memory Consolidation</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> Memory is not a single unitary faculty but a collection of distinct systems that process, store, and retrieve information in different ways. One of the most fundamental distinctions in memory research is between short-term and long-term memory, but the process by which information moves from the former to the latter — a process known as consolidation — is where some of the most important and practically relevant neuroscience research has been focused. Consolidation involves the stabilisation of a memory trace after its initial acquisition, transforming it from a fragile, easily disrupted state into a more permanent, resistant form. Understanding how consolidation works has implications for education, clinical treatment of memory disorders, and our fundamental understanding of how experience shapes the brain.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The standard model of consolidation, known as systems consolidation, proposes that memories are initially dependent on the hippocampus, a seahorse-shaped structure located deep in the medial temporal lobe. During the process of consolidation, the memory is gradually reorganised, with the hippocampus's role diminishing as the memory becomes established in distributed networks across the neocortex. This reorganisation is thought to occur primarily during sleep, particularly during slow-wave sleep, when the brain replays patterns of neural activity that were present during the original experience. The replay of these patterns — observed in animal studies through recordings of place cells in the hippocampus — is believed to strengthen the connections between cortical neurons, gradually integrating the memory into existing knowledge networks. This process explains why people with hippocampal damage can retain older memories but cannot form new ones: the consolidation of older memories has already occurred, distributing them beyond the hippocampus.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> An alternative perspective, known as multiple trace theory, challenges the standard model's claim that the hippocampus eventually releases its role in memory storage entirely. According to multiple trace theory, every time a memory is retrieved, a new trace is created that includes both the original memory and the context of its retrieval. Each reactivation strengthens the memory but also modifies it, and the hippocampus remains involved in storing and retrieving these traces indefinitely. This theory accounts for the fact that memories are not static recordings but are reconstructed each time they are recalled, and it explains why even very old autobiographical memories can be lost following extensive hippocampal damage, contrary to what the standard model would predict. Current evidence suggests that some degree of truth exists in both models: the hippocampus may become less critical for semantic memories — general knowledge about the world — while remaining essential for rich, episodic autobiographical memories.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> Emotional arousal has a powerful influence on memory consolidation. The amygdala, a brain region central to emotional processing, modulates the strength of memory consolidation in the hippocampus and other regions. When an experience is emotionally arousing — whether positive or negative — the amygdala enhances the release of stress hormones such as adrenaline and cortisol, which in turn promote the consolidation of the memory. This mechanism explains why emotionally charged events are typically remembered more vividly and persistently than neutral ones. The effect is particularly pronounced for events that trigger fear or threat, presumably because remembering such events has clear survival value. However, this same mechanism can become maladaptive: in post-traumatic stress disorder, the over-consolidation of traumatic memories leads to intrusive, distressing recollections that are resistant to extinction.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> The role of sleep in memory consolidation has been one of the most productive areas of recent memory research. Different stages of sleep appear to serve different functions in consolidation. Slow-wave sleep (deep sleep) is critical for the consolidation of declarative memories — facts and events — while rapid eye movement (REM) sleep appears to be more important for procedural memories — skills and habits. During slow-wave sleep, the brain generates characteristic electrical oscillations known as sleep spindles and slow waves, which are believed to facilitate the transfer of information from the hippocampus to the neocortex. Experimental studies have demonstrated that people who sleep after learning perform significantly better on memory tests than those who remain awake, even when the period of wakefulness is matched for duration. The effect is large enough that sleep deprivation is now recognised as a significant impediment to effective learning.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> Recent research has also revealed that memory consolidation is not limited to sleep. Brief periods of wakeful rest — doing nothing in particular, allowing the mind to wander — have been shown to enhance memory consolidation, though the effect is smaller than that of sleep. This finding has practical implications: taking short breaks during study sessions, rather than cramming continuously, may improve long-term retention. The mechanism is thought to involve the same replay processes that occur during sleep, though at a reduced intensity. The brain does not need to be actively engaged in new learning to consolidate what has already been learned; in fact, continuous new input may interfere with consolidation by overwriting the neural patterns that are being stabilised.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Sleep deprivation impairs the next day's learning capacity. The hippocampus shows reduced activation in sleep-deprived individuals, and the ability to encode new information is significantly compromised. This creates a vicious cycle: poor sleep impairs consolidation, which reduces learning efficiency the next day, which may lead to increased effort and stress, which further disrupts sleep. For students, shift workers, and anyone whose occupation demands sustained learning, understanding the intimate connection between sleep and memory is not merely academically interesting — it is practically essential.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> Understanding the mechanisms of memory consolidation has opened new avenues for therapeutic intervention. In individuals with PTSD, researchers are exploring the possibility of disrupting the reconsolidation of traumatic memories using pharmacological agents administered at the time of memory retrieval. If a traumatic memory is reactivated and immediately treated with a drug that blocks protein synthesis — which is required for the physical strengthening of synaptic connections — the memory may be weakened or altered when re-stored. This approach remains experimental and raises significant ethical questions, but it illustrates the translational potential of basic memory research. More immediately applicable, the recognition that consolidation occurs during sleep has led to practical recommendations for optimising learning through sleep hygiene, strategic napping, and the spacing of study sessions.</p>
+          
+        </div>
+      
+    </div>
+    <div class="question-panel" id="questions-view">
+      <form id="reading-form" onsubmit="event.preventDefault(); checkAnswers();">
+        
+          <div class="q-item" id="q-block-1">
+            <p class="q-prompt"><strong>Question 1</strong>: Paragraph A</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="i"> i. A devastating consequence of fungal infection in a single species
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="i"> ii. The dual role of fungi as destroyers and sustainers of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="i"> iii. How fungi communicate and coordinate through underground networks
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="i"> iv. The discovery of fungi as a separate kingdom of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="v"> v. The underestimated scale and diversity of the fungal kingdom
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="v"> vi. Essential partnerships between fungi and plant roots
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="v"> vii. The use of fungi in industrial and environmental applications
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="v"> viii. Why fungi were historically classified as plants
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="i"> ix. Fungal diseases that threaten global food security
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q1" value="x"> x. The remarkable resilience of fungi in extreme environments
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-2">
+            <p class="q-prompt"><strong>Question 2</strong>: Paragraph B</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="i"> i. A devastating consequence of fungal infection in a single species
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="i"> ii. The dual role of fungi as destroyers and sustainers of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="i"> iii. How fungi communicate and coordinate through underground networks
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="i"> iv. The discovery of fungi as a separate kingdom of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="v"> v. The underestimated scale and diversity of the fungal kingdom
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="v"> vi. Essential partnerships between fungi and plant roots
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="v"> vii. The use of fungi in industrial and environmental applications
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="v"> viii. Why fungi were historically classified as plants
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="i"> ix. Fungal diseases that threaten global food security
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q2" value="x"> x. The remarkable resilience of fungi in extreme environments
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-3">
+            <p class="q-prompt"><strong>Question 3</strong>: Paragraph C</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="i"> i. A devastating consequence of fungal infection in a single species
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="i"> ii. The dual role of fungi as destroyers and sustainers of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="i"> iii. How fungi communicate and coordinate through underground networks
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="i"> iv. The discovery of fungi as a separate kingdom of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="v"> v. The underestimated scale and diversity of the fungal kingdom
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="v"> vi. Essential partnerships between fungi and plant roots
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="v"> vii. The use of fungi in industrial and environmental applications
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="v"> viii. Why fungi were historically classified as plants
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="i"> ix. Fungal diseases that threaten global food security
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q3" value="x"> x. The remarkable resilience of fungi in extreme environments
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-4">
+            <p class="q-prompt"><strong>Question 4</strong>: Paragraph D</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="i"> i. A devastating consequence of fungal infection in a single species
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="i"> ii. The dual role of fungi as destroyers and sustainers of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="i"> iii. How fungi communicate and coordinate through underground networks
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="i"> iv. The discovery of fungi as a separate kingdom of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="v"> v. The underestimated scale and diversity of the fungal kingdom
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="v"> vi. Essential partnerships between fungi and plant roots
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="v"> vii. The use of fungi in industrial and environmental applications
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="v"> viii. Why fungi were historically classified as plants
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="i"> ix. Fungal diseases that threaten global food security
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q4" value="x"> x. The remarkable resilience of fungi in extreme environments
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-5">
+            <p class="q-prompt"><strong>Question 5</strong>: Paragraph E</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="i"> i. A devastating consequence of fungal infection in a single species
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="i"> ii. The dual role of fungi as destroyers and sustainers of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="i"> iii. How fungi communicate and coordinate through underground networks
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="i"> iv. The discovery of fungi as a separate kingdom of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="v"> v. The underestimated scale and diversity of the fungal kingdom
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="v"> vi. Essential partnerships between fungi and plant roots
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="v"> vii. The use of fungi in industrial and environmental applications
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="v"> viii. Why fungi were historically classified as plants
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="i"> ix. Fungal diseases that threaten global food security
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q5" value="x"> x. The remarkable resilience of fungi in extreme environments
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-6">
+            <p class="q-prompt"><strong>Question 6</strong>: Paragraph F</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="i"> i. A devastating consequence of fungal infection in a single species
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="i"> ii. The dual role of fungi as destroyers and sustainers of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="i"> iii. How fungi communicate and coordinate through underground networks
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="i"> iv. The discovery of fungi as a separate kingdom of life
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="v"> v. The underestimated scale and diversity of the fungal kingdom
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="v"> vi. Essential partnerships between fungi and plant roots
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="v"> vii. The use of fungi in industrial and environmental applications
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="v"> viii. Why fungi were historically classified as plants
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="i"> ix. Fungal diseases that threaten global food security
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="x"> x. The remarkable resilience of fungi in extreme environments
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-7">
+            <p class="q-prompt"><strong>Question 7</strong>: More than 90% of fungal species have been identified and classified by scientists.</p>
+            
+              <input type="text" class="q-input" id="q7" name="q7" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-8">
+            <p class="q-prompt"><strong>Question 8</strong>: The cell walls of fungi are made of the same material as insect exoskeletons.</p>
+            
+              <input type="text" class="q-input" id="q8" name="q8" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-9">
+            <p class="q-prompt"><strong>Question 9</strong>: All plants depend on mycorrhizal fungi for their survival.</p>
+            
+              <input type="text" class="q-input" id="q9" name="q9" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-10">
+            <p class="q-prompt"><strong>Question 10</strong>: Fungal infections in humans have become more difficult to treat due to drug resistance.</p>
+            
+              <input type="text" class="q-input" id="q10" name="q10" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-11">
+            <p class="q-prompt"><strong>Question 11</strong>: In which year did Robert Whittaker propose the establishment of the Fungi kingdom?</p>
+            
+              <input type="text" class="q-input" id="q11" name="q11" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-12">
+            <p class="q-prompt"><strong>Question 12</strong>: What name has been given to the underground communication networks formed by fungi?</p>
+            
+              <input type="text" class="q-input" id="q12" name="q12" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-13">
+            <p class="q-prompt"><strong>Question 13</strong>: Which fungal disease has caused the decline of hundreds of amphibian species?</p>
+            
+              <input type="text" class="q-input" id="q13" name="q13" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-14">
+            <p class="q-prompt"><strong>Question 14</strong>: A discussion of the nutritional limitations of plant proteins and how they can be overcome.</p>
+            
+              <input type="text" class="q-input" id="q14" name="q14" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-15">
+            <p class="q-prompt"><strong>Question 15</strong>: A description of the high-moisture extrusion process used to replicate meat texture.</p>
+            
+              <input type="text" class="q-input" id="q15" name="q15" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-16">
+            <p class="q-prompt"><strong>Question 16</strong>: A comparison of environmental impacts across different types of plant-based products.</p>
+            
+              <input type="text" class="q-input" id="q16" name="q16" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-17">
+            <p class="q-prompt"><strong>Question 17</strong>: An account of how consumer acceptance varies by age and cultural background.</p>
+            
+              <input type="text" class="q-input" id="q17" name="q17" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-18">
+            <p class="q-prompt"><strong>Question 18</strong>: A reference to the use of microorganisms to produce proteins identical to animal counterparts.</p>
+            
+              <input type="text" class="q-input" id="q18" name="q18" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-19">
+            <p class="q-prompt"><strong>Question 19</strong>: Produces proteins that are molecularly identical to milk proteins.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="A"> A. Beyond Meat and Impossible Foods
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="B"> B. Perfect Day and Nature's Fynd
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="C"> C. *American Journal of Clinical Nutrition* review
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q19" value="D"> D. Argentina and Brazil
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-20">
+            <p class="q-prompt"><strong>Question 20</strong>: Uses high-moisture extrusion with plant protein isolates to create meat-like textures.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="A"> A. Beyond Meat and Impossible Foods
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="B"> B. Perfect Day and Nature's Fynd
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="C"> C. *American Journal of Clinical Nutrition* review
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="D"> D. Argentina and Brazil
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-21">
+            <p class="q-prompt"><strong>Question 21</strong>: Published a review concluding that well-planned plant-based diets are nutritionally adequate.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="A"> A. Beyond Meat and Impossible Foods
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="B"> B. Perfect Day and Nature's Fynd
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="C"> C. *American Journal of Clinical Nutrition* review
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="D"> D. Argentina and Brazil
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-22">
+            <p class="q-prompt"><strong>Question 22</strong>: Lifecycle analyses indicate that compared with animal-derived foods, plant-based meats generate between ______________ fewer greenhouse gas emissions, use 40–80% less land, and consume 50–90% less water.</p>
+            
+              <input type="text" class="q-input" id="q22" name="q22" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-23">
+            <p class="q-prompt"><strong>Question 23</strong>: However, the comparisons depend on the specific ______________ being evaluated.</p>
+            
+              <input type="text" class="q-input" id="q23" name="q23" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-24">
+            <p class="q-prompt"><strong>Question 24</strong>: Highly processed products may have higher ______________ than less processed options such as tofu.</p>
+            
+              <input type="text" class="q-input" id="q24" name="q24" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-25">
+            <p class="q-prompt"><strong>Question 25</strong>: Additionally, some ingredients have significant environmental impacts: ______________, for instance, has been linked to deforestation...</p>
+            
+              <input type="text" class="q-input" id="q25" name="q25" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-26">
+            <p class="q-prompt"><strong>Question 26</strong>: ...though most of the global crop is used for ______________ rather than direct human consumption.</p>
+            
+              <input type="text" class="q-input" id="q26" name="q26" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-27">
+            <p class="q-prompt"><strong>Question 27</strong>: The standard model of systems consolidation</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q27" value="A"> A. proposes that the hippocampus remains involved in memory storage indefinitely.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q27" value="B"> B. reduces the brain's ability to encode new information the following day.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q27" value="C"> C. proposes that memories are gradually redistributed from the hippocampus to the neocortex.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q27" value="D"> D. is critical for consolidating declarative memories through neural replay.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q27" value="E"> E. has been shown to enhance memory consolidation, though less effectively than sleep.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q27" value="F"> F. enhances the consolidation of the memory via stress hormone release.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q27" value="G"> G. involves strengthening synaptic connections through protein synthesis.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q27" value="H"> H. explores weakening traumatic memories when they are reactivated.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-28">
+            <p class="q-prompt"><strong>Question 28</strong>: Multiple trace theory</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q28" value="A"> A. proposes that the hippocampus remains involved in memory storage indefinitely.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q28" value="B"> B. reduces the brain's ability to encode new information the following day.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q28" value="C"> C. proposes that memories are gradually redistributed from the hippocampus to the neocortex.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q28" value="D"> D. is critical for consolidating declarative memories through neural replay.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q28" value="E"> E. has been shown to enhance memory consolidation, though less effectively than sleep.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q28" value="F"> F. enhances the consolidation of the memory via stress hormone release.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q28" value="G"> G. involves strengthening synaptic connections through protein synthesis.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q28" value="H"> H. explores weakening traumatic memories when they are reactivated.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-29">
+            <p class="q-prompt"><strong>Question 29</strong>: Emotional arousal during an experience</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q29" value="A"> A. proposes that the hippocampus remains involved in memory storage indefinitely.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q29" value="B"> B. reduces the brain's ability to encode new information the following day.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q29" value="C"> C. proposes that memories are gradually redistributed from the hippocampus to the neocortex.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q29" value="D"> D. is critical for consolidating declarative memories through neural replay.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q29" value="E"> E. has been shown to enhance memory consolidation, though less effectively than sleep.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q29" value="F"> F. enhances the consolidation of the memory via stress hormone release.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q29" value="G"> G. involves strengthening synaptic connections through protein synthesis.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q29" value="H"> H. explores weakening traumatic memories when they are reactivated.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-30">
+            <p class="q-prompt"><strong>Question 30</strong>: Slow-wave sleep</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q30" value="A"> A. proposes that the hippocampus remains involved in memory storage indefinitely.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q30" value="B"> B. reduces the brain's ability to encode new information the following day.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q30" value="C"> C. proposes that memories are gradually redistributed from the hippocampus to the neocortex.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q30" value="D"> D. is critical for consolidating declarative memories through neural replay.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q30" value="E"> E. has been shown to enhance memory consolidation, though less effectively than sleep.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q30" value="F"> F. enhances the consolidation of the memory via stress hormone release.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q30" value="G"> G. involves strengthening synaptic connections through protein synthesis.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q30" value="H"> H. explores weakening traumatic memories when they are reactivated.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-31">
+            <p class="q-prompt"><strong>Question 31</strong>: Brief periods of wakeful rest</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q31" value="A"> A. proposes that the hippocampus remains involved in memory storage indefinitely.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q31" value="B"> B. reduces the brain's ability to encode new information the following day.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q31" value="C"> C. proposes that memories are gradually redistributed from the hippocampus to the neocortex.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q31" value="D"> D. is critical for consolidating declarative memories through neural replay.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q31" value="E"> E. has been shown to enhance memory consolidation, though less effectively than sleep.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q31" value="F"> F. enhances the consolidation of the memory via stress hormone release.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q31" value="G"> G. involves strengthening synaptic connections through protein synthesis.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q31" value="H"> H. explores weakening traumatic memories when they are reactivated.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-32">
+            <p class="q-prompt"><strong>Question 32</strong>: Sleep deprivation</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q32" value="A"> A. proposes that the hippocampus remains involved in memory storage indefinitely.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q32" value="B"> B. reduces the brain's ability to encode new information the following day.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q32" value="C"> C. proposes that memories are gradually redistributed from the hippocampus to the neocortex.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q32" value="D"> D. is critical for consolidating declarative memories through neural replay.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q32" value="E"> E. has been shown to enhance memory consolidation, though less effectively than sleep.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q32" value="F"> F. enhances the consolidation of the memory via stress hormone release.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q32" value="G"> G. involves strengthening synaptic connections through protein synthesis.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q32" value="H"> H. explores weakening traumatic memories when they are reactivated.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-33">
+            <p class="q-prompt"><strong>Question 33</strong>: Reconsolidation research in PTSD</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="A"> A. proposes that the hippocampus remains involved in memory storage indefinitely.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="B"> B. reduces the brain's ability to encode new information the following day.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="C"> C. proposes that memories are gradually redistributed from the hippocampus to the neocortex.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="D"> D. is critical for consolidating declarative memories through neural replay.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="E"> E. has been shown to enhance memory consolidation, though less effectively than sleep.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="F"> F. enhances the consolidation of the memory via stress hormone release.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="G"> G. involves strengthening synaptic connections through protein synthesis.
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q33" value="H"> H. explores weakening traumatic memories when they are reactivated.
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-34">
+            <p class="q-prompt"><strong>Question 34</strong>: The standard model of consolidation and multiple trace theory are completely incompatible with each other.</p>
+            
+              <input type="text" class="q-input" id="q34" name="q34" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-35">
+            <p class="q-prompt"><strong>Question 35</strong>: The amygdala enhances memory consolidation only for negative emotional experiences.</p>
+            
+              <input type="text" class="q-input" id="q35" name="q35" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-36">
+            <p class="q-prompt"><strong>Question 36</strong>: Continuous study without breaks may interfere with the consolidation of learned material.</p>
+            
+              <input type="text" class="q-input" id="q36" name="q36" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-37">
+            <p class="q-prompt"><strong>Question 37</strong>: Pharmacological treatments for disrupting traumatic memory reconsolidation are currently approved for clinical use.</p>
+            
+              <input type="text" class="q-input" id="q37" name="q37" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-38">
+            <p class="q-prompt"><strong>Question 38</strong>: What happens during slow-wave sleep according to the passage?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q38" value="A"> A. The brain processes emotional memories exclusively
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q38" value="B"> B. Neural activity patterns from waking experience are replayed
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q38" value="C"> C. REM sleep replaces slow-wave activity
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q38" value="D"> D. The amygdala becomes completely inactive
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-39">
+            <p class="q-prompt"><strong>Question 39</strong>: What does the passage suggest about wakeful rest and memory?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q39" value="A"> A. It is more effective than sleep for consolidation
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q39" value="B"> B. It has no effect on memory consolidation
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q39" value="C"> C. It enhances consolidation through similar mechanisms as sleep
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q39" value="D"> D. It prevents the formation of new memories
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-40">
+            <p class="q-prompt"><strong>Question 40</strong>: According to the passage, what is a practical implication of memory consolidation research?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q40" value="A"> A. Students should study continuously without taking breaks
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q40" value="B"> B. Sleep hygiene and strategic napping can improve learning
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q40" value="C"> C. Emotional memories should be suppressed to improve recall
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q40" value="D"> D. Older memories are permanently stored in the hippocampus
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+        <button type="button" class="btn-submit" onclick="checkAnswers()" style="width:100%;">Submit Reading Test</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="result-modal">
+    <div class="modal-box">
+      <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">Reading Test Results</h2>
+      <p id="score-summary" style="font-size: 16px; color: #475569; margin-bottom: 20px;"></p>
+      <button class="btn-submit" onclick="document.getElementById('result-modal').style.display='none'">Close</button>
+    </div>
+  </div>
+
+  <script>
+    var answersKey = {"1":"v","2":"viii","3":"vi","4":"iii","5":"ii","6":"i","7":"FALSE","8":"TRUE","9":"FALSE","10":"TRUE","11":"1969","12":"Wood Wide Web","13":"chytridiomycosis","14":"D","15":"B","16":"F","17":"E","18":"C","19":"B","20":"A","21":"C","22":"30–90%","23":"products","24":"energy inputs","25":"soy","26":"animal feed","27":"C","28":"A","29":"F","30":"D","31":"E","32":"B","33":"H","34":"NO","35":"NO","36":"YES","37":"NOT GIVEN","38":"B","39":"C","40":"B"};
+    var testQuestions = [{"id":1,"prompt":"Paragraph A","correctAnswer":"v"},{"id":2,"prompt":"Paragraph B","correctAnswer":"viii"},{"id":3,"prompt":"Paragraph C","correctAnswer":"vi"},{"id":4,"prompt":"Paragraph D","correctAnswer":"iii"},{"id":5,"prompt":"Paragraph E","correctAnswer":"ii"},{"id":6,"prompt":"Paragraph F","correctAnswer":"i"},{"id":7,"prompt":"More than 90% of fungal species have been identified and classified by scientists.","correctAnswer":"FALSE"},{"id":8,"prompt":"The cell walls of fungi are made of the same material as insect exoskeletons.","correctAnswer":"TRUE"},{"id":9,"prompt":"All plants depend on mycorrhizal fungi for their survival.","correctAnswer":"FALSE"},{"id":10,"prompt":"Fungal infections in humans have become more difficult to treat due to drug resistance.","correctAnswer":"TRUE"},{"id":11,"prompt":"In which year did Robert Whittaker propose the establishment of the Fungi kingdom?","correctAnswer":"1969"},{"id":12,"prompt":"What name has been given to the underground communication networks formed by fungi?","correctAnswer":"Wood Wide Web"},{"id":13,"prompt":"Which fungal disease has caused the decline of hundreds of amphibian species?","correctAnswer":"chytridiomycosis"},{"id":14,"prompt":"A discussion of the nutritional limitations of plant proteins and how they can be overcome.","correctAnswer":"D"},{"id":15,"prompt":"A description of the high-moisture extrusion process used to replicate meat texture.","correctAnswer":"B"},{"id":16,"prompt":"A comparison of environmental impacts across different types of plant-based products.","correctAnswer":"F"},{"id":17,"prompt":"An account of how consumer acceptance varies by age and cultural background.","correctAnswer":"E"},{"id":18,"prompt":"A reference to the use of microorganisms to produce proteins identical to animal counterparts.","correctAnswer":"C"},{"id":19,"prompt":"Produces proteins that are molecularly identical to milk proteins.","correctAnswer":"B"},{"id":20,"prompt":"Uses high-moisture extrusion with plant protein isolates to create meat-like textures.","correctAnswer":"A"},{"id":21,"prompt":"Published a review concluding that well-planned plant-based diets are nutritionally adequate.","correctAnswer":"C"},{"id":22,"prompt":"Lifecycle analyses indicate that compared with animal-derived foods, plant-based meats generate between ______________ fewer greenhouse gas emissions, use 40–80% less land, and consume 50–90% less water.","correctAnswer":"30–90%"},{"id":23,"prompt":"However, the comparisons depend on the specific ______________ being evaluated.","correctAnswer":"products"},{"id":24,"prompt":"Highly processed products may have higher ______________ than less processed options such as tofu.","correctAnswer":"energy inputs"},{"id":25,"prompt":"Additionally, some ingredients have significant environmental impacts: ______________, for instance, has been linked to deforestation...","correctAnswer":"soy"},{"id":26,"prompt":"...though most of the global crop is used for ______________ rather than direct human consumption.","correctAnswer":"animal feed"},{"id":27,"prompt":"The standard model of systems consolidation","correctAnswer":"C"},{"id":28,"prompt":"Multiple trace theory","correctAnswer":"A"},{"id":29,"prompt":"Emotional arousal during an experience","correctAnswer":"F"},{"id":30,"prompt":"Slow-wave sleep","correctAnswer":"D"},{"id":31,"prompt":"Brief periods of wakeful rest","correctAnswer":"E"},{"id":32,"prompt":"Sleep deprivation","correctAnswer":"B"},{"id":33,"prompt":"Reconsolidation research in PTSD","correctAnswer":"H"},{"id":34,"prompt":"The standard model of consolidation and multiple trace theory are completely incompatible with each other.","correctAnswer":"NO"},{"id":35,"prompt":"The amygdala enhances memory consolidation only for negative emotional experiences.","correctAnswer":"NO"},{"id":36,"prompt":"Continuous study without breaks may interfere with the consolidation of learned material.","correctAnswer":"YES"},{"id":37,"prompt":"Pharmacological treatments for disrupting traumatic memory reconsolidation are currently approved for clinical use.","correctAnswer":"NOT GIVEN"},{"id":38,"prompt":"What happens during slow-wave sleep according to the passage?","correctAnswer":"B"},{"id":39,"prompt":"What does the passage suggest about wakeful rest and memory?","correctAnswer":"C"},{"id":40,"prompt":"According to the passage, what is a practical implication of memory consolidation research?","correctAnswer":"B"}];
+
+    function checkAnswers() {
+      var score = 0;
+      var results = [];
+      testQuestions.forEach(function(q) {
+        var userVal = "";
+        var radioChecked = document.querySelector('input[name="q' + q.id + '"]:checked');
+        if (radioChecked) {
+          userVal = radioChecked.value.trim();
+        } else {
+          var inputField = document.getElementById('q' + q.id);
+          if (inputField) userVal = inputField.value.trim();
+        }
+
+        var isOk = false;
+        var correctVal = String(q.correctAnswer || "").trim();
+        if (userVal && correctVal && userVal.toLowerCase() === correctVal.toLowerCase()) {
+          isOk = true;
+          score++;
+        }
+
+        results.push({
+          q: q.id,
+          user: userVal || "No Answer",
+          correct: correctVal,
+          ok: isOk
+        });
+
+        var field = document.getElementById('q' + q.id);
+        if (field) {
+          field.classList.remove('correct', 'incorrect');
+          field.classList.add(isOk ? 'correct' : 'incorrect');
+        }
+      });
+
+      var summaryEl = document.getElementById('score-summary');
+      if (summaryEl) {
+        summaryEl.textContent = 'You scored ' + score + ' out of ' + testQuestions.length;
+      }
+      var modalEl = document.getElementById('result-modal');
+      if (modalEl) modalEl.style.display = 'flex';
+
+      try {
+        if (window.__mistakeBankSaved) {
+          // Guard: already saved once this attempt
+        } else {
+          window.__mistakeBankSaved = true;
+          var wrongOnes = (results || []).filter(function(r) { return !r.ok; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Reading Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+          if (wrongOnes.length > 0) {
+            var authToken = '';
+            try {
+              var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+              if (rawAuth) {
+                var parsed = JSON.parse(rawAuth);
+                authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+              }
+            } catch(e){}
+            if (!authToken && window.parent && window.parent !== window) {
+              try {
+                var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+                if (pAuth) {
+                  var parsedP = JSON.parse(pAuth);
+                  authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+                }
+              } catch(e){}
+            }
+            fetch('/api/mistake-bank/save', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+              },
+              body: JSON.stringify({
+                module: 'reading',
+                testId: 10,
+                testName: 'Reading Test 10',
+                mistakes: wrongOnes
+              })
+            }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+          }
+        }
+      } catch(e) {
+        console.warn('[Mistake Bank] autoSave error:', e);
+      }
+    }
+  </script>
+</body>
+</html>

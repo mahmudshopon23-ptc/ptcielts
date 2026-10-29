@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Test 05</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+    .header { background: #0052cc; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .container { display: flex; max-width: 1400px; margin: 0 auto; height: calc(100vh - 60px); overflow: hidden; }
+    .passage-panel { flex: 1; padding: 24px; overflow-y: auto; border-right: 1px solid #e2e8f0; background: #fff; }
+    .question-panel { flex: 1; padding: 24px; overflow-y: auto; background: #f8fafc; }
+    .passage-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    .passage-subtitle { font-size: 14px; color: #64748b; margin-bottom: 20px; font-style: italic; }
+    .paragraph { margin-bottom: 16px; font-size: 15px; }
+    .paragraph strong { color: #0052cc; margin-right: 6px; }
+    .q-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .q-prompt { font-weight: 600; font-size: 14px; margin-bottom: 10px; color: #1e293b; }
+    .q-input { width: 100%; max-width: 320px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .q-input.correct { border-color: #22c55e; background-color: #f0fdf4; color: #15803d; }
+    .q-input.incorrect { border-color: #ef4444; background-color: #fef2f2; color: #b91c1c; }
+    .btn-submit { background: #0052cc; color: #fff; font-weight: 700; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; margin-top: 16px; }
+    .btn-submit:hover { background: #0041a3; }
+    #result-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; }
+    .modal-box { background: #fff; padding: 28px; border-radius: 16px; max-width: 480px; width: 90%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Reading Test 05</h1>
+    <button class="btn-submit" id="deliver-button" onclick="checkAnswers()">Deliver Test</button>
+  </div>
+  <div class="container">
+    <div class="passage-panel" id="passage-view">
+      
+        <div class="passage-block" id="passage-1">
+          <h2 class="passage-title">The Economics of Attention in the Digital Age</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> In 1971, the Nobel Prize-winning economist Herbert Simon made a prescient observation that would take decades to be fully appreciated. He wrote: 'What information consumes is rather obvious: it consumes the attention of its recipients. Hence a wealth of information creates a poverty of attention.' At the time, Simon was reflecting on the implications of emerging information technologies for organisational decision-making. He could scarcely have anticipated the extent to which his insight would come to define the central economic dynamics of the early twenty-first century, where an unprecedented abundance of information competes for a fundamentally finite human resource: the capacity to attend.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The economics of attention operates on principles that differ markedly from those governing traditional markets for goods and services. In conventional economic theory, scarcity implies value; goods that are rare command higher prices. For attention, however, the relationship is inverted. The more information that competes for attention, the more fragmented and less valuable each unit of attention becomes — at least from the perspective of those seeking to capture it. This scarcity of attention amid information abundance has given rise to an entire industry devoted to what the media scholar Tim Wu has termed 'the attention merchants' — companies whose business model depends on capturing, measuring, and monetising human attention. Social media platforms, news aggregators, streaming services, and mobile applications all compete in what is fundamentally an attention market, where the product offered to users is ostensibly free but is paid for through the currency of engagement.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> The mechanisms by which attention is captured and monetised have become increasingly sophisticated. Early internet advertising operated on a simple impression model: advertisers paid for the number of times an advertisement was displayed, regardless of whether users engaged with it. The current paradigm is far more targeted. Platforms collect vast quantities of behavioural data — browsing history, search queries, location data, purchase records, social interactions — and use machine learning algorithms to predict which content or advertisements are most likely to capture a given user's attention at a particular moment. This predictive capacity has transformed attention capture into a precision engineering discipline. The 'attention engine' driving major platforms optimises for what behavioural scientists call 'dopamine-driven feedback loops': variable rewards delivered at unpredictable intervals that maximise the likelihood of continued engagement.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The economic value of attention is now substantial enough to have attracted regulatory scrutiny. The European Union's Digital Services Act, enacted in 2022, requires large platforms to provide researchers with access to data on how their algorithmic systems operate, partly in response to concerns that attention-optimisation algorithms may amplify harmful content. Research has demonstrated that content evoking strong emotional responses — particularly outrage, fear, and moral indignation — consistently generates higher engagement metrics than neutral content. Since engagement drives advertising revenue, platforms have an economic incentive to prioritise emotionally charged material, regardless of its social consequences. A study published in *Science* in 2018 found that false news stories on Twitter spread significantly faster and reached more users than true stories, precisely because their novelty and emotional valence made them more attention-grabbing.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> The consequences of this attention economy extend beyond the digital sphere into politics, public health, and social cohesion. Political campaigns have become sophisticated practitioners of attention economics, employing data-driven microtargeting to capture the attention of specific voter segments with tailored messages. During elections, the battle for voter attention is fought not primarily through policy debates but through the competition for space in increasingly fragmented media environments. Public health communication faces similar challenges: during the COVID-19 pandemic, health authorities found themselves competing for attention against misinformation that was often more emotionally engaging and algorithmically amplified than factual public health guidance.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> Critics of the attention economy argue that its fundamental structure is exploitative. The philosopher James Williams, a former Google engineer, has argued that the attention economy systematically undermines human autonomy by hijacking our capacity for intentional, goal-directed attention and replacing it with reactive, stimulus-driven attention. He distinguishes between three levels of attention that are compromised: executive attention (the ability to pursue our own goals), vigilance attention (the capacity to maintain focus over time), and orientation attention (the tendency to notice what matters to us). Each level, Williams contends, is systematically undermined by platforms designed to maximise engagement rather than to serve user interests.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Proponents of the current system counter that attention markets are simply responding to consumer preferences. If users genuinely preferred less engaging content, they would choose platforms that offered it. This argument assumes, however, that users have accurate information about how their attention is being manipulated and that they can freely choose alternatives — assumptions that critics contend are invalid in a market dominated by a small number of platforms whose algorithms operate opaquely. The asymmetry of information between platforms and users, they argue, makes the attention market fundamentally different from a well-functioning consumer market.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> Several policy responses have been proposed. One approach involves requiring platforms to offer 'attention-neutral' options — chronological feeds, no algorithmic recommendations, and no personalised advertising — giving users genuine choice over how their attention is allocated. Another proposal is the establishment of a 'right to attentional integrity', analogous to existing rights to bodily integrity, which would recognise that attentional capacity is a fundamental aspect of human autonomy deserving legal protection. A third approach advocates for the 'platform as public utility' model, treating large digital platforms as essential infrastructure subject to public-interest obligations similar to those governing telecommunications and broadcasting.</p>
+          
+
+            <p class="paragraph"><strong>[I]</strong> What unites these diverse proposals is a recognition that attention, though intangible, is a finite and valuable resource whose allocation profoundly shapes individual and collective outcomes. The economics of attention — who captures it, how it is measured, and whose interests it serves — will be one of the defining policy questions of the coming decades. Herbert Simon's observation, now more than half a century old, has never been more relevant.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-2">
+          <h2 class="passage-title">The Geology of Deep Time: Reading Earth's History in Rock</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> The concept of deep time — the recognition that Earth's history extends backwards across billions of years — is among the most profound and counterintuitive discoveries in science. Human cognition evolved to navigate timescales measured in days, seasons, and lifetimes; the vast temporal expanse of geological history resists intuitive comprehension. Yet the evidence for deep time is written unmistakably into the rock record, deciphered through a combination of observation, inference, and radiometric measurement that ranks among the great intellectual achievements of modern science. Understanding how geologists read this record reveals not only the history of our planet but the methods by which science reconstructs invisible pasts from present evidence.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The foundation of geological chronology is the principle of stratigraphy, first systematically articulated by the Danish naturalist Nicolaus Steno in the seventeenth century. Steno's principles — including the law of superposition, which states that in undisturbed sedimentary rock sequences, younger layers are deposited on top of older ones — seem almost self-evident today, but they represented a transformative insight at a time when the Earth was widely believed to be only a few thousand years old. By the early nineteenth century, the English surveyor William Smith had applied these principles to map the rock strata of England and Wales, demonstrating that particular rock layers could be identified by their distinctive fossil assemblages and that these layers could be correlated across wide geographic distances. Smith's geological map of England, published in 1815, was the first of its kind and established biostratigraphy — the use of fossil content to date and correlate rock layers — as a fundamental tool of geological investigation.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> The establishment of the geological timescale in the nineteenth century was a triumph of relative dating. Geologists divided Earth's history into eras, periods, and epochs based on the fossil content of rock layers and the principles of superposition and faunal succession. The boundaries between geological periods were defined by observable changes in the fossil record — typically mass extinction events followed by the appearance of new groups of organisms. The Permian-Triassic boundary, for example, marks the most severe mass extinction in Earth's history, when approximately 90% of marine species and 70% of terrestrial vertebrate species disappeared. The Cretaceous-Paleogene boundary is marked globally by a thin layer of iridium-enriched clay, now understood as evidence of the asteroid impact that ended the age of non-avian dinosaurs. These boundaries were recognised and named long before anyone understood their causes; the geological timescale was constructed from pattern recognition before causation was established.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The advent of radiometric dating in the early twentieth century revolutionised geology by providing absolute ages for rocks and fossils. Radioactive isotopes decay at known, constant rates, independent of environmental conditions. By measuring the ratio of parent isotopes — uranium-238, for example — to daughter products such as lead-206, geochronologists can calculate the age of minerals with remarkable precision. The development of uranium-lead dating of zircon crystals has been particularly important. Zircons are extremely durable, resistant to weathering and metamorphism, and incorporate uranium into their crystal structure while excluding lead at the time of formation. A zircon crystal thus contains a natural clock that starts ticking at the moment it crystallises. The oldest terrestrial zircons yet discovered, from the Jack Hills of Western Australia, have been dated to approximately 4.4 billion years, placing a minimum age on the formation of Earth's continental crust.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> The geological timescale has been refined continuously since the first radiometric dates were obtained. Geologists now recognise that the boundaries between major geological divisions, once thought to represent gradual transitions, often correspond to sudden, catastrophic events. The end-Permian extinction, previously attributed to gradual environmental change over millions of years, is now understood to have occurred within a geologically instantaneous window of perhaps 60,000 years — a blink of an eye in deep time. The cause appears to have been massive volcanic eruptions in what is now Siberia, which released enormous quantities of carbon dioxide and other greenhouse gases, triggering runaway global warming, ocean acidification, and marine anoxia. This reinterpretation illustrates a broader pattern in the history of geology: as dating techniques have improved, apparent gradualism has repeatedly given way to punctuated change.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The current geological epoch, the Holocene, began approximately 11,700 years ago following the end of the last glacial period. Many geologists argue that the Holocene has already given way to a new epoch — the Anthropocene — defined by the global signature of human activity in the rock record. Proponents point to multiple lines of evidence: the widespread distribution of novel materials such as plastics and aluminium; changes in the global carbon cycle reflected in carbon isotope ratios; elevated levels of nitrogen and phosphorus from fertiliser use; radionuclides from nuclear weapons testing; and the mass extinction of species at rates comparable to previous geological extinction events. The Anthropocene Working Group, established by the International Union of Geological Sciences, has spent over a decade evaluating the evidence and proposed that the mid-twentieth century — marked by the 'Great Acceleration' of industrial activity and the spread of nuclear fallout — represents the most appropriate stratigraphic boundary.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> The concept of the Anthropocene has proven controversial, not only among geologists but across the humanities and social sciences. Critics argue that attributing a geological epoch to 'humanity' as a whole obscures the vast disparities in responsibility for environmental change: industrialised nations have contributed disproportionately to the very signals that define the proposed epoch. Others question whether it is appropriate to formalise a geological boundary based on an event that is still unfolding, noting that previous epoch boundaries were defined retrospectively, after the changes they marked had fully played out. Nevertheless, the debate itself reflects a remarkable development: the recognition that human activity has become a geological force capable of leaving a permanent signature in the rock record, legible to geologists millions of years hence.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> Deep time is not merely an abstract concept but a practical tool with urgent contemporary applications. Understanding the Earth system's behaviour over geological timescales provides essential context for evaluating the magnitude and significance of current environmental changes. The rate at which atmospheric carbon dioxide is currently increasing is approximately ten times faster than during the most rapid natural climate change events in the geological record, including the end-Permian extinction. This comparison does not depend on complex climate models but on straightforward measurement of past and present carbon cycle dynamics preserved in ice cores, ocean sediments, and rock chemistry. Geology, often perceived as a discipline concerned only with the distant past, has become essential for understanding the present and anticipating the future. In reading the rocks, we read not only the history of our planet but warnings about its trajectory.</p>
+          
+        </div>
+      
+<hr style='margin:30px 0;'>
+
+        <div class="passage-block" id="passage-3">
+          <h2 class="passage-title">The Evolution of Social Cognition</h2>
+          <p class="passage-subtitle"></p>
+          
+            <p class="paragraph"><strong>[A]</strong> Among the most striking features of the human species is the extent to which our cognitive capacities are oriented towards navigating social worlds. Humans possess a suite of abilities — reading others' intentions, interpreting facial expressions, reasoning about what others know or believe, cooperating with strangers, enforcing social norms — that are unusually sophisticated compared with those of other primates. Understanding how and why these capacities evolved has been a central preoccupation of evolutionary psychology, anthropology, and comparative cognition for several decades. While no single theory commands universal assent, a consensus has emerged around several interconnected ideas that together provide a powerful explanatory framework for the evolution of the human social mind.</p>
+          
+
+            <p class="paragraph"><strong>[B]</strong> The most influential hypothesis addressing the evolution of social cognition is the 'social brain hypothesis', originally formulated by the British anthropologist Robin Dunbar in the 1990s. Dunbar observed a striking correlation across primate species between the size of the neocortex — the part of the brain associated with higher cognitive functions — and the typical size of social groups. Species that live in larger, more complex social groups tend to have larger neocortices relative to total brain volume. Dunbar argued that this relationship reflects the cognitive demands of social living: maintaining stable relationships, remembering who is allied with whom, tracking social obligations, and navigating the shifting alliances characteristic of primate social life requires computing power that solitary or pair-living species do not need. From this correlation, Dunbar extrapolated the 'Dunbar number' — approximately 150 — as the maximum number of stable social relationships that the human neocortex can handle, a figure that has been remarkably consistent across different human societies and historical periods.</p>
+          
+
+            <p class="paragraph"><strong>[C]</strong> A related line of research has focused on the evolution of 'theory of mind' — the capacity to attribute mental states such as beliefs, desires, and intentions to others and to recognise that those mental states may differ from one's own. Theory of mind is not an all-or-nothing capacity but develops gradually in human children, typically passing through identifiable stages. At around twelve to eighteen months, infants begin to engage in joint attention — following another person's gaze to share focus on an object. By around four years of age, most children pass explicit false-belief tests, recognising that someone can hold a belief that contradicts reality. Comparative studies have revealed that while great apes possess some components of theory of mind — they can track what others see and know, and they engage in tactical deception — they do not develop the full-blown capacity for representing others' beliefs that human children routinely achieve. This suggests that the most sophisticated aspects of theory of mind evolved after the human lineage diverged from the other great apes.</p>
+          
+
+            <p class="paragraph"><strong>[D]</strong> The selective pressures that drove the evolution of enhanced social cognition have been the subject of considerable debate. The 'Machiavellian intelligence' hypothesis, proposed by the psychologists Richard Byrne and Andrew Whiten in the 1980s, emphasises the role of within-group competition. In this view, the most significant cognitive challenges faced by our primate ancestors came not from the physical environment but from other members of their own social group. Individuals who could outmanoeuvre rivals, form strategic coalitions, and accurately predict others' behaviour gained reproductive advantages, creating selection pressure for increasingly sophisticated social cognitive abilities. This hypothesis is supported by the observation that primate social groups are characterised by complex alliances, reconciliations, and coalitions that require considerable cognitive sophistication to navigate.</p>
+          
+
+            <p class="paragraph"><strong>[E]</strong> An alternative but complementary hypothesis, championed by the anthropologist Sarah Hrdy and others, argues that the evolution of human social cognition was driven primarily by the demands of cooperative breeding. Human infants are unusually altricial — born helpless and dependent for an extended period — which means that child-rearing in humans has historically been a collaborative endeavour involving mothers, fathers, grandparents, siblings, and other group members. Hrdy argues that this cooperative breeding system created selection pressure for mind-reading abilities: individuals who could accurately interpret infants' needs and intentions, coordinate caregiving with others, and maintain cooperative relationships over the extended period of child dependency would have been more successful in raising offspring to reproductive age. This hypothesis accounts for aspects of human social cognition — such as the motivation to share experiences and emotions — that the Machiavellian intelligence hypothesis, with its emphasis on competition, does not readily explain.</p>
+          
+
+            <p class="paragraph"><strong>[F]</strong> The emergence of language represents another critical dimension of social cognitive evolution. Language is fundamentally a social technology — it exists primarily to transmit information between minds — and its evolution both depended on and enhanced existing social cognitive capacities. The ability to share information about events not currently present — displaced reference — requires theory of mind, because the speaker must represent what the listener does and does not already know. Language also dramatically increased the efficiency of social learning, enabling the accumulation of cultural knowledge across generations. The co-evolution of language and social cognition created a feedback loop: as linguistic abilities improved, the social complexity that could be sustained increased; as social complexity increased, selection pressure for more sophisticated communicative abilities intensified.</p>
+          
+
+            <p class="paragraph"><strong>[G]</strong> Contemporary research in social cognitive neuroscience has begun to identify the neural substrates of these evolved capacities. The medial prefrontal cortex, the temporoparietal junction, and the posterior superior temporal sulcus are consistently activated when participants engage in tasks requiring mental state attribution. Functional imaging studies have shown that these regions are recruited not only when explicitly reasoning about others' minds but also when simply watching social interactions, suggesting that social cognitive processing is automatic and pervasive. Comparative neuroanatomy has revealed that these regions are disproportionately expanded in the human brain relative to other primates, consistent with the hypothesis that they have been subject to specific selection pressure in the human lineage. Intriguingly, some of these same regions are also activated during self-referential thought, supporting the theory that understanding others and understanding oneself draw on shared neural machinery.</p>
+          
+
+            <p class="paragraph"><strong>[H]</strong> Despite these advances, significant questions remain. The relationship between the evolution of social cognition and other cognitive domains — particularly general intelligence and executive function — is poorly understood. Some researchers argue that social cognition is a specialised module, evolved to solve specific adaptive problems, while others contend that it is simply general intelligence applied to social content. The truth likely lies somewhere between these extremes: social cognition draws on some domain-general processes while also relying on specialised mechanisms shaped by the particular demands of social life. Another unresolved issue concerns the role of culture in shaping social cognitive abilities. While the basic architecture of social cognition is almost certainly genetically canalised — all typically developing humans acquire theory of mind regardless of cultural background — the specific forms it takes vary across cultures. Understanding how cultural variation interacts with evolved predispositions remains a frontier for future research.</p>
+          
+
+            <p class="paragraph"><strong>[I]</strong> What is clear is that human social cognition is the product of a complex evolutionary trajectory shaped by multiple selective pressures — competition, cooperation, caregiving, and communication — operating over millions of years. The resulting cognitive architecture, which enables us to navigate social worlds of extraordinary complexity, is both our species' greatest adaptive achievement and the source of our most distinctive behavioural characteristics. Understanding its evolution is not merely an academic exercise; it illuminates the origins of our capacity for culture, morality, and collective action, and it provides essential context for addressing the social challenges of the present.</p>
+          
+        </div>
+      
+    </div>
+    <div class="question-panel" id="questions-view">
+      <form id="reading-form" onsubmit="event.preventDefault(); checkAnswers();">
+        
+          <div class="q-item" id="q-block-1">
+            <p class="q-prompt"><strong>Question 1</strong>: Herbert Simon noted that information consumes the ______________ of its recipients.</p>
+            
+              <input type="text" class="q-input" id="q1" name="q1" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-2">
+            <p class="q-prompt"><strong>Question 2</strong>: Tim Wu described companies that capture and monetise attention as ______________.</p>
+            
+              <input type="text" class="q-input" id="q2" name="q2" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-3">
+            <p class="q-prompt"><strong>Question 3</strong>: Early internet advertising operated on a simple ______________ model, paying for displays regardless of engagement.</p>
+            
+              <input type="text" class="q-input" id="q3" name="q3" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-4">
+            <p class="q-prompt"><strong>Question 4</strong>: Content that evokes ______________ such as outrage and fear tends to generate higher engagement than neutral content.</p>
+            
+              <input type="text" class="q-input" id="q4" name="q4" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-5">
+            <p class="q-prompt"><strong>Question 5</strong>: The philosopher James Williams argues that the attention economy undermines human ______________. ---</p>
+            
+              <input type="text" class="q-input" id="q5" name="q5" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-6">
+            <p class="q-prompt"><strong>Question 6</strong>: Argued that abundance of information creates a shortage of human attention.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="A"> A. Herbert Simon
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="B"> B. Tim Wu
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="C"> C. James Williams
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q6" value="D"> D. Critics of the attention economy
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-7">
+            <p class="q-prompt"><strong>Question 7</strong>: Contended that user autonomy is systematically eroded by engagement-optimised platforms.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="A"> A. Herbert Simon
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="B"> B. Tim Wu
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="C"> C. James Williams
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q7" value="D"> D. Critics of the attention economy
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-8">
+            <p class="q-prompt"><strong>Question 8</strong>: Described the business of monetising human attention as a distinct industry category.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="A"> A. Herbert Simon
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="B"> B. Tim Wu
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="C"> C. James Williams
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q8" value="D"> D. Critics of the attention economy
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-9">
+            <p class="q-prompt"><strong>Question 9</strong>: Argued that the attention market is not a standard consumer market due to information imbalances.</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="A"> A. Herbert Simon
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="B"> B. Tim Wu
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="C"> C. James Williams
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q9" value="D"> D. Critics of the attention economy
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-10">
+            <p class="q-prompt"><strong>Question 10</strong>: The European Union's Digital Services Act was designed primarily to protect user privacy.</p>
+            
+              <input type="text" class="q-input" id="q10" name="q10" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-11">
+            <p class="q-prompt"><strong>Question 11</strong>: A 2018 study published in *Science* found that true news stories on Twitter spread more slowly than false ones.</p>
+            
+              <input type="text" class="q-input" id="q11" name="q11" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-12">
+            <p class="q-prompt"><strong>Question 12</strong>: Political campaigns now spend more money on attention capture than on traditional advertising.</p>
+            
+              <input type="text" class="q-input" id="q12" name="q12" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-13">
+            <p class="q-prompt"><strong>Question 13</strong>: The 'right to attentional integrity' has already been established in European law. ---</p>
+            
+              <input type="text" class="q-input" id="q13" name="q13" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-14">
+            <p class="q-prompt"><strong>Question 14</strong>: A comparison between the rate of modern carbon increase and past natural climate change.</p>
+            
+              <input type="text" class="q-input" id="q14" name="q14" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-15">
+            <p class="q-prompt"><strong>Question 15</strong>: The claim that the boundaries between geological periods were identified before their causes were understood.</p>
+            
+              <input type="text" class="q-input" id="q15" name="q15" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-16">
+            <p class="q-prompt"><strong>Question 16</strong>: A description of a mineral used for radiometric dating due to its exceptional durability.</p>
+            
+              <input type="text" class="q-input" id="q16" name="q16" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-17">
+            <p class="q-prompt"><strong>Question 17</strong>: An explanation of how a nineteenth-century surveyor used fossils to correlate rock layers across regions.</p>
+            
+              <input type="text" class="q-input" id="q17" name="q17" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-18">
+            <p class="q-prompt"><strong>Question 18</strong>: The argument that human impacts on the planet are unevenly distributed across different populations.</p>
+            
+              <input type="text" class="q-input" id="q18" name="q18" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-19">
+            <p class="q-prompt"><strong>Question 19</strong>: A reference to a mass extinction event now attributed to volcanic activity in Siberia. ---</p>
+            
+              <input type="text" class="q-input" id="q19" name="q19" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-20">
+            <p class="q-prompt"><strong>Question 20</strong>: What does the passage suggest about Steno's principles of stratigraphy?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="A"> A. They were initially rejected by most naturalists
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="B"> B. They were considered radical because they challenged prevailing views about Earth's age
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="C"> C. They were based on fossil evidence from England and Wales
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q20" value="D"> D. They were developed after the discovery of radiometric dating
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-21">
+            <p class="q-prompt"><strong>Question 21</strong>: How did the understanding of the end-Permian extinction change over time?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="A"> A. It was originally attributed to an asteroid impact
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="B"> B. It was first thought to be gradual, then recognised as rapid
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="C"> C. It was initially linked to Siberian volcanoes, then to gradual climate change
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q21" value="D"> D. It was found to have occurred over several million years
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-22">
+            <p class="q-prompt"><strong>Question 22</strong>: What is the main reason the Anthropocene Working Group proposed the mid-twentieth century as the start of the new epoch?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="A"> A. It marks the beginning of industrialisation
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="B"> B. It coincides with the first use of plastics
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="C"> C. It corresponds to the period of most rapid industrial expansion and nuclear fallout
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q22" value="D"> D. It was the time when the term 'Anthropocene' was first coined
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-23">
+            <p class="q-prompt"><strong>Question 23</strong>: Radiometric dating calculates rock ages by measuring the ratio of parent isotopes to ______________.</p>
+            
+              <input type="text" class="q-input" id="q23" name="q23" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-24">
+            <p class="q-prompt"><strong>Question 24</strong>: Uranium-lead dating is often conducted on ______________ crystals due to their extreme stability.</p>
+            
+              <input type="text" class="q-input" id="q24" name="q24" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-25">
+            <p class="q-prompt"><strong>Question 25</strong>: The end-Permian extinction is now understood to have occurred within a window of around ______________.</p>
+            
+              <input type="text" class="q-input" id="q25" name="q25" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-26">
+            <p class="q-prompt"><strong>Question 26</strong>: The Holocene epoch began approximately ______________ years ago when the last glacial period ended.</p>
+            
+              <input type="text" class="q-input" id="q26" name="q26" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-27">
+            <p class="q-prompt"><strong>Question 27</strong>: A reference to specific brain regions that are activated when processing social information.</p>
+            
+              <input type="text" class="q-input" id="q27" name="q27" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-28">
+            <p class="q-prompt"><strong>Question 28</strong>: An explanation of how language and social cognition may have enhanced each other over evolutionary time.</p>
+            
+              <input type="text" class="q-input" id="q28" name="q28" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-29">
+            <p class="q-prompt"><strong>Question 29</strong>: A hypothesis linking the evolution of social cognition to the demands of raising highly dependent infants.</p>
+            
+              <input type="text" class="q-input" id="q29" name="q29" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-30">
+            <p class="q-prompt"><strong>Question 30</strong>: An argument that competition within social groups was a major driver of cognitive evolution.</p>
+            
+              <input type="text" class="q-input" id="q30" name="q30" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-31">
+            <p class="q-prompt"><strong>Question 31</strong>: The observation that primates living in larger groups tend to have larger neocortices.</p>
+            
+              <input type="text" class="q-input" id="q31" name="q31" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-32">
+            <p class="q-prompt"><strong>Question 32</strong>: A discussion of whether social cognition is a specialised module or an application of general intelligence.</p>
+            
+              <input type="text" class="q-input" id="q32" name="q32" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-33">
+            <p class="q-prompt"><strong>Question 33</strong>: Evidence that great apes have some but not all components of theory of mind. ---</p>
+            
+              <input type="text" class="q-input" id="q33" name="q33" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-34">
+            <p class="q-prompt"><strong>Question 34</strong>: According to the passage, what is the 'Dunbar number'?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="A"> A. The maximum number of individuals a primate group can contain
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="B"> B. The ratio of neocortex size to total brain volume in humans
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="C"> C. The estimated maximum number of stable social relationships humans can maintain
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q34" value="D"> D. The average size of hunter-gatherer communities in prehistoric times
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-35">
+            <p class="q-prompt"><strong>Question 35</strong>: What does the Machiavellian intelligence hypothesis emphasise as the primary driver of social cognitive evolution?</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q35" value="A"> A. Cooperative child-rearing practices
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q35" value="B"> B. Competition and strategic behaviour within social groups
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q35" value="C"> C. The need to communicate through language
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q35" value="D"> D. Environmental challenges posed by the physical landscape
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-36">
+            <p class="q-prompt"><strong>Question 36</strong>: According to the passage, why is language described as a 'social technology'? ---</p>
+            
+              <div class="q-options">
+                
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q36" value="A"> A. Because it was invented relatively recently in human evolution
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q36" value="B"> B. Because it exists primarily to transmit information between individuals
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q36" value="C"> C. Because it requires specialised brain regions that other primates lack
+                  </label>
+                
+
+                  <label style="display:block; margin-bottom:6px; cursor:pointer;">
+                    <input type="radio" name="q36" value="D"> D. Because it is used mainly for social rather than practical purposes
+                  </label>
+                
+              </div>
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-37">
+            <p class="q-prompt"><strong>Question 37</strong>: The social brain hypothesis has been universally accepted by evolutionary psychologists.</p>
+            
+              <input type="text" class="q-input" id="q37" name="q37" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-38">
+            <p class="q-prompt"><strong>Question 38</strong>: The brain regions involved in understanding others are also involved in thinking about oneself.</p>
+            
+              <input type="text" class="q-input" id="q38" name="q38" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-39">
+            <p class="q-prompt"><strong>Question 39</strong>: Human infants are born with a fully developed theory of mind.</p>
+            
+              <input type="text" class="q-input" id="q39" name="q39" placeholder="Your answer...">
+            
+          </div>
+        
+
+          <div class="q-item" id="q-block-40">
+            <p class="q-prompt"><strong>Question 40</strong>: Cultural background influences the basic capacity for theory of mind in humans. ---</p>
+            
+              <input type="text" class="q-input" id="q40" name="q40" placeholder="Your answer...">
+            
+          </div>
+        
+        <button type="button" class="btn-submit" onclick="checkAnswers()" style="width:100%;">Submit Reading Test</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="result-modal">
+    <div class="modal-box">
+      <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">Reading Test Results</h2>
+      <p id="score-summary" style="font-size: 16px; color: #475569; margin-bottom: 20px;"></p>
+      <button class="btn-submit" onclick="document.getElementById('result-modal').style.display='none'">Close</button>
+    </div>
+  </div>
+
+  <script>
+    var answersKey = {"1":"attention","2":"attention merchants","3":"impression","4":"strong emotional responses","5":"autonomy","6":"A","7":"C","8":"B","9":"D","10":"NOT GIVEN","11":"TRUE","12":"NOT GIVEN","13":"FALSE","14":"H","15":"C","16":"D","17":"B","18":"G","19":"E","20":"B","21":"B","22":"C","23":"daughter products","24":"zircon","25":"60,000 years","26":"11,700","27":"G","28":"F","29":"E","30":"D","31":"B","32":"H","33":"C","34":"C","35":"B","36":"B","37":"NO","38":"YES","39":"NO","40":"NO"};
+    var testQuestions = [{"id":1,"prompt":"Herbert Simon noted that information consumes the ______________ of its recipients.","correctAnswer":"attention"},{"id":2,"prompt":"Tim Wu described companies that capture and monetise attention as ______________.","correctAnswer":"attention merchants"},{"id":3,"prompt":"Early internet advertising operated on a simple ______________ model, paying for displays regardless of engagement.","correctAnswer":"impression"},{"id":4,"prompt":"Content that evokes ______________ such as outrage and fear tends to generate higher engagement than neutral content.","correctAnswer":"strong emotional responses"},{"id":5,"prompt":"The philosopher James Williams argues that the attention economy undermines human ______________. ---","correctAnswer":"autonomy"},{"id":6,"prompt":"Argued that abundance of information creates a shortage of human attention.","correctAnswer":"A"},{"id":7,"prompt":"Contended that user autonomy is systematically eroded by engagement-optimised platforms.","correctAnswer":"C"},{"id":8,"prompt":"Described the business of monetising human attention as a distinct industry category.","correctAnswer":"B"},{"id":9,"prompt":"Argued that the attention market is not a standard consumer market due to information imbalances.","correctAnswer":"D"},{"id":10,"prompt":"The European Union's Digital Services Act was designed primarily to protect user privacy.","correctAnswer":"NOT GIVEN"},{"id":11,"prompt":"A 2018 study published in *Science* found that true news stories on Twitter spread more slowly than false ones.","correctAnswer":"TRUE"},{"id":12,"prompt":"Political campaigns now spend more money on attention capture than on traditional advertising.","correctAnswer":"NOT GIVEN"},{"id":13,"prompt":"The 'right to attentional integrity' has already been established in European law. ---","correctAnswer":"FALSE"},{"id":14,"prompt":"A comparison between the rate of modern carbon increase and past natural climate change.","correctAnswer":"H"},{"id":15,"prompt":"The claim that the boundaries between geological periods were identified before their causes were understood.","correctAnswer":"C"},{"id":16,"prompt":"A description of a mineral used for radiometric dating due to its exceptional durability.","correctAnswer":"D"},{"id":17,"prompt":"An explanation of how a nineteenth-century surveyor used fossils to correlate rock layers across regions.","correctAnswer":"B"},{"id":18,"prompt":"The argument that human impacts on the planet are unevenly distributed across different populations.","correctAnswer":"G"},{"id":19,"prompt":"A reference to a mass extinction event now attributed to volcanic activity in Siberia. ---","correctAnswer":"E"},{"id":20,"prompt":"What does the passage suggest about Steno's principles of stratigraphy?","correctAnswer":"B"},{"id":21,"prompt":"How did the understanding of the end-Permian extinction change over time?","correctAnswer":"B"},{"id":22,"prompt":"What is the main reason the Anthropocene Working Group proposed the mid-twentieth century as the start of the new epoch?","correctAnswer":"C"},{"id":23,"prompt":"Radiometric dating calculates rock ages by measuring the ratio of parent isotopes to ______________.","correctAnswer":"daughter products"},{"id":24,"prompt":"Uranium-lead dating is often conducted on ______________ crystals due to their extreme stability.","correctAnswer":"zircon"},{"id":25,"prompt":"The end-Permian extinction is now understood to have occurred within a window of around ______________.","correctAnswer":"60,000 years"},{"id":26,"prompt":"The Holocene epoch began approximately ______________ years ago when the last glacial period ended.","correctAnswer":"11,700"},{"id":27,"prompt":"A reference to specific brain regions that are activated when processing social information.","correctAnswer":"G"},{"id":28,"prompt":"An explanation of how language and social cognition may have enhanced each other over evolutionary time.","correctAnswer":"F"},{"id":29,"prompt":"A hypothesis linking the evolution of social cognition to the demands of raising highly dependent infants.","correctAnswer":"E"},{"id":30,"prompt":"An argument that competition within social groups was a major driver of cognitive evolution.","correctAnswer":"D"},{"id":31,"prompt":"The observation that primates living in larger groups tend to have larger neocortices.","correctAnswer":"B"},{"id":32,"prompt":"A discussion of whether social cognition is a specialised module or an application of general intelligence.","correctAnswer":"H"},{"id":33,"prompt":"Evidence that great apes have some but not all components of theory of mind. ---","correctAnswer":"C"},{"id":34,"prompt":"According to the passage, what is the 'Dunbar number'?","correctAnswer":"C"},{"id":35,"prompt":"What does the Machiavellian intelligence hypothesis emphasise as the primary driver of social cognitive evolution?","correctAnswer":"B"},{"id":36,"prompt":"According to the passage, why is language described as a 'social technology'? ---","correctAnswer":"B"},{"id":37,"prompt":"The social brain hypothesis has been universally accepted by evolutionary psychologists.","correctAnswer":"NO"},{"id":38,"prompt":"The brain regions involved in understanding others are also involved in thinking about oneself.","correctAnswer":"YES"},{"id":39,"prompt":"Human infants are born with a fully developed theory of mind.","correctAnswer":"NO"},{"id":40,"prompt":"Cultural background influences the basic capacity for theory of mind in humans. ---","correctAnswer":"NO"}];
+
+    function checkAnswers() {
+      var score = 0;
+      var results = [];
+      testQuestions.forEach(function(q) {
+        var userVal = "";
+        var radioChecked = document.querySelector('input[name="q' + q.id + '"]:checked');
+        if (radioChecked) {
+          userVal = radioChecked.value.trim();
+        } else {
+          var inputField = document.getElementById('q' + q.id);
+          if (inputField) userVal = inputField.value.trim();
+        }
+
+        var isOk = false;
+        var correctVal = String(q.correctAnswer || "").trim();
+        if (userVal && correctVal && userVal.toLowerCase() === correctVal.toLowerCase()) {
+          isOk = true;
+          score++;
+        }
+
+        results.push({
+          q: q.id,
+          user: userVal || "No Answer",
+          correct: correctVal,
+          ok: isOk
+        });
+
+        var field = document.getElementById('q' + q.id);
+        if (field) {
+          field.classList.remove('correct', 'incorrect');
+          field.classList.add(isOk ? 'correct' : 'incorrect');
+        }
+      });
+
+      var summaryEl = document.getElementById('score-summary');
+      if (summaryEl) {
+        summaryEl.textContent = 'You scored ' + score + ' out of ' + testQuestions.length;
+      }
+      var modalEl = document.getElementById('result-modal');
+      if (modalEl) modalEl.style.display = 'flex';
+
+      try {
+        if (window.__mistakeBankSaved) {
+          // Guard: already saved once this attempt
+        } else {
+          window.__mistakeBankSaved = true;
+          var wrongOnes = (results || []).filter(function(r) { return !r.ok; }).map(function(r) {
+            return {
+              questionNo: String(r.q),
+              prompt: 'Reading Question ' + r.q,
+              userAnswer: String(r.user || 'No Answer'),
+              correctAnswer: String(r.correct || '')
+            };
+          });
+          if (wrongOnes.length > 0) {
+            var authToken = '';
+            try {
+              var rawAuth = localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || localStorage.getItem('supabase.auth.token');
+              if (rawAuth) {
+                var parsed = JSON.parse(rawAuth);
+                authToken = parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token) || '';
+              }
+            } catch(e){}
+            if (!authToken && window.parent && window.parent !== window) {
+              try {
+                var pAuth = window.parent.localStorage.getItem('sb-khglrnxrjregrqjlcwib-auth-token') || window.parent.localStorage.getItem('supabase.auth.token');
+                if (pAuth) {
+                  var parsedP = JSON.parse(pAuth);
+                  authToken = parsedP.access_token || (parsedP.currentSession && parsedP.currentSession.access_token) || '';
+                }
+              } catch(e){}
+            }
+            fetch('/api/mistake-bank/save', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+              },
+              body: JSON.stringify({
+                module: 'reading',
+                testId: 5,
+                testName: 'Reading Test 5',
+                mistakes: wrongOnes
+              })
+            }).catch(function(err){ console.warn('[Mistake Bank] save notice:', err); });
+          }
+        }
+      } catch(e) {
+        console.warn('[Mistake Bank] autoSave error:', e);
+      }
+    }
+  </script>
+</body>
+</html>
