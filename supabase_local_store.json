@@ -100,6 +100,44 @@
       "topic_tag": "test",
       "is_reviewed": false,
       "created_at": "2026-10-29T15:19:13.553Z"
+    },
+    {
+      "id": "663d8b3b-38b6-441b-bf27-91c69df27c1c",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "listening",
+      "test_id": 66,
+      "test_name": "Canary 66",
+      "question_no": "1",
+      "question_prompt": "c1",
+      "user_answer": "x",
+      "correct_answer": "y",
+      "topic_tag": "form-completion",
+      "is_reviewed": false,
+      "created_at": "2026-10-29T19:52:22.810Z"
+    },
+    {
+      "id": "44157eff-8ce6-4343-9e7e-ef42b858c514",
+      "email": "pg_survival@ptc.com",
+      "module": "reading",
+      "test_id": 5,
+      "user_id": "candidate_pg_survival_1793376123549",
+      "test_name": "Reading Practice Test 5",
+      "topic_tag": "cloud-persistence",
+      "created_at": "2026-10-30T16:02:03.715Z",
+      "is_reviewed": true,
+      "question_no": "21",
+      "user_answer": "Ephemeral cache",
+      "correct_answer": "PUBLIC_SCHEMA_PG_SURVIVAL_1793376123549",
+      "question_prompt": "Which database schema guarantees survival across deploys?"
+    },
+    {
+      "id": "m-1",
+      "module": "reading",
+      "test_id": 1,
+      "user_id": "candidate_pg_test_1",
+      "question_no": "10",
+      "correct_answer": "PUBLIC_SCHEMA_VERIFIED"
     }
   ],
   "module_attempts": []

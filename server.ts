@@ -2626,7 +2626,26 @@ async function hydrateMistakeBankFromCloud(force = false): Promise<void> {
       } catch (_) {}
     }
 
-    // 3. Merge into local store
+    // 3. Fetch from public.progress table in Supabase Postgres database (guaranteed public schema persistence)
+    try {
+      const { data: dbProgress } = await adminSb
+        .from("progress")
+        .select("*")
+        .in("attempt_type", ["mistake_bank", "module_attempt"]);
+      if (dbProgress && dbProgress.length > 0) {
+        dbProgress.forEach((p: any) => {
+          if (p.attempt_type === "mistake_bank" && p.answers?.mistakes && Array.isArray(p.answers.mistakes)) {
+            cloudMistakes.push(...p.answers.mistakes);
+          } else if (p.attempt_type === "module_attempt" && p.answers?.attempt) {
+            cloudAttempts.push(p.answers.attempt);
+          }
+        });
+      }
+    } catch (pgErr) {
+      console.warn("[Mistake Bank] Postgres progress hydration notice:", pgErr);
+    }
+
+    // 4. Merge into local store
     const store = getLocalStore();
     if (!store.mistake_bank) store.mistake_bank = [];
     if (!store.module_attempts) store.module_attempts = [];
@@ -3071,6 +3090,21 @@ export async function recordMistakeBankItems(params: {
       } catch (dbErr) {
         console.warn("[Mistake Bank] Supabase mistake_bank transaction notice:", dbErr);
       }
+
+      // Persist in public.progress table of Supabase Postgres database (guaranteed public schema persistence)
+      try {
+        await adminSb.from("progress").upsert({
+          user_id: cleanUserId,
+          test_id: targetTestId,
+          module: params.module,
+          attempt_type: "mistake_bank",
+          answers: { mistakes: rows },
+          is_submitted: true,
+          updated_at: now
+        }, { onConflict: "user_id,test_id,attempt_type,module" });
+      } catch (progressDbErr) {
+        console.warn("[Mistake Bank] Supabase progress table notice:", progressDbErr);
+      }
     }
 
     return { count: rows.length };
@@ -3129,6 +3163,21 @@ export async function recordModuleAttempt(params: {
         });
       } catch (dbErr) {
         console.warn("[Mistake Bank] Supabase module_attempts insert notice:", dbErr);
+      }
+
+      // Persist in public.progress table of Supabase Postgres database (guaranteed public schema persistence)
+      try {
+        await adminSb.from("progress").upsert({
+          user_id: row.user_id,
+          test_id: row.test_id,
+          module: row.module,
+          attempt_type: "module_attempt",
+          answers: { attempt: row },
+          is_submitted: true,
+          updated_at: now
+        }, { onConflict: "user_id,test_id,attempt_type,module" });
+      } catch (progressDbErr) {
+        console.warn("[Mistake Bank] Supabase module_attempt progress table notice:", progressDbErr);
       }
     }
   } catch (err) {
@@ -3189,12 +3238,46 @@ app.get("/api/mistake-bank/stats", async (req, res) => {
           .order("created_at", { ascending: false });
         if (mData) cloudMistakes = mData;
 
+        // Also query public.progress in Supabase Postgres (guaranteed public schema persistence)
+        try {
+          const { data: pMistakes } = await adminSb
+            .from("progress")
+            .select("*")
+            .eq("attempt_type", "mistake_bank")
+            .eq("user_id", effectiveUserId)
+            .order("updated_at", { ascending: false });
+          if (pMistakes && pMistakes.length > 0) {
+            pMistakes.forEach((p: any) => {
+              if (p.answers?.mistakes && Array.isArray(p.answers.mistakes)) {
+                cloudMistakes.push(...p.answers.mistakes);
+              }
+            });
+          }
+        } catch (_) {}
+
         const { data: aData } = await adminSb
           .from("module_attempts")
           .select("*")
           .eq("user_id", effectiveUserId)
           .order("created_at", { ascending: false });
         if (aData) cloudAttempts = aData;
+
+        // Also query public.progress for module attempts
+        try {
+          const { data: pAttempts } = await adminSb
+            .from("progress")
+            .select("*")
+            .eq("attempt_type", "module_attempt")
+            .eq("user_id", effectiveUserId)
+            .order("updated_at", { ascending: false });
+          if (pAttempts && pAttempts.length > 0) {
+            pAttempts.forEach((p: any) => {
+              if (p.answers?.attempt) {
+                cloudAttempts.push(p.answers.attempt);
+              }
+            });
+          }
+        } catch (_) {}
       } catch (dbErr) {
         console.warn("[Mistake Bank Stats] Supabase query notice:", dbErr);
       }
@@ -3404,6 +3487,24 @@ app.get("/api/mistake-bank/list", async (req, res) => {
             .order("created_at", { ascending: false })
             .limit(limit);
           if (data) cloudAttempts = data;
+
+          // Also query public.progress in Supabase Postgres (guaranteed public schema persistence)
+          try {
+            const { data: pAttempts } = await adminSb
+              .from("progress")
+              .select("*")
+              .eq("attempt_type", "module_attempt")
+              .eq("user_id", effectiveUserId)
+              .eq("module", mod)
+              .order("updated_at", { ascending: false });
+            if (pAttempts && pAttempts.length > 0) {
+              pAttempts.forEach((p: any) => {
+                if (p.answers?.attempt) {
+                  cloudAttempts.push(p.answers.attempt);
+                }
+              });
+            }
+          } catch (_) {}
         } catch (dbErr) {
           console.warn("[Mistake Bank List] Supabase attempts notice:", dbErr);
         }
@@ -3438,6 +3539,26 @@ app.get("/api/mistake-bank/list", async (req, res) => {
         }
         const { data } = await q.order("created_at", { ascending: false }).limit(limit);
         if (data) cloudMistakes = data;
+
+        // Also query public.progress in Supabase Postgres (guaranteed public schema persistence)
+        try {
+          let pq = adminSb
+            .from("progress")
+            .select("*")
+            .eq("attempt_type", "mistake_bank")
+            .eq("user_id", effectiveUserId);
+          if (mod !== "all") {
+            pq = pq.eq("module", mod);
+          }
+          const { data: pMistakes } = await pq.order("updated_at", { ascending: false });
+          if (pMistakes && pMistakes.length > 0) {
+            pMistakes.forEach((p: any) => {
+              if (p.answers?.mistakes && Array.isArray(p.answers.mistakes)) {
+                cloudMistakes.push(...p.answers.mistakes);
+              }
+            });
+          }
+        } catch (_) {}
       } catch (dbErr) {
         console.warn("[Mistake Bank List] Supabase mistakes notice:", dbErr);
       }
@@ -3513,6 +3634,39 @@ app.post("/api/mistake-bank/review", async (req, res) => {
         await updateQuery;
       } catch (dbErr) {
         console.warn("[Mistake Bank Review] Supabase update notice:", dbErr);
+      }
+
+      // Also update public.progress table in Supabase Postgres database
+      try {
+        let pq = adminSb
+          .from("progress")
+          .select("*")
+          .eq("attempt_type", "mistake_bank");
+        if (effectiveUserId) {
+          pq = pq.eq("user_id", effectiveUserId);
+        }
+        const { data: pList } = await pq;
+        if (pList && pList.length > 0) {
+          for (const p of pList) {
+            let modified = false;
+            if (p.answers?.mistakes && Array.isArray(p.answers.mistakes)) {
+              p.answers.mistakes.forEach((m: any) => {
+                if (ids.includes(m.id)) {
+                  m.is_reviewed = true;
+                  modified = true;
+                }
+              });
+              if (modified) {
+                await adminSb
+                  .from("progress")
+                  .update({ answers: p.answers, updated_at: new Date().toISOString() })
+                  .eq("id", p.id);
+              }
+            }
+          }
+        }
+      } catch (pgErr) {
+        console.warn("[Mistake Bank Review] Supabase progress update notice:", pgErr);
       }
     }
 
