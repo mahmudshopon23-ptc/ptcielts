@@ -89,6 +89,11 @@ export default function App() {
   useEffect(() => {
     let isMounted = true;
     
+    // Unnecessary fetch fix: do NOT fetch full test data on initial dashboard load
+    if (mode === "dashboard" || (activeModule && activeModule !== "reading" && activeModule !== "full-mock")) {
+      return;
+    }
+
     // If questions are already loaded in state, no need to refetch
     if (dynamicTestData[selectedTestId]?.questions?.length > 0) {
       return;
@@ -906,17 +911,41 @@ export default function App() {
       percentage = Math.round((correct / totalPossible) * 100);
     }
     const dateStr = new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const submissionIso = new Date().toISOString();
 
     const newScoreLog = {
       date: dateStr,
       correct,
       band: bandValue,
       perc: percentage,
-      testName: `Mock Test ${selectedTestId}`,
+      testName: `IELTS Academic - Reading Practice Test ${selectedTestId}`,
     };
 
     setHistoricalScores((prev) => [newScoreLog, ...prev]);
-    if (user) {
+
+    // Ensure reading test creates an attempt row in test_attempts (user_id, module='reading', test_id, band, score, submitted_at)
+    if (user && user.uid && !user.isAnonymous) {
+      try {
+        supabase
+          .from("test_attempts")
+          .insert({
+            user_id: user.uid,
+            test_id: selectedTestId || 1,
+            attempt_type: isFullMockMode ? "full_mock" : "individual",
+            module: "reading",
+            status: "submitted",
+            score: correct,
+            band: String(bandValue),
+            submitted_at: submissionIso
+          })
+          .then(({ error: attErr }) => {
+            if (attErr) console.warn("[Reading Submit] test_attempts direct insert notice:", attErr);
+          })
+          .catch((e) => console.warn("[Reading Submit] test_attempts insert catch:", e));
+      } catch (e) {
+        console.warn("[Reading Submit] test_attempts error:", e);
+      }
+
       saveScore(newScoreLog).catch(e => console.error("Cloud save score error:", e));
     }
 
@@ -1087,11 +1116,27 @@ export default function App() {
       correct: targetCorrectCount,
       band: bandValue,
       perc: percentage,
-      testName: `Mock Test ${selectedTestId} (Simulated)`,
+      testName: `IELTS Academic - Reading Practice Test ${selectedTestId} (Simulated)`,
     };
 
     setHistoricalScores((prev) => [newScoreLog, ...prev]);
-    if (user) {
+    if (user && user.uid && !user.isAnonymous) {
+      try {
+        supabase
+          .from("test_attempts")
+          .insert({
+            user_id: user.uid,
+            test_id: selectedTestId || 1,
+            attempt_type: isFullMockMode ? "full_mock" : "individual",
+            module: "reading",
+            status: "submitted",
+            score: targetCorrectCount,
+            band: String(bandValue),
+            submitted_at: new Date().toISOString()
+          })
+          .catch(e => console.warn(e));
+      } catch (e) {}
+
       saveScore(newScoreLog).catch(e => console.error("Cloud save score error:", e));
     }
     if (isFullMockMode) {

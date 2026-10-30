@@ -240,6 +240,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       supabase.auth.updateUser({
         data: { target_band: val }
       }).catch(e => console.warn(e));
+      supabase.from("profiles").update({ target_band: val }).eq("id", user.uid).catch(e => console.warn(e));
     }
   };
 
@@ -317,9 +318,10 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               setMobileNumberState(meta.mobile_number);
               localStorage.setItem("ielts_mobile_number", meta.mobile_number);
             }
-            if (meta.target_band) {
-              setTargetBandState(meta.target_band);
-              localStorage.setItem("ielts_target_band", meta.target_band);
+            const targetBandFromDb = (userProfile as any)?.target_band || meta.target_band;
+            if (targetBandFromDb) {
+              setTargetBandState(targetBandFromDb);
+              localStorage.setItem("ielts_target_band", targetBandFromDb);
             }
             if (meta.exam_date) {
               setExamDateState(meta.exam_date);

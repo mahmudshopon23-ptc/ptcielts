@@ -82,28 +82,28 @@ export default function StudentDashboardRedesign({
   const [tempExamDate, setTempExamDate] = useState(examDate || "2026-11-20");
   const [notificationToast, setNotificationToast] = useState<string | null>(null);
 
-  // Selected Day on Calendar
-  const [selectedDay, setSelectedDay] = useState(24);
+  // Selected Day on Calendar (defaults to latest test day if available, or today)
+  const [selectedDay, setSelectedDay] = useState<number>(29);
 
   // Accordion Expandable Sections on Left
   const [expandedSection, setExpandedSection] = useState<string | null>("devices");
 
-  // Supabase live database test results
-  const [cloudMocks, setCloudMocks] = useState<any[]>([]);
+  // Supabase live database test attempts
+  const [cloudAttempts, setCloudAttempts] = useState<any[]>([]);
 
-  // Fetch authentic database records from Supabase for this logged in candidate
+  // Fetch authentic database records from test_attempts table for this logged in candidate
   useEffect(() => {
     let isMounted = true;
     if (isRealUser && user) {
       supabase
-        .from("mock_results")
+        .from("test_attempts")
         .select("*")
         .eq("user_id", user.uid)
         .order("submitted_at", { ascending: false })
         .then((res) => {
           if (!isMounted) return;
           if (res.data) {
-            setCloudMocks(res.data);
+            setCloudAttempts(res.data);
           }
         })
         .catch((err) => {
@@ -115,39 +115,53 @@ export default function StudentDashboardRedesign({
     };
   }, [user, isRealUser]);
 
-  // Consolidate 100% REAL authentic test history (Supabase DB + LocalStorage fallback)
+  // Consolidate 100% REAL authentic test history (test_attempts is single source of truth)
   const realRecentTests = useMemo(() => {
     const list: any[] = [];
 
-    // 1. Add Supabase cloud results
-    if (cloudMocks && cloudMocks.length > 0) {
-      cloudMocks.forEach((cm) => {
+    // 1. Single source of truth for logged-in candidates: test_attempts only
+    if (isRealUser && cloudAttempts && cloudAttempts.length > 0) {
+      cloudAttempts.forEach((att: any) => {
+        const mod = String(att.module || "mock").toLowerCase();
+        const modCapitalized = mod.charAt(0).toUpperCase() + mod.slice(1);
+        const name = att.attempt_type === "full_mock"
+          ? `Full Mock Test #${att.test_id || 1}`
+          : `IELTS Academic - ${modCapitalized} Practice`;
+        const bandVal = parseFloat(att.band !== undefined && att.band !== null ? String(att.band) : String(att.score || "0"));
         list.push({
-          id: cm.id || `cloud_${Math.random()}`,
-          testName: cm.test_name || (cm.attempt_type === "full_mock" ? `Full Mock Test #${cm.test_id || 1}` : `${cm.module} Practice Test`),
-          module: cm.module || (cm.attempt_type === "full_mock" ? "FullMock" : "Mock"),
-          score: Number(cm.band_score || cm.overall_score || 0),
-          date: cm.submitted_at ? new Date(cm.submitted_at).toLocaleDateString([], { month: "short", day: "numeric" }) : "Recent",
-          testId: cm.test_id || 1
+          id: att.id ? String(att.id) : `att_${Math.random()}`,
+          testName: name,
+          module: modCapitalized,
+          score: isNaN(bandVal) ? 0 : bandVal,
+          date: att.submitted_at 
+            ? new Date(att.submitted_at).toLocaleDateString([], { month: "short", day: "numeric" })
+            : "Recent",
+          submitted_at: att.submitted_at,
+          testId: att.test_id || 1
         });
       });
+      return list;
     }
 
-    // 2. Add LocalStorage mock scores
+    if (isRealUser) {
+      return list;
+    }
+
+    // 2. Only for guest/unauthenticated candidates: fallback to localStorage
     try {
       for (let i = 1; i <= 10; i++) {
         const key = `ielts_full_mock_score_${i}`;
         const item = localStorage.getItem(key);
         if (item) {
           const parsed = JSON.parse(item);
-          const alreadyExists = list.some((x) => x.testName === `Full Mock Test #${i}`);
-          if (!alreadyExists && (parsed.overall || parsed.band)) {
+          if (parsed.overall || parsed.band) {
             list.push({
               id: `local_fm_${i}`,
               testName: `Full Mock Test #${i}`,
               module: "FullMock",
               score: Number(parsed.overall || parsed.band || 0),
               date: parsed.timestamp ? new Date(parsed.timestamp).toLocaleDateString([], { month: "short", day: "numeric" }) : "Recent",
+              submitted_at: parsed.timestamp ? new Date(parsed.timestamp).toISOString() : undefined,
               testId: i
             });
           }
@@ -155,74 +169,104 @@ export default function StudentDashboardRedesign({
       }
     } catch (_) {}
 
-    // 3. Add generic historicalScores array from context
-    if (historicalScores && historicalScores.length > 0) {
-      historicalScores.forEach((hs, idx) => {
-        const name = hs.testName || `IELTS Practice Test #${idx + 1}`;
-        const alreadyExists = list.some((x) => x.testName === name);
-        if (!alreadyExists && (hs.score || hs.band || hs.overallBand || hs.band_score)) {
-          list.push({
-            id: hs.id || `hs_${idx}`,
-            testName: name,
-            module: hs.module || "Mock",
-            score: Number(hs.score || hs.band || hs.overallBand || hs.band_score || 0),
-            date: hs.date || (hs.timestamp ? new Date(hs.timestamp).toLocaleDateString([], { month: "short", day: "numeric" }) : "Recent"),
-            testId: hs.testId || 1
-          });
-        }
-      });
-    }
-
     return list;
-  }, [cloudMocks, historicalScores]);
+  }, [isRealUser, cloudAttempts]);
 
-  // Calculate 100% authentic scores for 4 skills (Listening, Reading, Writing, Speaking)
+  // Sync default selectedDay to the date of the most recent completed test
+  useEffect(() => {
+    if (realRecentTests.length > 0 && realRecentTests[0]?.submitted_at) {
+      const d = new Date(realRecentTests[0].submitted_at).getDate();
+      if (!isNaN(d)) {
+        setSelectedDay(d);
+      }
+    }
+  }, [realRecentTests]);
+
+  // Calculate 100% authentic latest band per module for 4 skills (Listening, Reading, Writing, Speaking)
   const skillsBandScores = useMemo(() => {
-    let listeningScores: number[] = [];
-    let readingScores: number[] = [];
-    let writingScores: number[] = [];
-    let speakingScores: number[] = [];
+    let latestListening: number | null = null;
+    let latestReading: number | null = null;
+    let latestWriting: number | null = null;
+    let latestSpeaking: number | null = null;
 
     realRecentTests.forEach((t) => {
-      const nameLower = (t.testName || "").toLowerCase();
-      const modLower = (t.module || "").toLowerCase();
+      const mod = (t.module || "").toLowerCase();
+      const name = (t.testName || "").toLowerCase();
       const score = Number(t.score);
-      if (!isNaN(score) && score > 0) {
-        if (nameLower.includes("listening") || modLower.includes("listening")) listeningScores.push(score);
-        else if (nameLower.includes("reading") || modLower.includes("reading")) readingScores.push(score);
-        else if (nameLower.includes("writing") || modLower.includes("writing")) writingScores.push(score);
-        else if (nameLower.includes("speaking") || modLower.includes("speaking")) speakingScores.push(score);
-        else if (nameLower.includes("full mock") || modLower.includes("full")) {
-          listeningScores.push(score);
-          readingScores.push(score);
-          writingScores.push(score);
-          speakingScores.push(score);
-        }
+      const validScore = isNaN(score) ? 0 : score;
+
+      if ((mod.includes("listening") || name.includes("listening")) && latestListening === null) {
+        latestListening = validScore;
+      } else if ((mod.includes("reading") || name.includes("reading")) && latestReading === null) {
+        latestReading = validScore;
+      } else if ((mod.includes("writing") || name.includes("writing")) && latestWriting === null) {
+        latestWriting = validScore;
+      } else if ((mod.includes("speaking") || name.includes("speaking")) && latestSpeaking === null) {
+        latestSpeaking = validScore;
       }
     });
 
-    const getAvg = (arr: number[]) => {
-      if (arr.length === 0) return 0.0;
-      const sum = arr.reduce((a, b) => a + b, 0);
-      return Number((sum / arr.length).toFixed(1));
-    };
-
     return {
-      listening: getAvg(listeningScores),
-      reading: getAvg(readingScores),
-      writing: getAvg(writingScores),
-      speaking: getAvg(speakingScores),
+      listening: latestListening !== null ? latestListening : 0,
+      reading: latestReading !== null ? latestReading : 0,
+      writing: latestWriting !== null ? latestWriting : 0,
+      speaking: latestSpeaking !== null ? latestSpeaking : 0,
+      listeningStr: (latestListening !== null ? latestListening : 0).toFixed(1),
+      readingStr: (latestReading !== null ? latestReading : 0).toFixed(1),
+      writingStr: (latestWriting !== null ? latestWriting : 0).toFixed(1),
+      speakingStr: (latestSpeaking !== null ? latestSpeaking : 0).toFixed(1),
       totalTestsCount: realRecentTests.length
     };
   }, [realRecentTests]);
 
-  // Overall Average Band Score out of 9.0
+  // Overall Average Band Score out of 9.0 (average of all real attempts)
   const realOverallAverageBand = useMemo(() => {
     if (realRecentTests.length === 0) return "0.0";
     const total = realRecentTests.reduce((acc, curr) => acc + (Number(curr.score) || 0), 0);
     const avg = total / realRecentTests.length;
     return avg.toFixed(1);
   }, [realRecentTests]);
+
+  // Band 9.0 Tracker progress percentage (current average / target band) * 100 capped at 100
+  const targetBandNum = useMemo(() => {
+    const parsed = parseFloat(targetBand || "7.5");
+    return isNaN(parsed) || parsed <= 0 ? 7.5 : parsed;
+  }, [targetBand]);
+
+  const band9ProgressPercentage = useMemo(() => {
+    const avgNum = parseFloat(realOverallAverageBand) || 0;
+    return targetBandNum > 0 ? Math.min(100, Math.round((avgNum / targetBandNum) * 100)) : 0;
+  }, [realOverallAverageBand, targetBandNum]);
+
+  // Dynamic calendar week days (Monday - Saturday)
+  const calendarDays = useMemo(() => {
+    const today = new Date();
+    const currentDayOfWeek = today.getDay(); // 0: Sun, 1: Mon...
+    const mondayOffset = currentDayOfWeek === 0 ? -6 : 1 - currentDayOfWeek;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + mondayOffset);
+
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const list: { day: string; date: number }[] = [];
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      list.push({
+        day: dayNames[d.getDay()],
+        date: d.getDate()
+      });
+    }
+    return list;
+  }, []);
+
+  // Filter activities for the selected calendar day
+  const dayActivities = useMemo(() => {
+    return realRecentTests.filter((test) => {
+      if (!test.submitted_at) return false;
+      const tDate = new Date(test.submitted_at);
+      return tDate.getDate() === selectedDay;
+    });
+  }, [realRecentTests, selectedDay]);
 
   const showToast = (msg: string) => {
     setNotificationToast(msg);
@@ -260,12 +304,6 @@ export default function StudentDashboardRedesign({
   const displayAvatar = candidateAvatar || user?.photoURL || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600";
   const displayName = candidateName || profile?.full_name || user?.displayName || "Student Candidate";
 
-  // Target progress percentage (out of Band 9.0)
-  const band9ProgressPercentage = useMemo(() => {
-    const scoreNum = Number(realOverallAverageBand) || 0;
-    if (scoreNum <= 0) return 0;
-    return Math.min(100, Math.round((scoreNum / 9.0) * 100));
-  }, [realOverallAverageBand]);
 
   return (
     <div className="w-full min-h-screen py-4 sm:py-6 px-2 sm:px-4 lg:px-6 font-sans text-slate-900 dark:text-slate-100 selection:bg-blue-500/20">
@@ -474,9 +512,6 @@ export default function StudentDashboardRedesign({
                       <div className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
                         Academic Portal Pro
                       </div>
-                      <div className="text-[10px] font-mono text-slate-400 truncate">
-                        Cambridge 19 Edition • Active
-                      </div>
                     </div>
                   </div>
                 )}
@@ -490,7 +525,7 @@ export default function StudentDashboardRedesign({
                 >
                   <div className="flex items-center space-x-2.5">
                     <PenTool className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>100 Writing Practice Tests</span>
+                    <span>10 Writing Practice Tests</span>
                   </div>
                   <ChevronRight className="h-4 w-4 text-slate-400" />
                 </button>
@@ -551,8 +586,8 @@ export default function StudentDashboardRedesign({
                   <div className="flex flex-col items-center space-y-1.5 flex-1">
                     <div 
                       className="w-3 sm:w-4 bg-slate-900 dark:bg-slate-100 rounded-full transition-all duration-500" 
-                      style={{ height: `${Math.max(16, (skillsBandScores.listening / 9.0) * 64)}px` }}
-                      title={`Listening: Band ${skillsBandScores.listening}`}
+                      style={{ height: `${Math.max(16, (Number(skillsBandScores.listening) / 9.0) * 64)}px` }}
+                      title={`Listening: Band ${skillsBandScores.listeningStr || skillsBandScores.listening}`}
                     />
                     <span className="text-[10px] font-mono text-slate-500 font-bold">L</span>
                   </div>
@@ -560,12 +595,12 @@ export default function StudentDashboardRedesign({
                   {/* Reading (R) - Active Highlighted Bar */}
                   <div className="flex flex-col items-center space-y-1.5 flex-1 relative">
                     <div className="absolute -top-7 px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-sky-300 text-[8.5px] font-mono font-bold whitespace-nowrap shadow-xs">
-                      Band {skillsBandScores.reading}
+                      Band {skillsBandScores.readingStr || skillsBandScores.reading}
                     </div>
                     <div 
                       className="w-3 sm:w-4 bg-blue-500 rounded-full shadow-xs shadow-blue-500/30 transition-all duration-500" 
-                      style={{ height: `${Math.max(16, (skillsBandScores.reading / 9.0) * 64)}px` }}
-                      title={`Reading: Band ${skillsBandScores.reading}`}
+                      style={{ height: `${Math.max(16, (Number(skillsBandScores.reading) / 9.0) * 64)}px` }}
+                      title={`Reading: Band ${skillsBandScores.readingStr || skillsBandScores.reading}`}
                     />
                     <span className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold">R</span>
                   </div>
@@ -574,8 +609,8 @@ export default function StudentDashboardRedesign({
                   <div className="flex flex-col items-center space-y-1.5 flex-1">
                     <div 
                       className="w-3 sm:w-4 bg-slate-900 dark:bg-slate-100 rounded-full transition-all duration-500" 
-                      style={{ height: `${Math.max(16, (skillsBandScores.writing / 9.0) * 64)}px` }}
-                      title={`Writing: Band ${skillsBandScores.writing}`}
+                      style={{ height: `${Math.max(16, (Number(skillsBandScores.writing) / 9.0) * 64)}px` }}
+                      title={`Writing: Band ${skillsBandScores.writingStr || skillsBandScores.writing}`}
                     />
                     <span className="text-[10px] font-mono text-slate-500 font-bold">W</span>
                   </div>
@@ -584,8 +619,8 @@ export default function StudentDashboardRedesign({
                   <div className="flex flex-col items-center space-y-1.5 flex-1">
                     <div 
                       className="w-3 sm:w-4 bg-slate-900 dark:bg-slate-100 rounded-full transition-all duration-500" 
-                      style={{ height: `${Math.max(16, (skillsBandScores.speaking / 9.0) * 64)}px` }}
-                      title={`Speaking: Band ${skillsBandScores.speaking}`}
+                      style={{ height: `${Math.max(16, (Number(skillsBandScores.speaking) / 9.0) * 64)}px` }}
+                      title={`Speaking: Band ${skillsBandScores.speakingStr || skillsBandScores.speaking}`}
                     />
                     <span className="text-[10px] font-mono text-slate-500 font-bold">S</span>
                   </div>
@@ -642,11 +677,25 @@ export default function StudentDashboardRedesign({
 
                 </div>
 
-                {/* Target Subtitle */}
+                {/* Target Subtitle with inline control in identical visual style */}
                 <div className="text-center pt-1">
-                  <span className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold bg-blue-50 dark:bg-blue-950/80 px-2.5 py-1 rounded-full border border-blue-200/60 dark:border-blue-800/60">
-                    Target: Band {targetBand || "8.0"}
-                  </span>
+                  <label className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold bg-blue-50 dark:bg-blue-950/80 px-2.5 py-1 rounded-full border border-blue-200/60 dark:border-blue-800/60 inline-flex items-center gap-1 cursor-pointer">
+                    <span>Target: Band</span>
+                    <select
+                      value={targetBand || "7.5"}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (setTargetBand) setTargetBand(val);
+                      }}
+                      className="bg-transparent border-none text-blue-700 dark:text-sky-300 font-mono font-bold text-[10px] focus:outline-none cursor-pointer"
+                    >
+                      {["6.0", "6.5", "7.0", "7.5", "8.0", "8.5", "9.0"].map((b) => (
+                        <option key={b} value={b} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-white">
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
 
               </div>
@@ -658,21 +707,20 @@ export default function StudentDashboardRedesign({
               
               {/* Month Header */}
               <div className="flex items-center justify-between text-xs font-bold border-b border-slate-100 dark:border-slate-800 pb-3">
-                <span className="text-slate-400 font-mono text-[11px]">August</span>
-                <span className="text-slate-900 dark:text-white font-serif text-sm">September 2026</span>
-                <span className="text-slate-400 font-mono text-[11px]">October</span>
+                <span className="text-slate-400 font-mono text-[11px]">
+                  {new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString([], { month: "long" })}
+                </span>
+                <span className="text-slate-900 dark:text-white font-serif text-sm">
+                  {new Date().toLocaleDateString([], { month: "long", year: "numeric" })}
+                </span>
+                <span className="text-slate-400 font-mono text-[11px]">
+                  {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString([], { month: "long" })}
+                </span>
               </div>
 
               {/* Day Headers */}
               <div className="grid grid-cols-6 gap-2 text-center text-xs">
-                {[
-                  { day: "Mon", date: 22 },
-                  { day: "Tue", date: 23 },
-                  { day: "Wed", date: 24 },
-                  { day: "Thu", date: 25 },
-                  { day: "Fri", date: 26 },
-                  { day: "Sat", date: 27 }
-                ].map((item) => (
+                {calendarDays.map((item) => (
                   <button
                     key={item.date}
                     onClick={() => setSelectedDay(item.date)}
@@ -690,15 +738,16 @@ export default function StudentDashboardRedesign({
 
               {/* Timeline Time Slots with Authentic Activity */}
               <div className="space-y-3 pt-2 text-xs">
-                {realRecentTests.length > 0 ? (
-                  realRecentTests.slice(0, 3).map((test, index) => {
-                    const times = ["8:00 am", "11:30 am", "3:00 pm"];
-                    const timeLabel = times[index % times.length];
+                {dayActivities.length > 0 ? (
+                  dayActivities.map((test, index) => {
+                    const timeLabel = test.submitted_at 
+                      ? new Date(test.submitted_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+                      : "";
                     const isFull = test.module === "FullMock" || test.testName.toLowerCase().includes("full mock");
 
                     return (
                       <div key={test.id || index} className="flex items-center space-x-4">
-                        <span className="w-14 font-mono text-[10.5px] text-slate-400 shrink-0">{timeLabel}</span>
+                        <span className="w-16 font-mono text-[10.5px] text-slate-400 shrink-0">{timeLabel}</span>
                         <div className={`flex-1 p-2.5 rounded-2xl flex items-center justify-between shadow-2xs border ${
                           isFull 
                             ? "bg-slate-900 dark:bg-slate-950 text-white border-slate-800" 
@@ -713,7 +762,7 @@ export default function StudentDashboardRedesign({
                           <span className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold ${
                             isFull ? "bg-blue-600 text-white" : "bg-blue-600/10 text-blue-700 dark:text-sky-300"
                           }`}>
-                            Band {test.score?.toFixed(1) || "0.0"}
+                            Band {Number(test.score || 0).toFixed(1)}
                           </span>
                         </div>
                       </div>
@@ -722,10 +771,7 @@ export default function StudentDashboardRedesign({
                 ) : (
                   <div className="py-6 px-4 text-center bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-100 dark:border-slate-800/60">
                     <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      No test activities recorded yet.
-                    </p>
-                    <p className="text-[10px] font-mono text-slate-400 mt-1">
-                      Complete a full mock or practice test to view your authentic activity history.
+                      No test activities recorded for this date.
                     </p>
                   </div>
                 )}
@@ -824,7 +870,7 @@ export default function StudentDashboardRedesign({
                         {/* Real Band Score Badge */}
                         <div className="px-2.5 py-1 rounded-xl bg-blue-500/20 border border-blue-500/40 text-sky-300 font-mono text-[11px] font-bold shrink-0 flex items-center gap-1">
                           <Check className="h-3 w-3 text-emerald-400 stroke-[3]" />
-                          <span>Band {test.score?.toFixed(1) || "7.5"}</span>
+                          <span>Band {test.score !== undefined && test.score !== null ? Number(test.score).toFixed(1) : "0.0"}</span>
                         </div>
                       </div>
                     );

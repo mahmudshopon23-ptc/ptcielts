@@ -7154,6 +7154,33 @@ app.post("/api/reading-test/:id/submit", async (req, res) => {
           mistakes: wrongList
         }).catch(e => console.warn("[Reading Submit AutoSave] mistake_bank note:", e));
       }
+
+      // Auto-record attempt in test_attempts table
+      if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+          const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
+          const adminSb = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false }
+          });
+          const { error: attErr } = await adminSb
+            .from("test_attempts")
+            .insert({
+              user_id: userId,
+              test_id: testNum,
+              attempt_type: "individual",
+              module: "reading",
+              status: "submitted",
+              score: result.correct,
+              band: String(result.band),
+              submitted_at: new Date().toISOString()
+            });
+          if (attErr) {
+            console.warn("[Reading Submit AutoSave] test_attempts note:", attErr);
+          }
+        } catch (e) {
+          console.warn("[Reading Submit AutoSave] test_attempts note:", e);
+        }
+      }
     }
   } catch (_) {}
 
