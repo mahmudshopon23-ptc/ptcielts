@@ -314,6 +314,8 @@ function generateDynamicFallbackResponse(task1Text: string, task2Text: string, s
       if (lowerText.includes(word)) cohesionCount++;
     });
 
+    const overviewFound = /\b(overall|in summary|to summarize|to sum up|in general|it is clear that|it is evident that|as an overall trend|it can be seen that)\b/i.test(text);
+
     // Task Achievement / Task Response (Strictly calibrated)
     let taScore = 5.5;
     let taFeedback = "";
@@ -327,12 +329,15 @@ function generateDynamicFallbackResponse(task1Text: string, task2Text: string, s
       } else if (wordCount < 230) {
         taScore = 5.5;
         taFeedback = "The response is slightly underlength or lacks balanced development of all prompt aspects. Ideas are present but need deeper exploration.";
-      } else if (wordCount < 280) {
+      } else if (wordCount < 260) {
         taScore = 6.0;
         taFeedback = "Relevant position with clear main points addressing the prompt. Some points would benefit from more concrete academic support.";
+      } else if (wordCount >= 280) {
+        taScore = 7.5;
+        taFeedback = "Addresses all parts of the prompt with a well-developed, clear position supported by extended arguments and concrete examples.";
       } else {
-        taScore = 6.5;
-        taFeedback = "Good coverage of the prompt with clear arguments and relevant supporting details throughout.";
+        taScore = 7.0;
+        taFeedback = "Addresses all parts of the task effectively with a clear position throughout and relevant supporting ideas.";
       }
     } else {
       if (wordCount < 70) {
@@ -344,21 +349,27 @@ function generateDynamicFallbackResponse(task1Text: string, task2Text: string, s
       } else if (wordCount < 150) {
         taScore = 5.5;
         taFeedback = "Main trends are mentioned but the summary is slightly short and mechanical in data reporting.";
-      } else if (wordCount < 180) {
-        taScore = 6.0;
-        taFeedback = "Good overview of key trends and comparative metrics with appropriately selected data points.";
+      } else if (overviewFound && wordCount >= 180) {
+        taScore = 7.5;
+        taFeedback = "Presents a clear, well-developed academic overview highlighting all key main trends and comparative differences.";
+      } else if (overviewFound && wordCount >= 150) {
+        taScore = 7.0;
+        taFeedback = "Presents a clear overview of main trends, differences, or stages with appropriately selected key features.";
       } else {
-        taScore = 6.5;
-        taFeedback = "Clear, well-structured academic overview highlighting main trends and key comparative differences.";
+        taScore = 6.0;
+        taFeedback = "Presents data accurately with appropriate selection, though general overview needs sharper extension.";
       }
     }
 
     // Coherence and Cohesion (CC)
     let ccScore = 5.0;
     let ccFeedback = "Paragraph transitions are mechanical or repetitive. Work on introducing varied cohesive devices.";
-    if (cohesionCount >= 6 && wordCount >= 180) {
-      ccScore = 6.5;
+    if (cohesionCount >= 6 && wordCount >= 200) {
+      ccScore = 7.5;
       ccFeedback = "Information is logically organized with smooth paragraph transitions and clear central topic development.";
+    } else if (cohesionCount >= 4 && wordCount >= 150) {
+      ccScore = 7.0;
+      ccFeedback = "Information and ideas are logically sequenced with clear progression and appropriate paragraphing.";
     } else if (cohesionCount >= 3 && wordCount >= 120) {
       ccScore = 6.0;
       ccFeedback = "Generally coherent with logical progression, though linking words are somewhat repetitive.";
@@ -374,9 +385,12 @@ function generateDynamicFallbackResponse(task1Text: string, task2Text: string, s
     let lrScore = 5.0;
     let lrFeedback = "Limited lexical range with noticeable repetition of basic everyday words. Introduce precise academic collocations.";
     if (typeTokenRatio >= 0.55 && wordCount >= 200) {
-      lrScore = 6.5;
+      lrScore = 7.5;
       lrFeedback = "Good variety of topic-specific vocabulary and collocations with minimal word choice inaccuracies.";
-    } else if (typeTokenRatio >= 0.45 && wordCount >= 120) {
+    } else if (typeTokenRatio >= 0.48 && wordCount >= 150) {
+      lrScore = 7.0;
+      lrFeedback = "Sufficient range of vocabulary with awareness of style and collocation, and rare inaccuracies.";
+    } else if (typeTokenRatio >= 0.40 && wordCount >= 120) {
       lrScore = 6.0;
       lrFeedback = "Adequate vocabulary range for the task, though relying occasionally on common phrasing.";
     } else if (wordCount >= 80) {
@@ -384,23 +398,43 @@ function generateDynamicFallbackResponse(task1Text: string, task2Text: string, s
       lrFeedback = "Basic vocabulary is used accurately, but lacks academic sophistication and variety.";
     }
 
-    // Grammatical Range and Accuracy (GRA)
+    // Grammatical Range and Accuracy (GRA) - S2 calibrated
     let graScore = 5.0;
-    if (mistakes.length >= 4) {
-      graScore = 4.5;
-    } else if (mistakes.length >= 2) {
-      graScore = 5.0;
-    } else if (mistakes.length === 1) {
-      graScore = 5.5;
-    } else if (wordCount >= 180) {
-      graScore = 6.0;
-    }
-    
     let graFeedback = "Contains frequent minor grammatical lapses or simplistic sentence structures. Practice complex clauses.";
-    if (graScore >= 6.0) {
-      graFeedback = "Uses a mix of simple and complex sentence structures with generally good grammatical control.";
-    } else if (graScore <= 5.0) {
+    if (mistakes.length === 0 && wordCount >= (isTask2 ? 250 : 150)) {
+      graScore = 8.0;
+      graFeedback = "Wide variety of complex structures used with full flexibility and accuracy; virtually error-free.";
+    } else if (mistakes.length <= 1 && wordCount >= (isTask2 ? 250 : 150)) {
+      graScore = 7.5;
+      graFeedback = "Wide variety of complex structures used with flexibility; frequent error-free sentences.";
+    } else if (mistakes.length < 3 && wordCount >= (isTask2 ? 220 : 140)) {
+      graScore = 7.0;
+      graFeedback = "Good variety of complex structures with majority of sentences free from error.";
+    } else if (mistakes.length >= 5) {
+      graScore = 5.0;
       graFeedback = "Frequent errors in sentence structures, subject-verb agreement, or prepositions reduce grammatical precision.";
+    } else if (mistakes.length >= 4) {
+      graScore = 5.5;
+      graFeedback = "Noticeable grammatical errors, though communication remains intact.";
+    } else {
+      graScore = 6.0;
+      graFeedback = "Uses a mix of simple and complex sentence structures with generally good grammatical control.";
+    }
+
+    // S7. FINAL ANCHOR CHECK
+    const meetsWordCount = isTask2 ? wordCount >= 250 : wordCount >= 150;
+    if (mistakes.length < 3 && meetsWordCount) {
+      graScore = Math.max(graScore, 7.0);
+    }
+    if ((isTask2 ? wordCount >= 250 : overviewFound && wordCount >= 150)) {
+      taScore = Math.max(taScore, 7.0);
+    }
+    // S5. UPPER ANCHOR: Meets word count, clear overview/position, logical paragraphing, precise natural vocabulary, almost no errors -> ~8 on all 4 criteria
+    if (meetsWordCount && mistakes.length <= 1 && (isTask2 ? wordCount >= 270 : overviewFound) && typeTokenRatio >= 0.50 && cohesionCount >= 4) {
+      taScore = Math.max(taScore, 8.0);
+      ccScore = Math.max(ccScore, 8.0);
+      lrScore = Math.max(lrScore, 8.0);
+      graScore = Math.max(graScore, 8.0);
     }
 
     // R4: WORD COUNT PENALTY: Task 1 under 150 words OR Task 2 under 250 words -> capped at 5.5. Under 70% (T1 < 105, T2 < 175) -> capped at 4.5
@@ -1521,6 +1555,26 @@ R9. EVIDENCE RULE: every criterion's feedback MUST include at least 2 exact quot
 R10. MOST REAL CANDIDATES SCORE 5.0-6.5. Award 7.0+ only when genuinely earned. Award 8.0+ only for expert, near-error-free writing. Band 9 is almost never awarded.
 R11. Count wordCount from the actual submitted text, not from what the candidate claims.
 R12. The "mistakes" list must contain the candidate's most serious real errors (5-10 per task), each with the exact original text, a corrected version, a short reason, and severity "High" | "Medium" | "Low". Do not invent errors that are not in the text.
+
+=== TOP-BAND CALIBRATION RULES (additional, mandatory) ===
+
+S1. ACCURACY CUTS BOTH WAYS. Never inflate — but never under-score genuine quality. Scoring an expert, near-error-free response at 6.0 is as serious a calibration error as scoring a weak response at 8.0.
+
+S2. ERROR-VERIFICATION RULE. Before writing grammar feedback, list the ACTUAL errors found in the script. Do not claim errors that do not exist. If the whole script contains fewer than 3 minor errors, grammaticalRange CANNOT be below 7. If it contains essentially no errors plus a wide variety of complex structures, grammaticalRange is 8-9.
+
+S3. OVERVIEW RULE (Task 1). If the response contains an explicit overview (an "Overall..." sentence or paragraph summarising the main trends), the overview EXISTS — never claim the response lacks an overview. You may only criticise how well the overview is written.
+
+S4. EVIDENCE HONESTY. Never cite a correct, natural phrase (e.g. "attracted the highest number of visitors") as evidence of weakness. Every quote must honestly support the score.
+
+S5. UPPER ANCHOR. A response that meets word count, has a clear overview, logical paragraphing, precise natural vocabulary, and almost no grammatical errors MUST score approximately 8 on all four criteria. Uniform 6s for such a response is a calibration failure.
+
+S6. UNIFORMITY WORKS BOTH WAYS. If all four criteria receive the identical score AND the response is high quality, re-verify each criterion mechanically before finalising.
+
+S7. FINAL ANCHOR CHECK — do this silently before outputting:
+    (a) count the actual errors: fewer than 3 → grammaticalRange is at least 7
+    (b) overview present and clear → taskAchievement at least 7 if word count and coverage support it
+    (c) precise, varied, natural vocabulary → lexicalResource at least 7
+    (d) logical progression with well-managed paragraphing → coherenceCohesion at least 7
 
 === OFFICIAL BAND DESCRIPTORS (condensed) — score strictly against these ===
 
