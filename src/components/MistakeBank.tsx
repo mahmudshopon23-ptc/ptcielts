@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useSupabase } from "../context/SupabaseContext";
+import { supabase } from "../lib/supabase";
 
 interface MistakeBankProps {
   candidateName?: string;
@@ -98,7 +99,13 @@ export default function MistakeBank({
   // Fetch Stats and Lists
   const fetchData = async () => {
     setLoading(true);
-    const token = getAuthToken();
+    let token = getAuthToken();
+    if (!token) {
+      try {
+        const { data: sData } = await supabase.auth.getSession();
+        token = sData?.session?.access_token || "";
+      } catch (_) {}
+    }
     const headers: Record<string, string> = {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(user?.uid ? { "x-user-id": user.uid } : {}),
@@ -164,7 +171,13 @@ export default function MistakeBank({
     );
 
     try {
-      const token = getAuthToken();
+      let token = getAuthToken();
+      if (!token) {
+        try {
+          const { data: sData } = await supabase.auth.getSession();
+          token = sData?.session?.access_token || "";
+        } catch (_) {}
+      }
       await fetch("/api/mistake-bank/review", {
         method: "POST",
         headers: {

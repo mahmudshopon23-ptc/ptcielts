@@ -89,8 +89,8 @@ export default function App() {
   useEffect(() => {
     let isMounted = true;
     
-    // Unnecessary fetch fix: do NOT fetch full test data on initial dashboard load
-    if (mode === "dashboard" || (activeModule && activeModule !== "reading" && activeModule !== "full-mock")) {
+    // Unnecessary fetch fix: do NOT fetch full test data on initial dashboard load or when not in reading/full-mock
+    if (mode === "dashboard" || !activeModule || (activeModule !== "reading" && activeModule !== "full-mock")) {
       return;
     }
 
@@ -919,6 +919,8 @@ export default function App() {
       band: bandValue,
       perc: percentage,
       testName: `IELTS Academic - Reading Practice Test ${selectedTestId}`,
+      testId: selectedTestId || 1,
+      attemptType: isFullMockMode ? "full_mock" as const : "individual" as const,
     };
 
     setHistoricalScores((prev) => [newScoreLog, ...prev]);

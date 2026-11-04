@@ -94,24 +94,35 @@ export const resultsService = {
       console.error("LocalStorage save score error:", e);
     }
 
-    // 2. Save to Express backend server store for backup
+    // 2. Save to Express backend server store for backup (for authenticated users)
     try {
-      await fetch("/api/supabase/score", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: result.user_id,
-          email: userEmail,
-          testName: testTitle,
-          date: dateStr,
-          correct: result.score,
-          band: String(result.band),
-          perc: result.perc ?? Math.round((result.score / 40) * 100),
-          attemptType,
-          testId,
-          fullMockId: result.full_mock_id || null
-        })
-      });
+      let token = "";
+      try {
+        const { data: sData } = await supabase.auth.getSession();
+        token = sData?.session?.access_token || "";
+      } catch (_) {}
+
+      if (token && isRealAuth) {
+        await fetch("/api/supabase/score", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            userId: result.user_id,
+            email: userEmail,
+            testName: testTitle,
+            date: dateStr,
+            correct: result.score,
+            band: String(result.band),
+            perc: result.perc ?? Math.round((result.score / 40) * 100),
+            attemptType,
+            testId,
+            fullMockId: result.full_mock_id || null
+          })
+        });
+      }
     } catch (err) {
       // Background endpoint error logging
       console.error("Express server backup score endpoint error:", err);
@@ -120,25 +131,42 @@ export const resultsService = {
     // 3. Save to Supabase test_attempts and mock_results tables for real signed-in users
     if (isRealAuth) {
       try {
-        // First insert test_attempts
-        const { data: attemptRow, error: attemptErr } = await supabase
+        // First check if an attempt was already recorded (e.g. by server endpoint) within the last 15 seconds
+        const fifteenSecAgo = new Date(Date.now() - 15000).toISOString();
+        const { data: existingAttempts } = await supabase
           .from("test_attempts")
-          .insert({
-            user_id: result.user_id,
-            test_id: testId,
-            attempt_type: attemptType,
-            module: moduleName.toLowerCase(),
-            full_mock_id: result.full_mock_id || null,
-            status: "submitted",
-            score: result.score,
-            band: String(result.band),
-            submitted_at: result.submitted_at || new Date().toISOString()
-          })
           .select("id")
-          .maybeSingle();
+          .eq("user_id", result.user_id)
+          .eq("module", moduleName.toLowerCase())
+          .eq("test_id", testId)
+          .gte("submitted_at", fifteenSecAgo)
+          .limit(1);
 
-        if (attemptErr) {
-          console.error("Supabase test_attempts insert error:", attemptErr.message || attemptErr);
+        let attemptId = existingAttempts && existingAttempts.length > 0 ? existingAttempts[0].id : null;
+        let insertErr: any = null;
+
+        if (!attemptId) {
+          const { data: attemptRow, error: attemptErr } = await supabase
+            .from("test_attempts")
+            .insert({
+              user_id: result.user_id,
+              test_id: testId,
+              attempt_type: attemptType,
+              module: moduleName.toLowerCase(),
+              full_mock_id: result.full_mock_id || null,
+              status: "submitted",
+              score: result.score,
+              band: String(result.band),
+              submitted_at: result.submitted_at || new Date().toISOString()
+            })
+            .select("id")
+            .maybeSingle();
+
+          insertErr = attemptErr;
+          if (attemptErr) {
+            console.error("Supabase test_attempts insert error:", attemptErr.message || attemptErr);
+          }
+          attemptId = attemptRow?.id || null;
         }
 
         // Insert into mock_results with link to test_attempt
@@ -146,7 +174,7 @@ export const resultsService = {
           .from("mock_results")
           .insert({
             user_id: result.user_id,
-            attempt_id: attemptRow?.id || null,
+            attempt_id: attemptId || null,
             test_id: testId,
             attempt_type: attemptType,
             module: moduleName,
@@ -159,7 +187,7 @@ export const resultsService = {
           console.error("Supabase mock_results insert error:", mockErr.message || mockErr);
         }
 
-        if (attemptErr || mockErr) {
+        if (insertErr || mockErr) {
           return false;
         }
 

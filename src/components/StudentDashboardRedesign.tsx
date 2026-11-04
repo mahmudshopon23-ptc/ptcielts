@@ -37,6 +37,7 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { useSupabase } from "../context/SupabaseContext";
 import { supabase } from "../lib/supabase";
+import { writingTask2List } from "../data/writingTasks";
 
 interface StudentDashboardRedesignProps {
   historicalScores: any[];
@@ -127,12 +128,30 @@ export default function StudentDashboardRedesign({
         const name = att.attempt_type === "full_mock"
           ? `Full Mock Test #${att.test_id || 1}`
           : `IELTS Academic - ${modCapitalized} Practice`;
-        const bandVal = parseFloat(att.band !== undefined && att.band !== null ? String(att.band) : String(att.score || "0"));
+
+        // Extract authentic band score from test_attempts (ensuring writing and all module bands are correctly read)
+        let extractedBand = 0;
+        const rawBand = parseFloat(String(att.band ?? ""));
+        const rawScore = parseFloat(String(att.score ?? ""));
+        const rawBandScore = parseFloat(String(att.band_score ?? ""));
+
+        if (!isNaN(rawBand) && rawBand > 0) {
+          extractedBand = rawBand;
+        } else if (!isNaN(rawScore) && rawScore > 0 && rawScore <= 9) {
+          extractedBand = rawScore;
+        } else if (!isNaN(rawBandScore) && rawBandScore > 0 && rawBandScore <= 9) {
+          extractedBand = rawBandScore;
+        } else if (!isNaN(rawBand)) {
+          extractedBand = rawBand;
+        } else if (!isNaN(rawScore) && rawScore <= 9) {
+          extractedBand = rawScore;
+        }
+
         list.push({
           id: att.id ? String(att.id) : `att_${Math.random()}`,
           testName: name,
           module: modCapitalized,
-          score: isNaN(bandVal) ? 0 : bandVal,
+          score: extractedBand,
           date: att.submitted_at 
             ? new Date(att.submitted_at).toLocaleDateString([], { month: "short", day: "numeric" })
             : "Recent",
@@ -346,7 +365,7 @@ export default function StudentDashboardRedesign({
               <div className="space-y-1">
                 <span className="text-[11px] font-mono text-slate-500">Listening</span>
                 <div className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-800 font-bold text-xs shadow-xs">
-                  Band {skillsBandScores.listening}
+                  Band {skillsBandScores.listeningStr}
                 </div>
               </div>
 
@@ -354,7 +373,7 @@ export default function StudentDashboardRedesign({
               <div className="space-y-1">
                 <span className="text-[11px] font-mono text-slate-500">Reading</span>
                 <div className="px-3.5 py-1.5 rounded-full bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-sky-300 font-bold text-xs border border-blue-200/60 dark:border-blue-800/60">
-                  Band {skillsBandScores.reading}
+                  Band {skillsBandScores.readingStr}
                 </div>
               </div>
 
@@ -362,7 +381,7 @@ export default function StudentDashboardRedesign({
               <div className="space-y-1">
                 <span className="text-[11px] font-mono text-slate-500">Writing</span>
                 <div className="px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-slate-900/80 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-                  Band {skillsBandScores.writing}
+                  Band {skillsBandScores.writingStr}
                 </div>
               </div>
 
@@ -370,7 +389,7 @@ export default function StudentDashboardRedesign({
               <div className="space-y-1">
                 <span className="text-[11px] font-mono text-slate-500">Speaking</span>
                 <div className="px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-slate-900/80 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-                  Band {skillsBandScores.speaking}
+                  Band {skillsBandScores.speakingStr}
                 </div>
               </div>
 
@@ -525,7 +544,7 @@ export default function StudentDashboardRedesign({
                 >
                   <div className="flex items-center space-x-2.5">
                     <PenTool className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>10 Writing Practice Tests</span>
+                    <span>{writingTask2List.length} Writing Practice Tests</span>
                   </div>
                   <ChevronRight className="h-4 w-4 text-slate-400" />
                 </button>
@@ -798,10 +817,10 @@ export default function StudentDashboardRedesign({
               {/* Segmented Percentage Progress Bars */}
               <div className="space-y-1.5">
                 <div className="flex justify-between text-[10px] font-mono text-slate-400">
-                  <span>L {skillsBandScores.listening}</span>
-                  <span>R {skillsBandScores.reading}</span>
-                  <span>W {skillsBandScores.writing}</span>
-                  <span>S {skillsBandScores.speaking}</span>
+                  <span>L {skillsBandScores.listeningStr}</span>
+                  <span>R {skillsBandScores.readingStr}</span>
+                  <span>W {skillsBandScores.writingStr}</span>
+                  <span>S {skillsBandScores.speakingStr}</span>
                 </div>
                 <div className="flex gap-1.5 h-7">
                   <div className="flex-1 bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-sky-300 font-mono font-bold text-[10px] rounded-xl flex items-center justify-center border border-blue-200 dark:border-blue-900">

@@ -14,6 +14,10 @@ export interface ScoreData {
   band: string;
   perc: number;
   createdAt?: any;
+  testId?: number;
+  test_id?: number;
+  module?: string;
+  attemptType?: "individual" | "full_mock";
 }
 
 interface SupabaseContextType {
@@ -128,13 +132,21 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }, { onConflict: "id" })
       ).catch(e => console.warn(e));
 
-      fetch("/api/community/profiles/update", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: currentUid,
-          avatarUrl: avatar
-        })
+      supabase.auth.getSession().then(({ data }) => {
+        const token = data?.session?.access_token;
+        if (token) {
+          fetch("/api/community/profiles/update", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              userId: currentUid,
+              avatarUrl: avatar
+            })
+          }).catch(e => console.warn(e));
+        }
       }).catch(e => console.warn(e));
     }
   };
@@ -201,13 +213,21 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }, { onConflict: "id" })
       ).catch(e => console.warn(e));
 
-      fetch("/api/community/profiles/update", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: currentUid,
-          equippedCrown: crown
-        })
+      supabase.auth.getSession().then(({ data }) => {
+        const token = data?.session?.access_token;
+        if (token) {
+          fetch("/api/community/profiles/update", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              userId: currentUid,
+              equippedCrown: crown
+            })
+          }).catch(e => console.warn(e));
+        }
       }).catch(e => console.warn(e));
     }
   };
@@ -867,6 +887,22 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       else if (lowerTest.includes("writing")) moduleName = "Writing";
       else if (lowerTest.includes("speaking")) moduleName = "Speaking";
 
+      let parsedSubmittedAt = new Date().toISOString();
+      if (score.date) {
+        try {
+          const d = new Date(score.date);
+          if (!isNaN(d.getTime())) {
+            parsedSubmittedAt = d.toISOString();
+          }
+        } catch (_) {}
+      }
+
+      let parsedTestId = score.testId || score.test_id;
+      if (!parsedTestId && score.testName) {
+        const m = score.testName.match(/(?:Test|#)\s*(\d+)/i);
+        if (m) parsedTestId = parseInt(m[1], 10);
+      }
+
       const saved = await resultsService.saveMockResult({
         user_id: userId,
         email: userEmail,
@@ -875,7 +911,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         score: score.correct,
         band: score.band,
         perc: score.perc,
-        submitted_at: score.date ? new Date(score.date).toISOString() : new Date().toISOString()
+        test_id: parsedTestId || 1,
+        attempt_type: score.attemptType || "individual",
+        submitted_at: parsedSubmittedAt
       });
 
       if (!saved && isRealUser) {

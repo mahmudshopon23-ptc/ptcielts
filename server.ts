@@ -2885,12 +2885,27 @@ app.get("/api/supabase/user/:id", async (req, res) => {
 
 // 4. Save Score
 app.post("/api/supabase/score", async (req, res) => {
-  const { userId, email, candidateName, testName, date, correct, band, perc } = req.body;
-  if (!userId && !email) return res.status(400).json({ error: "Missing user id or email" });
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(401).json({ error: "Unauthorized. Valid Supabase Bearer session token required." });
+  }
+
+  const tokenUserId = auth.user.id;
+  const tokenEmail = (auth.user.email || "").trim().toLowerCase();
+
+  const { userId, email, candidateName, testName, date, correct, band, perc } = req.body || {};
+
+  // Reject mismatched body userId or email
+  if (userId && String(userId).trim() !== tokenUserId) {
+    return res.status(403).json({ error: "Forbidden. User ID does not match authenticated user." });
+  }
+  if (email && String(email).trim().toLowerCase() !== tokenEmail) {
+    return res.status(403).json({ error: "Forbidden. Email does not match authenticated user." });
+  }
 
   const now = new Date().toISOString();
-  const cleanEmail = email ? String(email).trim().toLowerCase() : "";
-  const effectiveUserId = userId || (cleanEmail ? `student_${cleanEmail.replace(/[^a-z0-9]/g, "_")}` : "guest");
+  const cleanEmail = tokenEmail;
+  const effectiveUserId = tokenUserId;
 
   // Always save to local server store first
   const store = getLocalStore();
@@ -3263,8 +3278,25 @@ export async function recordModuleAttempt(params: {
 // 1) POST /api/mistake-bank/save
 app.post("/api/mistake-bank/save", async (req, res) => {
   try {
+    const auth = await authenticateUserFromJwt(req);
+    if (!auth.authenticated || !auth.user) {
+      return res.status(401).json({ error: "Unauthorized. Valid Supabase Bearer session token required." });
+    }
+
+    const tokenUserId = auth.user.id;
+    const tokenEmail = (auth.user.email || "").trim().toLowerCase();
+
+    // Reject any client-supplied email/userId that does not match the token (403)
+    const clientEmail = String(req.body?.email || req.body?.userEmail || req.query?.email || "").trim().toLowerCase();
+    if (clientEmail && clientEmail !== tokenEmail) {
+      return res.status(403).json({ error: "Forbidden. Email does not match authenticated user." });
+    }
+    const clientUserId = String(req.body?.userId || req.body?.user_id || req.query?.userId || "").trim();
+    if (clientUserId && clientUserId !== tokenUserId) {
+      return res.status(403).json({ error: "Forbidden. User ID does not match authenticated user." });
+    }
+
     await hydrateMistakeBankFromCloud();
-    const { userId, email } = await resolveUserFromRequest(req);
     const { module, testId, testName, mistakes } = req.body;
 
     if (!module || (module !== "listening" && module !== "reading")) {
@@ -3275,10 +3307,9 @@ app.post("/api/mistake-bank/save", async (req, res) => {
       return res.json({ success: true, count: 0, message: "No mistakes to record" });
     }
 
-    const effectiveUserId = userId || "anonymous";
     const result = await recordMistakeBankItems({
-      userId: effectiveUserId,
-      email: email || "",
+      userId: tokenUserId,
+      email: tokenEmail,
       module,
       testId: Number(testId) || 1,
       testName: testName || `${module === "listening" ? "Listening" : "Reading"} Test ${testId || 1}`,
@@ -3295,9 +3326,27 @@ app.post("/api/mistake-bank/save", async (req, res) => {
 // 2) GET /api/mistake-bank/stats
 app.get("/api/mistake-bank/stats", async (req, res) => {
   try {
+    const auth = await authenticateUserFromJwt(req);
+    if (!auth.authenticated || !auth.user) {
+      return res.status(401).json({ error: "Unauthorized. Valid Supabase Bearer session token required." });
+    }
+
+    const tokenUserId = auth.user.id;
+    const tokenEmail = (auth.user.email || "").trim().toLowerCase();
+
+    // Reject any client-supplied email/userId that does not match the token (403)
+    const clientEmail = String(req.query?.email || req.body?.email || req.body?.userEmail || "").trim().toLowerCase();
+    if (clientEmail && clientEmail !== tokenEmail) {
+      return res.status(403).json({ error: "Forbidden. Email does not match authenticated user." });
+    }
+    const clientUserId = String(req.query?.userId || req.body?.userId || req.body?.user_id || "").trim();
+    if (clientUserId && clientUserId !== tokenUserId) {
+      return res.status(403).json({ error: "Forbidden. User ID does not match authenticated user." });
+    }
+
     await hydrateMistakeBankFromCloud();
-    const { userId, email } = await resolveUserFromRequest(req);
-    const effectiveUserId = userId || (email ? `student_${email.replace(/[^a-z0-9]/g, "_")}` : "");
+    const effectiveUserId = tokenUserId;
+    const email = tokenEmail;
 
     // Retrieve mistakes from Supabase and/or localStore
     let cloudMistakes: any[] = [];
@@ -3542,11 +3591,29 @@ app.get("/api/mistake-bank/stats", async (req, res) => {
 // 3) GET /api/mistake-bank/list?module=listening&limit=50
 app.get("/api/mistake-bank/list", async (req, res) => {
   try {
+    const auth = await authenticateUserFromJwt(req);
+    if (!auth.authenticated || !auth.user) {
+      return res.status(401).json({ error: "Unauthorized. Valid Supabase Bearer session token required." });
+    }
+
+    const tokenUserId = auth.user.id;
+    const tokenEmail = (auth.user.email || "").trim().toLowerCase();
+
+    // Reject any client-supplied email/userId that does not match the token (403)
+    const clientEmail = String(req.query?.email || req.body?.email || req.body?.userEmail || "").trim().toLowerCase();
+    if (clientEmail && clientEmail !== tokenEmail) {
+      return res.status(403).json({ error: "Forbidden. Email does not match authenticated user." });
+    }
+    const clientUserId = String(req.query?.userId || req.body?.userId || req.body?.user_id || "").trim();
+    if (clientUserId && clientUserId !== tokenUserId) {
+      return res.status(403).json({ error: "Forbidden. User ID does not match authenticated user." });
+    }
+
     await hydrateMistakeBankFromCloud();
-    const { userId, email } = await resolveUserFromRequest(req);
     const mod = (req.query.module as string || "listening").toLowerCase();
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string || "50", 10)));
-    const effectiveUserId = userId || (email ? `student_${email.replace(/[^a-z0-9]/g, "_")}` : "");
+    const effectiveUserId = tokenUserId;
+    const email = tokenEmail;
 
     if (mod === "writing" || mod === "speaking") {
       // Return module attempts
@@ -3674,22 +3741,39 @@ app.get("/api/mistake-bank/list", async (req, res) => {
 // 4) POST /api/mistake-bank/review
 app.post("/api/mistake-bank/review", async (req, res) => {
   try {
+    const auth = await authenticateUserFromJwt(req);
+    if (!auth.authenticated || !auth.user) {
+      return res.status(401).json({ error: "Unauthorized. Valid Supabase Bearer session token required." });
+    }
+
+    const tokenUserId = auth.user.id;
+    const tokenEmail = (auth.user.email || "").trim().toLowerCase();
+
+    // Reject any client-supplied email/userId that does not match the token (403)
+    const clientEmail = String(req.query?.email || req.body?.email || req.body?.userEmail || "").trim().toLowerCase();
+    if (clientEmail && clientEmail !== tokenEmail) {
+      return res.status(403).json({ error: "Forbidden. Email does not match authenticated user." });
+    }
+    const clientUserId = String(req.query?.userId || req.body?.userId || req.body?.user_id || "").trim();
+    if (clientUserId && clientUserId !== tokenUserId) {
+      return res.status(403).json({ error: "Forbidden. User ID does not match authenticated user." });
+    }
+
     await hydrateMistakeBankFromCloud();
-    const { userId, email } = await resolveUserFromRequest(req);
     const { ids } = req.body;
 
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ success: false, error: "Missing ids array" });
     }
 
-    const effectiveUserId = userId || (email ? `student_${email.replace(/[^a-z0-9]/g, "_")}` : "");
+    const effectiveUserId = tokenUserId;
 
     // 1. Update in local store
     const store = getLocalStore();
     let updatedCount = 0;
     if (store.mistake_bank) {
       store.mistake_bank.forEach(m => {
-        if (ids.includes(m.id)) {
+        if (ids.includes(m.id) && (m.user_id === effectiveUserId || (tokenEmail && m.email === tokenEmail))) {
           m.is_reviewed = true;
           updatedCount++;
         }
@@ -5238,6 +5322,11 @@ app.get("/api/community/profiles", async (req, res) => {
 
 // 11. Update Candidate Profile Details
 app.post("/api/community/profiles/update", async (req, res) => {
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(401).json({ error: "Unauthorized. Valid Supabase Bearer session token required." });
+  }
+
   const { 
     userId, 
     fullName, 
@@ -5247,9 +5336,19 @@ app.post("/api/community/profiles/update", async (req, res) => {
     country, 
     avatarUrl,
     equippedCrown 
-  } = req.body;
+  } = req.body || {};
 
   if (!userId) return res.status(400).json({ error: "User ID is required" });
+
+  if (auth.user.id !== String(userId).trim()) {
+    return res.status(403).json({ error: "Forbidden. You can only update your own profile." });
+  }
+
+  const tokenEmail = (auth.user.email || "").trim().toLowerCase();
+  const clientEmail = req.body?.email ? String(req.body.email).trim().toLowerCase() : "";
+  if (clientEmail && clientEmail !== tokenEmail) {
+    return res.status(403).json({ error: "Forbidden. Email does not match authenticated user." });
+  }
 
   const store = getLocalStore();
   if (!store.users[userId]) {
@@ -7231,12 +7330,9 @@ app.post("/api/reading-test/:id/submit", async (req, res) => {
       }
 
       // Auto-record attempt in test_attempts table
-      if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        try {
-          const supabaseUrl = process.env.SUPABASE_URL || "https://khglrnxrjregrqjlcwib.supabase.co";
-          const adminSb = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, {
-            auth: { persistSession: false, autoRefreshToken: false }
-          });
+      try {
+        const adminSb = getSupabaseAdminClient();
+        if (adminSb) {
           const { error: attErr } = await adminSb
             .from("test_attempts")
             .insert({
@@ -7252,9 +7348,9 @@ app.post("/api/reading-test/:id/submit", async (req, res) => {
           if (attErr) {
             console.warn("[Reading Submit AutoSave] test_attempts note:", attErr);
           }
-        } catch (e) {
-          console.warn("[Reading Submit AutoSave] test_attempts note:", e);
         }
+      } catch (e) {
+        console.warn("[Reading Submit AutoSave] test_attempts note:", e);
       }
     }
   } catch (_) {}
