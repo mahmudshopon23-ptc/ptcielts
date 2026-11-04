@@ -31,7 +31,8 @@ import {
   Trophy,
   BookMarked,
   CreditCard,
-  AlertCircle
+  AlertCircle,
+  Compass
 } from "lucide-react";
 import SoftwareLogo from "./SoftwareLogo";
 import { useSupabase } from "../context/SupabaseContext";
@@ -339,7 +340,7 @@ export default function TopNavbar({
                 setDashboardDropdownOpen(false);
               }}
               className={`px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer text-xs font-semibold flex items-center space-x-1 ${
-                moreDropdownOpen || activeNav === "achievements" || activeNav === "leaderboard" || activeNav === "course" || activeNav === "courses" || activeNav === "mistake_bank"
+                moreDropdownOpen || activeNav === "achievements" || activeNav === "leaderboard" || activeNav === "course" || activeNav === "courses" || activeNav === "mistake_bank" || activeNav === "roadmap"
                   ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/60 dark:border-slate-700/80 font-bold"
                   : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50"
               }`}
@@ -412,6 +413,23 @@ export default function TopNavbar({
                         <span className="px-1.5 py-0.2 bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-300 rounded-md text-[9px] font-mono">NEW</span>
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">Review mistakes &amp; diagnostic analytics</div>
+                    </div>
+                  </button>
+
+                  {/* 5. Section: AI Study Roadmap */}
+                  <button
+                    onClick={() => { onNavClick("roadmap"); closeAllDropdowns(); }}
+                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-amber-50/80 dark:hover:bg-amber-950/30 transition text-left cursor-pointer group mt-1"
+                  >
+                    <div className="h-8 w-8 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-2xs">
+                      <Compass className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-400 flex items-center gap-1.5">
+                        <span>Roadmap</span>
+                        <span className="px-1.5 py-0.2 bg-[#c5a059]/20 text-amber-800 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold">AI</span>
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Personalized weekly study timeline</div>
                     </div>
                   </button>
                 </div>
@@ -661,6 +679,20 @@ export default function TopNavbar({
                 <div className="flex items-center gap-1.5">
                   <span>Mistake Bank</span>
                   <span className="px-1.5 py-0.2 bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-300 rounded-md text-[9px] font-mono">NEW</span>
+                </div>
+              </button>
+
+              {/* AI Study Roadmap */}
+              <button
+                onClick={() => { onNavClick("roadmap"); setMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition flex items-center space-x-2.5 cursor-pointer group"
+              >
+                <div className="h-7 w-7 rounded-lg bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Compass className="h-4 w-4" />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span>AI Study Roadmap</span>
+                  <span className="px-1.5 py-0.2 bg-[#c5a059]/20 text-amber-800 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold">AI</span>
                 </div>
               </button>
 

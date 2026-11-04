@@ -26,7 +26,8 @@ import {
   Trophy,
   BookMarked,
   Lock,
-  AlertCircle
+  AlertCircle,
+  Compass
 } from "lucide-react";
 import { motion } from "motion/react";
 import SoftwareLogo from "./SoftwareLogo";
@@ -102,6 +103,7 @@ export default function DashboardSidebar({
     {
       title: "Leaderboard & Rankings",
       items: [
+        { id: "roadmap", label: "AI Study Roadmap", icon: Compass },
         { id: "leaderboard", label: "Monthly Leaderboard", icon: Trophy }
       ]
     },

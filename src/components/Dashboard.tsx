@@ -83,6 +83,7 @@ import CourseSection from "./CourseSection";
 import MonthlyLeaderboard from "./MonthlyLeaderboard";
 import AdminPaymentPortal from "./AdminPaymentPortal";
 import MistakeBank from "./MistakeBank";
+import RoadmapView from "./roadmap/RoadmapView";
 import TopNavbar from "./TopNavbar";
 import { PaymentMethodLogo, BkashBadge } from "./BkashBadge";
 import { BKASH_CONFIG } from "../constants/payment";
@@ -1110,6 +1111,11 @@ export default function Dashboard({
               onBackToDashboard={() => handleNavClick("dashboard")}
               onNavClick={handleNavClick}
             />
+          )}
+
+          {/* AI Study Roadmap Section */}
+          {activeNav === "roadmap" && (
+            <RoadmapView />
           )}
 
           {/* 7. Lobbies content wrappers */}

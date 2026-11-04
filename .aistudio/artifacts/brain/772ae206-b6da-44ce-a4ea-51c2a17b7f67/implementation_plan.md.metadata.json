@@ -1,0 +1,6 @@
+{
+  "summary": "Architectural blueprint and implementation plan for the Personalized First-Time Sign-In Survey and AI Study Roadmap in PTC IELTS. Includes database schemas, Supabase Bearer JWT authentication, Gemini 2.5 Flash structured AI generation, S-curve visual timeline UI, instant task sync, and zero-regression safeguards.",
+  "updatedAt": "2026-11-04T17:21:24.370007256Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

@@ -9,6 +9,7 @@ import nodemailer from "nodemailer";
 import dotenv from "dotenv";
 import { isSupabaseConfigured, getSupabase } from "./src/lib/supabase";
 import { createClient } from "@supabase/supabase-js";
+import { GoogleGenAI } from "@google/genai";
 import { syncSupabaseListeningStorage } from "./scripts/sync-supabase-listening-storage";
 import { 
   calculateMonthlyLeaderboard, 
@@ -7418,6 +7419,560 @@ if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
 }
 
 
+
+// ====================================================================
+// ONBOARDING SURVEY & PERSONALIZED AI STUDY ROADMAP MODULE
+// ====================================================================
+
+let genAiClientInstance: GoogleGenAI | null = null;
+function getGenAiClient(): GoogleGenAI | null {
+  if (!genAiClientInstance && process.env.GEMINI_API_KEY) {
+    try {
+      genAiClientInstance = new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        httpOptions: {
+          headers: {
+            "User-Agent": "aistudio-build",
+          },
+        },
+      });
+    } catch (e) {
+      console.warn("[GenAI Client] Init notice:", e);
+    }
+  }
+  return genAiClientInstance;
+}
+
+// In-memory & store rate limiter: max 3 generations per user per day
+const roadmapDailyGenTracker = new Map<string, { count: number; date: string }>();
+
+function checkRoadmapRateLimit(userId: string): { allowed: boolean; remaining: number } {
+  const today = new Date().toISOString().slice(0, 10);
+  const record = roadmapDailyGenTracker.get(userId);
+  if (!record || record.date !== today) {
+    return { allowed: true, remaining: 3 };
+  }
+  if (record.count >= 3) {
+    return { allowed: false, remaining: 0 };
+  }
+  return { allowed: true, remaining: 3 - record.count };
+}
+
+function incrementRoadmapRateLimit(userId: string) {
+  const today = new Date().toISOString().slice(0, 10);
+  const record = roadmapDailyGenTracker.get(userId);
+  if (!record || record.date !== today) {
+    roadmapDailyGenTracker.set(userId, { count: 1, date: today });
+  } else {
+    record.count += 1;
+  }
+}
+
+// 1. POST /api/onboarding/save — Save user's 19-question onboarding survey
+app.post("/api/onboarding/save", async (req, res) => {
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status || 401).json({ error: auth.error || "Unauthorized. Valid Supabase Bearer token required." });
+  }
+
+  const userId = auth.user.id;
+  const email = auth.user.email || "";
+  const b = req.body || {};
+
+  // Basic validation of mandatory fields
+  if (!b.full_name || !b.phone || !b.whatsapp || !b.target_band || !b.hardest_module) {
+    return res.status(400).json({ error: "Missing required survey fields." });
+  }
+
+  const surveyData = {
+    user_id: userId,
+    full_name: String(b.full_name || "").trim(),
+    email: email,
+    phone: String(b.phone || "").trim(),
+    whatsapp: String(b.whatsapp || "").trim(),
+    exam_date: b.exam_date ? String(b.exam_date).trim() : null,
+    exam_purpose: String(b.exam_purpose || "উচ্চশিক্ষার জন্য").trim(),
+    target_country: String(b.target_country || "যুক্তরাজ্য (UK)").trim(),
+    target_band: String(b.target_band || "7.5").trim(),
+    taken_before: Boolean(b.taken_before),
+    previous_band: b.previous_band ? String(b.previous_band).trim() : null,
+    self_rating: String(b.self_rating || "মাঝারি").trim(),
+    occupation: String(b.occupation || "ছাত্র/ছাত্রী").trim(),
+    daily_study_hours: String(b.daily_study_hours || "১-২ ঘণ্টা").trim(),
+    study_time_pref: String(b.study_time_pref || "রাত").trim(),
+    hardest_module: String(b.hardest_module || "লিসেনিং").trim(),
+    second_hardest_module: b.second_hardest_module ? String(b.second_hardest_module).trim() : null,
+    weakness_details: Array.isArray(b.weakness_details) ? b.weakness_details : [],
+    speaking_partner: Boolean(b.speaking_partner),
+    biggest_challenge: b.biggest_challenge ? String(b.biggest_challenge).trim() : null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  // 1. Try Supabase onboarding_survey table
+  const adminSb = getSupabaseAdminClient();
+  if (adminSb) {
+    try {
+      await adminSb.from("onboarding_survey").upsert(surveyData, { onConflict: "user_id" });
+    } catch (dbErr) {
+      console.warn("[Onboarding Save] Supabase table notice:", dbErr);
+    }
+
+    // Sync target_band with user profile so dashboard updates synchronously
+    try {
+      await adminSb.from("profiles").update({ target_band: surveyData.target_band }).eq("id", userId);
+    } catch (_) {}
+    try {
+      await adminSb.from("users").update({ target_band: surveyData.target_band }).eq("id", userId);
+    } catch (_) {}
+  }
+
+  // 2. Persist in LocalStore fallback
+  const store = getLocalStore();
+  if (!store.progress) store.progress = {};
+  if (!(store as any).onboarding_surveys) (store as any).onboarding_surveys = {};
+  (store as any).onboarding_surveys[userId] = surveyData;
+  saveLocalStore(store);
+
+  return res.json({ success: true, survey: surveyData });
+});
+
+// 2. GET /api/onboarding/get — Get user's saved survey
+app.get("/api/onboarding/get", async (req, res) => {
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status || 401).json({ error: auth.error || "Unauthorized. Valid Supabase Bearer token required." });
+  }
+
+  const userId = auth.user.id;
+  let survey: any = null;
+
+  const adminSb = getSupabaseAdminClient();
+  if (adminSb) {
+    try {
+      const { data, error } = await adminSb
+        .from("onboarding_survey")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (data && !error) {
+        survey = data;
+      }
+    } catch (_) {}
+  }
+
+  if (!survey) {
+    const store = getLocalStore();
+    const surveys = (store as any).onboarding_surveys || {};
+    survey = surveys[userId] || null;
+  }
+
+  return res.json({ success: true, survey });
+});
+
+// 3. POST /api/roadmap/generate — Generate AI study roadmap
+app.post("/api/roadmap/generate", async (req, res) => {
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status || 401).json({ error: auth.error || "Unauthorized. Valid Supabase Bearer token required." });
+  }
+
+  const userId = auth.user.id;
+
+  // Rate limit check
+  const rateLimit = checkRoadmapRateLimit(userId);
+  if (!rateLimit.allowed) {
+    return res.status(429).json({
+      error: "দৈনিক লিমিট শেষ হয়েছে। আপনি দিনে সর্বোচ্চ ৩ বার রোডম্যাপ তৈরি বা আপডেট করতে পারবেন।"
+    });
+  }
+
+  // 1. Fetch survey
+  let survey: any = null;
+  const adminSb = getSupabaseAdminClient();
+  if (adminSb) {
+    try {
+      const { data } = await adminSb
+        .from("onboarding_survey")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (data) survey = data;
+    } catch (_) {}
+  }
+  if (!survey) {
+    const store = getLocalStore();
+    const surveys = (store as any).onboarding_surveys || {};
+    survey = surveys[userId] || null;
+  }
+
+  if (!survey) {
+    return res.status(400).json({
+      error: "রোডম্যাপ তৈরি করার আগে অনুগ্রহ করে সার্ভে সম্পন্ন করুন।"
+    });
+  }
+
+  // 2. Fetch real user performance data
+  let latestBands: Record<string, number> = {};
+  let totalTestsCount = 0;
+  let mistakeStats: Record<string, { count: number; sampleTopics: string[] }> = {
+    listening: { count: 0, sampleTopics: [] },
+    reading: { count: 0, sampleTopics: [] },
+    writing: { count: 0, sampleTopics: [] },
+    speaking: { count: 0, sampleTopics: [] }
+  };
+
+  if (adminSb) {
+    try {
+      // Mock results
+      const { data: mocks } = await adminSb
+        .from("mock_results")
+        .select("module, band, submitted_at")
+        .eq("user_id", userId)
+        .order("submitted_at", { ascending: false });
+
+      if (mocks && mocks.length > 0) {
+        mocks.forEach((m: any) => {
+          const mod = String(m.module || "").toLowerCase();
+          if (!latestBands[mod]) {
+            latestBands[mod] = Number(m.band) || 0;
+          }
+        });
+      }
+
+      // Test attempts count
+      const { data: attempts } = await adminSb
+        .from("test_attempts")
+        .select("id, module, band")
+        .eq("user_id", userId);
+      if (attempts) totalTestsCount = attempts.length;
+
+      // Mistake bank stats
+      const { data: mistakes } = await adminSb
+        .from("mistake_bank")
+        .select("module, topic_tag, question_prompt")
+        .eq("user_id", userId);
+      if (mistakes && mistakes.length > 0) {
+        mistakes.forEach((mk: any) => {
+          const mod = String(mk.module || "").toLowerCase();
+          if (mistakeStats[mod]) {
+            mistakeStats[mod].count += 1;
+            if (mk.topic_tag && !mistakeStats[mod].sampleTopics.includes(mk.topic_tag)) {
+              mistakeStats[mod].sampleTopics.push(mk.topic_tag);
+            }
+          }
+        });
+      }
+    } catch (e) {
+      console.warn("[Roadmap Gen] Performance fetch notice:", e);
+    }
+  }
+
+  // Fallback to local store mistake bank if DB empty
+  if (mistakeStats.listening.count === 0 && mistakeStats.reading.count === 0) {
+    const store = getLocalStore();
+    const localMistakes = (store.mistake_bank || []).filter((m: any) => m.user_id === userId);
+    localMistakes.forEach((mk: any) => {
+      const mod = String(mk.module || "").toLowerCase();
+      if (mistakeStats[mod]) {
+        mistakeStats[mod].count += 1;
+        if (mk.topic_tag && !mistakeStats[mod].sampleTopics.includes(mk.topic_tag)) {
+          mistakeStats[mod].sampleTopics.push(mk.topic_tag);
+        }
+      }
+    });
+  }
+
+  // 3. Compute week count
+  let calculatedWeeks = 8;
+  if (survey.exam_date) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const exam = new Date(survey.exam_date);
+    const diffMs = exam.getTime() - today.getTime();
+    const diffWeeks = Math.ceil(diffMs / (1000 * 60 * 60 * 24 * 7));
+    if (!isNaN(diffWeeks) && diffWeeks > 0) {
+      calculatedWeeks = Math.min(12, Math.max(1, diffWeeks));
+    }
+  }
+
+  // 4. Construct AI System Prompt & User Context
+  const systemInstruction = `You are an experienced IELTS coach and study planner. You receive: (1) a student's onboarding survey answers and (2) their real platform performance data (latest module bands, tests taken, weakest topics from their Mistake Bank). Create a personalized weekly study roadmap until their exam date.
+
+RULES:
+1. Week count = weeks from today to the exam date (maximum 12). No exam date = 8 weeks.
+2. Total weekly task minutes must fit the student's daily study hours (daily hours x 7, minus ~20% slack). Never overload.
+3. Task priority: (a) the REAL weakest module from Mistake Bank data, (b) the student's declared hardest module, (c) their specific selected weaknesses. Together these get 50-60% of all tasks.
+4. Map weaknesses to tasks: time problem -> timed drills; vocabulary -> daily vocabulary + reading in context; no ideas -> brainstorming and outlining practice; fluency -> self-recording and shadowing; grammar -> targeted exercises plus writing practice; pronunciation -> listen-and-repeat with the audio features.
+5. Be occupation-aware: job holders and home makers get lighter weekday plans and a weekend push; students get evenly spread plans. Use their preferred study time in task labels.
+6. If the student has no speaking partner, add self-speaking tasks (record yourself, listen back, improve).
+7. Reference real platform content in task labels: course sections, Listening/Reading/Writing practice tests (10 each), the official full mock tests, the Speaking Studio, and Mistake Bank review.
+8. Include milestone full mock tests in week 1, at the mid-point, and 1-2 weeks before the exam.
+9. The final week is light revision, rest and exam-day logistics only. Never new material.
+10. The summary must reference their exact situation: exam date, current band vs target band gap, real weakest module, and their stated biggest fear if any. If their declared weak module differs from their real Mistake Bank weakness, mention both gently. Tone: warm, encouraging, simple English.
+11. Respond with ONLY valid JSON, no markdown fences, no extra text, exactly matching this schema:
+{
+  "summary": "2-3 sentences",
+  "totalWeeks": ${calculatedWeeks},
+  "examDate": "${survey.exam_date || ""}",
+  "weeks": [
+    {
+      "weekNumber": 1,
+      "title": "",
+      "focusModules": ["Listening", "Reading"],
+      "goal": "",
+      "tasks": [
+        { "type": "course|practice|mock|rest", "label": "", "estMinutes": 60 }
+      ],
+      "milestone": ""
+    }
+  ],
+  "examWeekAdvice": ""
+}`;
+
+  const userPrompt = JSON.stringify({
+    studentProfile: {
+      fullName: survey.full_name,
+      targetBand: survey.target_band,
+      examDate: survey.exam_date || "Not decided yet (8-week track)",
+      targetCountry: survey.target_country,
+      purpose: survey.exam_purpose,
+      occupation: survey.occupation,
+      dailyStudyHours: survey.daily_study_hours,
+      preferredStudyTime: survey.study_time_pref,
+      declaredHardestModule: survey.hardest_module,
+      secondHardestModule: survey.second_hardest_module || "None",
+      specificWeaknessPoints: survey.weakness_details,
+      hasSpeakingPartner: survey.speaking_partner,
+      biggestChallengeOrFear: survey.biggest_challenge || "None declared",
+      selfAssessedLevel: survey.self_rating,
+      previousIeltsBand: survey.previous_band || "First time candidate"
+    },
+    realDatabasePerformance: {
+      totalTestsCompleted: totalTestsCount,
+      latestModuleBands: latestBands,
+      mistakeBankCounts: {
+        listening: mistakeStats.listening.count,
+        reading: mistakeStats.reading.count
+      },
+      mistakeBankSampleTopics: {
+        listening: mistakeStats.listening.sampleTopics.slice(0, 5),
+        reading: mistakeStats.reading.sampleTopics.slice(0, 5)
+      }
+    },
+    requestedWeekCount: calculatedWeeks,
+    todayDate: new Date().toISOString().slice(0, 10)
+  }, null, 2);
+
+  // 5. Generate with Gemini 2.5 Flash -> OpenRouter fallback
+  let generatedJson: any = null;
+  const genAi = getGenAiClient();
+
+  if (genAi) {
+    try {
+      console.log(`[Roadmap Gen] Invoking Gemini 2.5 Flash for user ${userId}...`);
+      const response = await genAi.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: userPrompt,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+        }
+      });
+      const rawText = (response.text || "").trim();
+      const cleanJsonStr = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+      generatedJson = JSON.parse(cleanJsonStr);
+    } catch (gErr: any) {
+      console.warn("[Roadmap Gen] Gemini call notice:", gErr.message || gErr);
+    }
+  }
+
+  if (!generatedJson) {
+    console.log(`[Roadmap Gen] Calling OpenRouter fallback for user ${userId}...`);
+    try {
+      generatedJson = await callOpenRouterJSON(userPrompt, systemInstruction);
+    } catch (oErr: any) {
+      console.warn("[Roadmap Gen] OpenRouter call notice:", oErr.message || oErr);
+    }
+  }
+
+  // 6. Validate & Normalize JSON
+  if (!generatedJson || !Array.isArray(generatedJson.weeks) || generatedJson.weeks.length === 0) {
+    // Retry once with simplified prompt
+    try {
+      if (genAi) {
+        const retryRes = await genAi.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: userPrompt + "\nCRITICAL: Return strictly valid raw JSON matching the requested schema.",
+          config: { systemInstruction, responseMimeType: "application/json" }
+        });
+        const retryClean = (retryRes.text || "").replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+        generatedJson = JSON.parse(retryClean);
+      }
+    } catch (_) {}
+  }
+
+  if (!generatedJson || !Array.isArray(generatedJson.weeks)) {
+    return res.status(500).json({
+      error: "রোডম্যাপ তৈরি করতে সাময়িক সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+    });
+  }
+
+  // Ensure deterministic task IDs for progress checkboxes
+  generatedJson.weeks.forEach((w: any, wIdx: number) => {
+    if (!w.weekNumber) w.weekNumber = wIdx + 1;
+    if (Array.isArray(w.tasks)) {
+      w.tasks.forEach((t: any, tIdx: number) => {
+        t.id = `w${w.weekNumber}_t${tIdx}`;
+      });
+    }
+  });
+
+  const snapshot = {
+    survey,
+    performance: { latestBands, totalTestsCount, mistakeStats },
+    generated_at: new Date().toISOString()
+  };
+
+  const roadmapRecord = {
+    id: crypto.randomUUID(),
+    user_id: userId,
+    content: generatedJson,
+    generated_from: snapshot,
+    created_at: new Date().toISOString()
+  };
+
+  // 7. Save to DB and local store
+  if (adminSb) {
+    try {
+      await adminSb.from("roadmaps").insert(roadmapRecord);
+    } catch (dbErr) {
+      console.warn("[Roadmap Save] Supabase insert notice:", dbErr);
+    }
+  }
+
+  const store = getLocalStore();
+  if (!(store as any).roadmaps) (store as any).roadmaps = {};
+  if (!(store as any).roadmaps[userId]) (store as any).roadmaps[userId] = [];
+  (store as any).roadmaps[userId].unshift(roadmapRecord);
+  saveLocalStore(store);
+
+  incrementRoadmapRateLimit(userId);
+
+  return res.json({
+    success: true,
+    roadmap: roadmapRecord,
+    remainingGenerationsToday: Math.max(0, 3 - (roadmapDailyGenTracker.get(userId)?.count || 1))
+  });
+});
+
+// 4. GET /api/roadmap/data — Get latest roadmap, survey, and checkbox progress
+app.get("/api/roadmap/data", async (req, res) => {
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status || 401).json({ error: auth.error || "Unauthorized. Valid Supabase Bearer token required." });
+  }
+
+  const userId = auth.user.id;
+  let survey: any = null;
+  let roadmap: any = null;
+  let progressMap: Record<string, boolean> = {};
+
+  const adminSb = getSupabaseAdminClient();
+  if (adminSb) {
+    try {
+      // 1. Survey
+      const { data: sData } = await adminSb
+        .from("onboarding_survey")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (sData) survey = sData;
+
+      // 2. Latest Roadmap
+      const { data: rData } = await adminSb
+        .from("roadmaps")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (rData && rData.length > 0) roadmap = rData[0];
+
+      // 3. Progress
+      const { data: pData } = await adminSb
+        .from("roadmap_progress")
+        .select("task_id, done")
+        .eq("user_id", userId);
+      if (pData) {
+        pData.forEach((p: any) => {
+          progressMap[p.task_id] = Boolean(p.done);
+        });
+      }
+    } catch (_) {}
+  }
+
+  const store = getLocalStore();
+  if (!survey) {
+    survey = ((store as any).onboarding_surveys || {})[userId] || null;
+  }
+  if (!roadmap) {
+    const list = ((store as any).roadmaps || {})[userId] || [];
+    roadmap = list[0] || null;
+  }
+  const localProg = ((store as any).roadmap_progress || {})[userId] || {};
+  progressMap = { ...localProg, ...progressMap };
+
+  const rateLimit = checkRoadmapRateLimit(userId);
+
+  return res.json({
+    success: true,
+    survey,
+    roadmap,
+    progress: progressMap,
+    remainingGenerationsToday: rateLimit.remaining
+  });
+});
+
+// 5. POST /api/roadmap/progress — Toggle task checkbox completion
+app.post("/api/roadmap/progress", async (req, res) => {
+  const auth = await authenticateUserFromJwt(req);
+  if (!auth.authenticated || !auth.user) {
+    return res.status(auth.status || 401).json({ error: auth.error || "Unauthorized. Valid Supabase Bearer token required." });
+  }
+
+  const userId = auth.user.id;
+  const { taskId, done } = req.body || {};
+
+  if (!taskId) {
+    return res.status(400).json({ error: "taskId is required" });
+  }
+
+  const isDone = Boolean(done);
+
+  const adminSb = getSupabaseAdminClient();
+  if (adminSb) {
+    try {
+      await adminSb
+        .from("roadmap_progress")
+        .upsert({
+          user_id: userId,
+          task_id: String(taskId),
+          done: isDone,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id,task_id" });
+    } catch (e) {
+      console.warn("[Roadmap Progress] Supabase notice:", e);
+    }
+  }
+
+  const store = getLocalStore();
+  if (!(store as any).roadmap_progress) (store as any).roadmap_progress = {};
+  if (!(store as any).roadmap_progress[userId]) (store as any).roadmap_progress[userId] = {};
+  (store as any).roadmap_progress[userId][String(taskId)] = isDone;
+  saveLocalStore(store);
+
+  return res.json({ success: true, taskId, done: isDone });
+});
 
 // Explicit 404 handler for unmatched /api routes to prevent returning SPA HTML
 app.all("/api/*", (req, res) => {
