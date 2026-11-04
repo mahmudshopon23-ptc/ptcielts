@@ -33,11 +33,32 @@ export default function RoadmapView() {
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
 
-  // Helper to get Bearer auth header
+  // Helper to get Bearer auth header (robust with refresh and storage fallbacks)
   const getAuthHeaders = async () => {
-    const { data: sData } = await supabase.auth.getSession();
-    const token = sData?.session?.access_token;
-    return token ? { "Authorization": `Bearer ${token}` } : {};
+    try {
+      const { data: sData } = await supabase.auth.getSession();
+      if (sData?.session?.access_token) {
+        return { "Authorization": `Bearer ${sData.session.access_token}` };
+      }
+    } catch (_) {}
+
+    try {
+      const { data: rData } = await supabase.auth.refreshSession();
+      if (rData?.session?.access_token) {
+        return { "Authorization": `Bearer ${rData.session.access_token}` };
+      }
+    } catch (_) {}
+
+    try {
+      const authRaw = localStorage.getItem("sb-khglrnxrjregrqjlcwib-auth-token") || localStorage.getItem("supabase.auth.token");
+      if (authRaw) {
+        const parsed = JSON.parse(authRaw);
+        const tok = parsed?.access_token || parsed?.currentSession?.access_token;
+        if (tok) return { "Authorization": `Bearer ${tok}` };
+      }
+    } catch (_) {}
+
+    return {};
   };
 
   // 1. Fetch initial roadmap data
@@ -107,9 +128,13 @@ export default function RoadmapView() {
       const savedJson = await saveRes.json();
       setSurveyData(savedJson.survey);
 
-      // Sync target band in context
+      // Sync target band in context (strictly non-fatal)
       if (submittedSurvey.target_band && setTargetBand) {
-        setTargetBand(submittedSurvey.target_band);
+        try {
+          setTargetBand(submittedSurvey.target_band);
+        } catch (syncErr) {
+          console.warn("[RoadmapView] Target band sync non-fatal:", syncErr);
+        }
       }
 
       // Step 2: Auto-generate roadmap immediately

@@ -127,18 +127,20 @@ export default function StudentDashboardRedesign({
   useEffect(() => {
     let isMounted = true;
     if (isRealUser && user) {
-      supabase
-        .from("test_attempts")
-        .select("*")
-        .eq("user_id", user.uid)
-        .order("submitted_at", { ascending: false })
-        .then((res) => {
+      Promise.resolve(
+        supabase
+          .from("test_attempts")
+          .select("*")
+          .eq("user_id", user.uid)
+          .order("submitted_at", { ascending: false })
+      )
+        .then((res: any) => {
           if (!isMounted) return;
-          if (res.data) {
+          if (res?.data) {
             setCloudAttempts(res.data);
           }
         })
-        .catch((err) => {
+        .catch((err: any) => {
           console.warn("Supabase fetch notice in StudentDashboard:", err);
         });
     }

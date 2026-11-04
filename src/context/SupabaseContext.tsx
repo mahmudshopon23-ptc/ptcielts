@@ -255,13 +255,24 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       localStorage.setItem("ptc_target_band", val);
       localStorage.setItem("ielts_target_band", val);
     } catch (e) {
-      console.warn(e);
+      console.warn("[TargetBandSync] localStorage non-fatal:", e);
     }
     if (user && !user.isAnonymous) {
-      supabase.auth.updateUser({
-        data: { target_band: val }
-      }).catch(e => console.warn(e));
-      supabase.from("profiles").update({ target_band: val }).eq("id", user.uid).catch(e => console.warn(e));
+      try {
+        supabase.auth.updateUser({
+          data: { target_band: val }
+        }).catch(e => console.warn("[TargetBandSync] auth non-fatal:", e));
+      } catch (e) {
+        console.warn("[TargetBandSync] auth non-fatal:", e);
+      }
+
+      try {
+        Promise.resolve(
+          supabase.from("profiles").update({ target_band: val }).eq("id", user.uid)
+        ).catch(e => console.warn("[TargetBandSync] profiles update non-fatal:", e));
+      } catch (e) {
+        console.warn("[TargetBandSync] profiles update non-fatal:", e);
+      }
     }
   };
 
