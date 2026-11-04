@@ -161,7 +161,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [targetBand, setTargetBandState] = useState(() => {
     try {
-      return localStorage.getItem("ielts_target_band") || "7.5";
+      return localStorage.getItem("ptc_target_band") || localStorage.getItem("ielts_target_band") || "7.5";
     } catch (e) {
       return "7.5";
     }
@@ -252,6 +252,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setTargetBand = (val: string) => {
     setTargetBandState(val);
     try {
+      localStorage.setItem("ptc_target_band", val);
       localStorage.setItem("ielts_target_band", val);
     } catch (e) {
       console.warn(e);

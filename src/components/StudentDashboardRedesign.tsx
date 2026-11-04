@@ -37,7 +37,6 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { useSupabase } from "../context/SupabaseContext";
 import { supabase } from "../lib/supabase";
-import { writingTask2List } from "../data/writingTasks";
 
 interface StudentDashboardRedesignProps {
   historicalScores: any[];
@@ -76,10 +75,42 @@ export default function StudentDashboardRedesign({
 
   const isRealUser = Boolean(user && !user.isAnonymous);
 
+  // User's chosen target band (persisted in ptc_target_band, default 7.5)
+  const [localTargetBand, setLocalTargetBand] = useState<string>(() => {
+    try {
+      return localStorage.getItem("ptc_target_band") || localStorage.getItem("ielts_target_band") || targetBand || "7.5";
+    } catch (e) {
+      return targetBand || "7.5";
+    }
+  });
+
+  const chosenTargetBand = localTargetBand || targetBand || "7.5";
+
+  // Sync if targetBand from context changes
+  useEffect(() => {
+    if (targetBand && targetBand !== localTargetBand) {
+      setLocalTargetBand(targetBand);
+    }
+  }, [targetBand]);
+
+  const handleSelectTargetBand = (val: string) => {
+    setLocalTargetBand(val);
+    setTempTarget(val);
+    try {
+      localStorage.setItem("ptc_target_band", val);
+      localStorage.setItem("ielts_target_band", val);
+    } catch (e) {
+      console.warn(e);
+    }
+    if (setTargetBand) {
+      setTargetBand(val);
+    }
+  };
+
   // Profile Edit Modal State
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [tempName, setTempName] = useState(candidateName || profile?.full_name || user?.displayName || "Student Candidate");
-  const [tempTarget, setTempTarget] = useState(targetBand || "8.0");
+  const [tempTarget, setTempTarget] = useState(chosenTargetBand);
   const [tempExamDate, setTempExamDate] = useState(examDate || "2026-11-20");
   const [notificationToast, setNotificationToast] = useState<string | null>(null);
 
@@ -248,9 +279,9 @@ export default function StudentDashboardRedesign({
 
   // Band 9.0 Tracker progress percentage (current average / target band) * 100 capped at 100
   const targetBandNum = useMemo(() => {
-    const parsed = parseFloat(targetBand || "7.5");
+    const parsed = parseFloat(chosenTargetBand);
     return isNaN(parsed) || parsed <= 0 ? 7.5 : parsed;
-  }, [targetBand]);
+  }, [chosenTargetBand]);
 
   const band9ProgressPercentage = useMemo(() => {
     const avgNum = parseFloat(realOverallAverageBand) || 0;
@@ -297,6 +328,13 @@ export default function StudentDashboardRedesign({
     e.preventDefault();
     if (setCandidateName) setCandidateName(tempName);
     if (setTargetBand) setTargetBand(tempTarget);
+    setLocalTargetBand(tempTarget);
+    try {
+      localStorage.setItem("ptc_target_band", tempTarget);
+      localStorage.setItem("ielts_target_band", tempTarget);
+    } catch (err) {
+      console.warn(err);
+    }
     if (setExamDate) setExamDate(tempExamDate);
     setEditProfileOpen(false);
     showToast("Profile credentials updated successfully! ✨");
@@ -422,7 +460,7 @@ export default function StudentDashboardRedesign({
             {/* Stat 3: Target Band */}
             <div className="text-left">
               <div className="text-3xl sm:text-4xl lg:text-5xl font-serif font-black text-slate-900 dark:text-white">
-                {targetBand || "8.0"}
+                {chosenTargetBand}
               </div>
               <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                 Target Band
@@ -544,7 +582,7 @@ export default function StudentDashboardRedesign({
                 >
                   <div className="flex items-center space-x-2.5">
                     <PenTool className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>{writingTask2List.length} Writing Practice Tests</span>
+                    <span>10 Writing Practice Tests</span>
                   </div>
                   <ChevronRight className="h-4 w-4 text-slate-400" />
                 </button>
@@ -696,25 +734,33 @@ export default function StudentDashboardRedesign({
 
                 </div>
 
-                {/* Target Subtitle with inline control in identical visual style */}
-                <div className="text-center pt-1">
-                  <label className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold bg-blue-50 dark:bg-blue-950/80 px-2.5 py-1 rounded-full border border-blue-200/60 dark:border-blue-800/60 inline-flex items-center gap-1 cursor-pointer">
-                    <span>Target: Band</span>
-                    <select
-                      value={targetBand || "7.5"}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (setTargetBand) setTargetBand(val);
-                      }}
-                      className="bg-transparent border-none text-blue-700 dark:text-sky-300 font-mono font-bold text-[10px] focus:outline-none cursor-pointer"
-                    >
-                      {["6.0", "6.5", "7.0", "7.5", "8.0", "8.5", "9.0"].map((b) => (
-                        <option key={b} value={b} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-white">
-                          {b}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                {/* Target Subtitle & Tracker marker */}
+                <div className="text-center pt-0.5">
+                  <div className="text-[10px] font-mono text-blue-600 dark:text-sky-400 font-bold bg-blue-50 dark:bg-blue-950/80 px-2.5 py-1 rounded-full border border-blue-200/60 dark:border-blue-800/60 inline-flex items-center gap-1">
+                    <span>Target: Band {chosenTargetBand}</span>
+                  </div>
+                </div>
+
+                {/* Clickable tracker scale values */}
+                <div className="flex items-center justify-between gap-1 pt-1">
+                  {["6.0", "6.5", "7.0", "7.5", "8.0", "8.5", "9.0"].map((b) => {
+                    const isSelected = chosenTargetBand === b;
+                    return (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={() => handleSelectTargetBand(b)}
+                        className={`flex-1 py-1 text-[10px] font-mono font-bold rounded-lg transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-blue-600 text-white shadow-xs"
+                            : "bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300"
+                        }`}
+                        title={`Set Target Band to ${b}`}
+                      >
+                        {b}
+                      </button>
+                    );
+                  })}
                 </div>
 
               </div>
@@ -1009,7 +1055,7 @@ export default function StudentDashboardRedesign({
                     onChange={(e) => setTempTarget(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
                   >
-                    {["6.5", "7.0", "7.5", "8.0", "8.5", "9.0"].map((b) => (
+                    {["6.0", "6.5", "7.0", "7.5", "8.0", "8.5", "9.0"].map((b) => (
                       <option key={b} value={b}>Band {b}</option>
                     ))}
                   </select>
