@@ -1,0 +1,179 @@
+/* ==========================================================================
+   PTC IELTS — Roadmap Visual Redesign
+   Primary Blue (#2563eb), Pure White, Crisp Slate Neutrals, Accent Emerald & Amber
+   High-End Modern SaaS Product Architecture (Linear / Stripe / Vercel style)
+   ========================================================================== */
+
+:root {
+  --rm-blue-primary: #2563eb;
+  --rm-blue-dark: #1d4ed8;
+  --rm-blue-deep: #1e3a8a;
+  --rm-blue-light: #eff6ff;
+  --rm-blue-border: #bfdbfe;
+  --rm-slate-900: #0f172a;
+  --rm-slate-800: #1e293b;
+  --rm-slate-700: #334155;
+  --rm-slate-500: #64748b;
+  --rm-slate-200: #e2e8f0;
+  --rm-slate-100: #f1f5f9;
+  --rm-slate-50: #f8fafc;
+  --rm-emerald: #10b981;
+  --rm-amber: #f59e0b;
+}
+
+/* Background canvas texture */
+.rm-canvas-bg {
+  background-color: #f8fafc;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.05) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.04) 0px, transparent 50%);
+}
+
+/* Hero gradient */
+.rm-hero-gradient {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 45%, #2563eb 100%);
+  position: relative;
+}
+
+.rm-hero-gradient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Modern Primary Button */
+.rm-btn-primary {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  border-radius: 14px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rm-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.38);
+}
+.rm-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+/* Modern Ghost / Secondary Button */
+.rm-btn-secondary {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+.rm-btn-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+/* Option Cards for Survey */
+.rm-option-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  color: #1e293b;
+  cursor: pointer;
+}
+.rm-option-card:hover {
+  border-color: #93c5fd;
+  background: #f8fafc;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+.rm-option-card-selected {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1e3a8a !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
+}
+
+/* Modern Task Checkbox animation */
+.rm-checkbox-pop {
+  animation: rmPop 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes rmPop {
+  0% { transform: scale(0.75); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* Glowing active badge pulse */
+.rm-active-pulse {
+  animation: rmPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes rmPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(37, 99, 235, 0);
+  }
+}
+
+/* Shimmer Progress Effect */
+.rm-shimmer-progress {
+  position: relative;
+  overflow: hidden;
+}
+.rm-shimmer-progress::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: rmSweep 2.2s infinite;
+}
+@keyframes rmSweep {
+  100% { transform: translateX(100%); }
+}
+
+/* Confetti animation for completed week */
+.rm-confetti-piece {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  animation: rmConfettiFly 1.1s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+@keyframes rmConfettiFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--cx, 20px), var(--cy, -40px)) rotate(var(--cr, 180deg)) scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-active-pulse,
+  .rm-shimmer-progress::after,
+  .rm-checkbox-pop,
+  .rm-confetti-piece {
+    animation: none !important;
+  }
+}
