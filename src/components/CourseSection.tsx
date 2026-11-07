@@ -223,16 +223,56 @@ export default function CourseSection({
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <div
-              onClick={handleCoverClick}
-              className="group cursor-pointer rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl hover:border-blue-500/50 transition-all duration-300 hover:scale-[1.02]"
+              onClick={() => {
+                if (!isPremium) {
+                  onUpgradeClick?.();
+                } else {
+                  handleCoverClick();
+                }
+              }}
+              className="group cursor-pointer rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl hover:border-blue-500/50 transition-all duration-300 hover:scale-[1.01] relative"
             >
-              <img
-                src={IELTS_FULL_COURSE_COVER_IMAGE}
-                alt="IELTS Full Course"
-                className="w-full h-auto object-cover block select-none"
-                loading="eager"
-                referrerPolicy="no-referrer"
-              />
+              {/* Cover Image - blurred and obfuscated when not premium */}
+              <div className="relative overflow-hidden">
+                <img
+                  src={IELTS_FULL_COURSE_COVER_IMAGE}
+                  alt="IELTS Full Course"
+                  className={`w-full h-auto object-cover block select-none transition-all duration-300 ${
+                    !isPremium ? "blur-md scale-105 opacity-60" : ""
+                  }`}
+                  loading="eager"
+                  referrerPolicy="no-referrer"
+                />
+
+                {/* Non-Premium Overlay */}
+                {!isPremium && (
+                  <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center text-white">
+                    <div className="h-12 w-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-400 flex items-center justify-center mb-3 shadow-lg">
+                      <Lock className="h-6 w-6" />
+                    </div>
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-400/30 mb-1.5">
+                      Premium Course Pass
+                    </span>
+                    <h3 className="font-serif font-black text-lg text-white mb-1">
+                      Unlock Full Academic Video Course
+                    </h3>
+                    <p className="text-xs text-slate-300 max-w-xs mb-4 leading-relaxed">
+                      All 5 masterclass modules, video lectures, and practice worksheets.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUpgradeClick?.();
+                      }}
+                      className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1.5 cursor-pointer active:scale-95"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                      <span>Upgrade Now</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </motion.div>

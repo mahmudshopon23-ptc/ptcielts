@@ -7,43 +7,22 @@ interface BadgeProps {
 }
 
 /**
- * High-definition vector SVG badge for bKash
+ * Official badge for bKash using the authentic 100% accurate brand asset
  */
 export const BkashBadge: React.FC<BadgeProps> = ({
   className = "",
-  width = 88,
-  height = 30
+  width,
+  height = 22
 }) => {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 100 34"
-      width={width}
-      height={height}
-      className={`inline-block select-none shrink-0 ${className}`}
-      aria-label="bKash"
-      role="img"
-    >
-      <rect width="100" height="34" rx="7" fill="#E2136E" />
-      {/* bKash iconic bird origami motif */}
-      <g fill="#FFFFFF">
-        <path d="M 12 19 L 19 8 L 27 15 L 22 22 Z" opacity="0.95" />
-        <path d="M 19 8 L 24 6 L 27 15 Z" opacity="0.8" />
-        <path d="M 22 22 L 27 15 L 29 20 Z" opacity="0.85" />
-      </g>
-      <text
-        x="62"
-        y="22"
-        fill="#FFFFFF"
-        fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-        fontSize="16"
-        fontWeight="800"
-        letterSpacing="-0.3px"
-        textAnchor="middle"
-      >
-        bKash
-      </text>
-    </svg>
+    <span className={`inline-flex items-center justify-center bg-white rounded-md px-1.5 py-0.5 border border-stone-200/90 shadow-2xs shrink-0 select-none ${className}`}>
+      <img
+        src="/assets/aistudio/Bkash-Logo_2816c237.png"
+        alt="bKash"
+        style={{ height: height, width: width || "auto" }}
+        className="object-contain block max-w-full"
+      />
+    </span>
   );
 };
 
@@ -52,7 +31,7 @@ export const PaymentMethodLogo: React.FC<{
   className?: string;
   width?: number | string;
   height?: number | string;
-}> = ({ className = "", width = 80, height = 28 }) => {
+}> = ({ className = "", width, height = 24 }) => {
   return <BkashBadge className={className} width={width} height={height} />;
 };
 

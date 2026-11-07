@@ -75,6 +75,34 @@ export default function StudentDashboardRedesign({
 
   const isRealUser = Boolean(user && !user.isAnonymous);
 
+  const calculatedIsAdmin = Boolean(user && !user.isAnonymous && (profile?.role === "admin" || user?.role === "admin"));
+  const rawPlan = (user?.subscriptionStatus || profile?.plan || "").toLowerCase();
+  const isUserPremium = calculatedIsAdmin || Boolean(
+    (user as any)?.isPremium ||
+    (profile as any)?.is_premium ||
+    (rawPlan !== "free" && rawPlan !== "")
+  );
+
+  const getPlanDisplayName = () => {
+    if (calculatedIsAdmin) return "PTC Admin All-Access";
+    if (rawPlan.includes("2199") || rawPlan.includes("scholar") || rawPlan.includes("3_month")) {
+      return "3 Months Complete Scholar";
+    }
+    if (rawPlan.includes("999") || rawPlan.includes("complete_1_month")) {
+      return "1 Month Complete + Course";
+    }
+    if (rawPlan.includes("699") || rawPlan.includes("practice_1_month")) {
+      return "1 Month Practice Pass";
+    }
+    if (profile?.plan && profile.plan !== "Free" && profile.plan !== "free") {
+      return profile.plan;
+    }
+    if (isUserPremium) {
+      return "PTC Premium Plan";
+    }
+    return "Free Student Tier";
+  };
+
   // User's chosen target band (persisted in ptc_target_band, default 7.5)
   const [localTargetBand, setLocalTargetBand] = useState<string>(() => {
     try {
@@ -433,6 +461,24 @@ export default function StudentDashboardRedesign({
                 </div>
               </div>
 
+              {/* Metric 5: Active Plan Badge */}
+              <div className="space-y-1">
+                <span className="text-[11px] font-mono text-slate-500">Active Plan</span>
+                <button
+                  type="button"
+                  onClick={() => onNavClick("subscription")}
+                  className={`px-3.5 py-1.5 rounded-full font-bold text-xs shadow-xs cursor-pointer flex items-center gap-1.5 transition ${
+                    isUserPremium
+                      ? "bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-amber-500/20 hover:brightness-105"
+                      : "bg-white/80 dark:bg-slate-900/80 text-blue-600 dark:text-sky-400 border border-slate-200/80 dark:border-slate-800 hover:bg-blue-50"
+                  }`}
+                  title="View Subscription Details"
+                >
+                  {isUserPremium && <Crown className="w-3.5 h-3.5 fill-slate-950 shrink-0" />}
+                  <span>{getPlanDisplayName()}</span>
+                </button>
+              </div>
+
             </div>
           </div>
 
@@ -518,6 +564,60 @@ export default function StudentDashboardRedesign({
                 </div>
               </div>
 
+            </div>
+
+            {/* 1b. MEMBERSHIP & ACTIVE PLAN CARD */}
+            <div className="p-4 rounded-[28px] bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+              <div className="flex items-center space-x-3 min-w-0">
+                <div className={`h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
+                  isUserPremium 
+                    ? "bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 ring-2 ring-amber-300/60" 
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                }`}>
+                  {isUserPremium ? <Crown className="h-5 w-5 fill-slate-950" /> : <ShieldCheck className="h-5 w-5" />}
+                </div>
+                <div className="min-w-0 text-left">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-slate-400">
+                      Membership Plan
+                    </span>
+                    {isUserPremium ? (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold font-mono">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        Active
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-[9px] font-bold font-mono">
+                        Free Tier
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                    {getPlanDisplayName()}
+                  </h4>
+                </div>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => onNavClick("subscription")}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 ${
+                    isUserPremium
+                      ? "bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                      : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                  }`}
+                >
+                  {isUserPremium ? (
+                    <span>Manage</span>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Upgrade</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* 2. ACCORDION / EXPANDABLE STATIONS */}

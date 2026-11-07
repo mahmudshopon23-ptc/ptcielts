@@ -49,6 +49,7 @@ interface TopNavbarProps {
   isFullscreen?: boolean;
   toggleFullscreen?: () => void;
   isAdmin?: boolean;
+  isPremium?: boolean;
   pendingPaymentsCount?: number;
 }
 
@@ -62,12 +63,14 @@ export default function TopNavbar({
   isFullscreen,
   toggleFullscreen,
   isAdmin,
+  isPremium,
   pendingPaymentsCount = 0
 }: TopNavbarProps) {
   const { user, profile, candidateName, candidateAvatar, equippedCrown, signOut } = useSupabase();
   const isLoggedIn = Boolean(user && !user.isAnonymous);
 
   const calculatedIsAdmin = Boolean(user && !user.isAnonymous && (profile?.role === "admin" || user?.role === "admin"));
+  const effectiveIsPremium = Boolean(isPremium || calculatedIsAdmin);
 
   const [modulesDropdownOpen, setModulesDropdownOpen] = useState(false);
   const [practiceDropdownOpen, setPracticeDropdownOpen] = useState(false);
@@ -210,25 +213,6 @@ export default function TopNavbar({
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">Recorded audio prompts &amp; cue cards</div>
                     </div>
                   </button>
-
-                  <button
-                    onClick={() => { onNavClick("mistake_bank"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-rose-50/80 dark:hover:bg-rose-950/40 transition text-left cursor-pointer group"
-                  >
-                    <div className="h-8 w-8 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/80 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-2xs">
-                      <AlertCircle className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-rose-600 dark:group-hover:text-rose-400 flex items-center gap-1.5">
-                        <span>Mistake Bank</span>
-                        <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
-                          <Crown className="w-2.5 h-2.5" />
-                          PRO
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Error diagnostic &amp; weakness analytics</div>
-                    </div>
-                  </button>
                 </div>
               </>
             )}
@@ -256,33 +240,75 @@ export default function TopNavbar({
             {practiceDropdownOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setPracticeDropdownOpen(false)} />
-                <div className="absolute top-10 left-0 w-60 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute top-10 left-0 w-72 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                   <div className="text-[10px] font-mono font-bold text-slate-400 px-3 py-1.5 uppercase tracking-wider">
-                    IELTS Resources
+                    IELTS Academic Resources
                   </div>
 
+                  {/* 1. Writing Practice */}
                   <button
                     onClick={() => { onNavClick("practice_writing"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-slate-800/80 transition text-left cursor-pointer"
+                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-emerald-50/80 dark:hover:bg-emerald-950/30 transition text-left cursor-pointer group"
                   >
-                    <PenTool className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">Writing Practice</span>
+                    <div className="h-8 w-8 rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/80 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
+                      <PenTool className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 flex items-center gap-1.5">
+                        <span>Writing Practice</span>
+                        {!effectiveIsPremium && (
+                          <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                            <Crown className="w-2.5 h-2.5" />
+                            PRO
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">100+ Recent Writing Test Questions</div>
+                    </div>
                   </button>
 
+                  {/* 2. Speaking Practice */}
                   <button
                     onClick={() => { onNavClick("practice_speaking"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-slate-800/80 transition text-left cursor-pointer"
+                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-rose-50/80 dark:hover:bg-rose-950/30 transition text-left cursor-pointer group"
                   >
-                    <Mic className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                    <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">Speaking Practice</span>
+                    <div className="h-8 w-8 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/80 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-2xs">
+                      <Mic className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-rose-600 dark:group-hover:text-rose-400 flex items-center gap-1.5">
+                        <span>Speaking Practice</span>
+                        {!effectiveIsPremium && (
+                          <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                            <Crown className="w-2.5 h-2.5" />
+                            PRO
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">100+ Recent Speaking Test Questions</div>
+                    </div>
                   </button>
 
+                  {/* 3. Vocab Resources */}
                   <button
                     onClick={() => { onNavClick("practice_vocab"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-slate-800/80 transition text-left cursor-pointer"
+                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-blue-950/30 transition text-left cursor-pointer group"
                   >
-                    <BookMarked className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                    <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">Vocab Resources</span>
+                    <div className="h-8 w-8 rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-950/80 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-2xs">
+                      <BookMarked className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 flex items-center gap-1.5">
+                        <span>Vocab Resources</span>
+                        {!effectiveIsPremium && (
+                          <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                            <Crown className="w-2.5 h-2.5" />
+                            PRO
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">High-Band Academic Lexical Sets</div>
+                    </div>
                   </button>
                 </div>
               </>
@@ -414,10 +440,12 @@ export default function TopNavbar({
                     <div>
                       <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-rose-600 dark:group-hover:text-rose-400 flex items-center gap-1.5">
                         <span>Mistake Bank</span>
-                        <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
-                          <Crown className="w-2.5 h-2.5" />
-                          PRO
-                        </span>
+                        {!effectiveIsPremium && (
+                          <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                            <Crown className="w-2.5 h-2.5" />
+                            PRO
+                          </span>
+                        )}
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">Review mistakes &amp; diagnostic analytics</div>
                     </div>
@@ -434,10 +462,12 @@ export default function TopNavbar({
                     <div>
                       <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-400 flex items-center gap-1.5">
                         <span>Roadmap</span>
-                        <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
-                          <Crown className="w-2.5 h-2.5" />
-                          PRO
-                        </span>
+                        {!effectiveIsPremium && (
+                          <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                            <Crown className="w-2.5 h-2.5" />
+                            PRO
+                          </span>
+                        )}
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">Personalized weekly study timeline</div>
                     </div>
@@ -642,7 +672,18 @@ export default function TopNavbar({
                 <div className="h-7 w-7 rounded-lg bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <PenTool className="h-4 w-4" />
                 </div>
-                <span>Writing Practice</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span>Writing Practice</span>
+                    {!effectiveIsPremium && (
+                      <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                        <Crown className="w-2.5 h-2.5" />
+                        PRO
+                      </span>
+                    )}
+                  </div>
+                  <span className="block text-[10px] text-slate-400 font-normal truncate">100+ Recent Writing Test Questions</span>
+                </div>
               </button>
 
               {/* Speaking Practice */}
@@ -653,7 +694,18 @@ export default function TopNavbar({
                 <div className="h-7 w-7 rounded-lg bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Mic className="h-4 w-4" />
                 </div>
-                <span>Speaking Practice</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span>Speaking Practice</span>
+                    {!effectiveIsPremium && (
+                      <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                        <Crown className="w-2.5 h-2.5" />
+                        PRO
+                      </span>
+                    )}
+                  </div>
+                  <span className="block text-[10px] text-slate-400 font-normal truncate">100+ Recent Speaking Test Questions</span>
+                </div>
               </button>
 
               {/* Vocab Resources */}
@@ -664,7 +716,18 @@ export default function TopNavbar({
                 <div className="h-7 w-7 rounded-lg bg-cyan-100 dark:bg-cyan-950/80 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <BookMarked className="h-4 w-4" />
                 </div>
-                <span>Vocab Resources</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span>Vocab Resources</span>
+                    {!effectiveIsPremium && (
+                      <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                        <Crown className="w-2.5 h-2.5" />
+                        PRO
+                      </span>
+                    )}
+                  </div>
+                  <span className="block text-[10px] text-slate-400 font-normal truncate">High-Band Academic Lexical Sets</span>
+                </div>
               </button>
 
               {/* Academic Video Course */}
@@ -688,10 +751,12 @@ export default function TopNavbar({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span>Mistake Bank</span>
-                  <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
-                    <Crown className="w-2.5 h-2.5" />
-                    PRO
-                  </span>
+                  {!effectiveIsPremium && (
+                    <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                      <Crown className="w-2.5 h-2.5" />
+                      PRO
+                    </span>
+                  )}
                 </div>
               </button>
 
@@ -705,10 +770,12 @@ export default function TopNavbar({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span>Study Roadmap</span>
-                  <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
-                    <Crown className="w-2.5 h-2.5" />
-                    PRO
-                  </span>
+                  {!effectiveIsPremium && (
+                    <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                      <Crown className="w-2.5 h-2.5" />
+                      PRO
+                    </span>
+                  )}
                 </div>
               </button>
 

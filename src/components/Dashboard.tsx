@@ -86,6 +86,7 @@ import MistakeBank from "./MistakeBank";
 import RoadmapView from "./roadmap/RoadmapView";
 import PremiumFeatureGate from "./PremiumFeatureGate";
 import TopNavbar from "./TopNavbar";
+import BkashPaymentModal from "./BkashPaymentModal";
 import { PaymentMethodLogo, BkashBadge } from "./BkashBadge";
 import { BKASH_CONFIG } from "../constants/payment";
 import { getListeningShortFormatted } from "../data/listeningData";
@@ -971,6 +972,7 @@ export default function Dashboard({
           isFullscreen={isFullscreen}
           toggleFullscreen={toggleFullscreen}
           isAdmin={isAdmin}
+          isPremium={isPremium}
           pendingPaymentsCount={pendingPaymentsCount}
         />
 
@@ -1115,24 +1117,10 @@ export default function Dashboard({
               />
             ) : (
               <PremiumFeatureGate
-                title="Mistake Bank (মিস্টেক ব্যাংক)"
-                badge="PREMIUM FEATURE"
-                description="আপনার দেওয়া মক ও প্র্যাকটিস টেস্টের ভুলগুলো স্বয়ংক্রিয়ভাবে মিস্টেক ব্যাংকে জমা হয়। এখানে রয়েছে এআই ডায়াগনস্টিক অ্যানালিটিক্স, টপিকভিত্তিক দুর্বলতা ট্র্যাকিং ও স্পেশাল রিকভারি ড্রিলস—যা শুধুমাত্র প্রিমিয়াম শিক্ষার্থীদের জন্য উন্মুক্ত।"
-                features={[
-                  "ভুলের স্বয়ংক্রিয় ডায়াগনস্টিক",
-                  "মডিউলভিত্তিক দুর্বলতা বিশ্লেষণ",
-                  "পার্সোনালাইজড রিকভারি ড্রিল"
-                ]}
-                icon={<AlertCircle className="w-9 h-9 text-amber-500" />}
-                onUpgrade={() => {
-                  setSelectedPlan({ id: "monthly", name: "Premium Membership", price: 990, duration: "30 Days" });
-                  setPaymentStep("manual_bkash");
-                  setTxnId("");
-                  setScreenshotBase64(null);
-                  setPaymentError("");
-                  setShowPaymentModal(true);
-                }}
-                onViewPlans={() => handleNavClick("subscription")}
+                title="Mistake Bank"
+                badge="PRO FEATURE"
+                description="Review your errors with diagnostic analytics and weakness recovery drills."
+                onUpgrade={() => handleNavClick("subscription")}
                 onBackToDashboard={() => handleNavClick("dashboard")}
               />
             )
@@ -1144,24 +1132,10 @@ export default function Dashboard({
               <RoadmapView />
             ) : (
               <PremiumFeatureGate
-                title="Personalized Study Roadmap (স্টাডি রোডম্যাপ)"
-                badge="PREMIUM FEATURE"
-                description="আপনার পরীক্ষার তারিখ, বর্তমান ইংরেজি দক্ষতা ও টার্গেট ব্যান্ডের ওপর ভিত্তি করে তৈরি সপ্তাহভিত্তিক পার্সোনালাইজড স্টাডি রোডম্যাপ শুধুমাত্র প্রিমিয়াম শিক্ষার্থীদের জন্য উন্মুক্ত।"
-                features={[
-                  "সপ্তাহভিত্তিক কাস্টম স্টাডি প্ল্যান",
-                  "দৈনিক টাস্ক ও মাইলস্টোন ট্র্যাকার",
-                  "টার্গেট ব্যান্ড ৯.০ গাইডলাইন"
-                ]}
-                icon={<Compass className="w-9 h-9 text-amber-500" />}
-                onUpgrade={() => {
-                  setSelectedPlan({ id: "monthly", name: "Premium Membership", price: 990, duration: "30 Days" });
-                  setPaymentStep("manual_bkash");
-                  setTxnId("");
-                  setScreenshotBase64(null);
-                  setPaymentError("");
-                  setShowPaymentModal(true);
-                }}
-                onViewPlans={() => handleNavClick("subscription")}
+                title="Personalized Study Roadmap"
+                badge="PRO FEATURE"
+                description="Get an adaptive, week-by-week study plan tailored to your exam date and weaknesses."
+                onUpgrade={() => handleNavClick("subscription")}
                 onBackToDashboard={() => handleNavClick("dashboard")}
               />
             )
@@ -2284,27 +2258,27 @@ export default function Dashboard({
                         const cleanEmail = authEmail.trim().toLowerCase();
 
                         if (!authEmail.trim()) {
-                          setAuthError("অনুগ্রহ করে আপনার ইমেইল অ্যাড্রেস লিখুন।");
+                          setAuthError("Please enter your email address.");
                           return;
                         }
                         if (authSubTab === "signup") {
                           if (!authName.trim()) {
-                            setAuthError("অনুগ্রহ করে আপনার পুরো নাম লিখুন।");
+                            setAuthError("Please enter your full name.");
                             return;
                           }
                           const cleanMobile = authMobile.trim();
                           const bdPhoneRegex = /^01[3-9]\d{8}$/;
                           if (!cleanMobile) {
-                            setAuthError("অনুগ্রহ করে আপনার মোবাইল নম্বর দিন।");
+                            setAuthError("Please enter your mobile number.");
                             return;
                           }
                           if (!bdPhoneRegex.test(cleanMobile)) {
-                            setAuthError("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।");
+                            setAuthError("Please enter a valid 11-digit mobile number (e.g. 017XXXXXXXX).");
                             return;
                           }
                         }
                         if (!authPassword.trim() || authPassword.trim().length < 6) {
-                          setAuthError("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+                          setAuthError("Password must be at least 6 characters.");
                           return;
                         }
 
@@ -2321,11 +2295,11 @@ export default function Dashboard({
                             authPassword, 
                             authSubTab === "signup"
                           );
-                          setUnlockSuccessMessage("সফলভাবে লগইন হয়েছে!");
+                          setUnlockSuccessMessage("Logged in successfully!");
                           setShowAuthModal(false);
                           setTimeout(() => setUnlockSuccessMessage(""), 5000);
                         } catch (err: any) {
-                          setAuthError(err?.message || "অথেনটিকেশন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
+                          setAuthError(err?.message || "Authentication failed. Please try again.");
                         } finally {
                           setAuthIsLoading(false);
                         }
@@ -2337,7 +2311,7 @@ export default function Dashboard({
                           {/* Full Name */}
                           <div className="space-y-1">
                             <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                              Full Name (পূর্ণ নাম) <span className="text-rose-500">*</span>
+                              Full Name <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
                               <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
@@ -2348,7 +2322,7 @@ export default function Dashboard({
                                 required
                                 value={authName}
                                 onChange={(e) => setAuthName(e.target.value)}
-                                placeholder="আপনার পুরো নাম"
+                                placeholder="Your full name"
                                 className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
                               />
                             </div>
@@ -2357,7 +2331,7 @@ export default function Dashboard({
                           {/* Mobile Number */}
                           <div className="space-y-1">
                             <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                              Mobile Number (মোবাইল নম্বর) <span className="text-rose-500">*</span>
+                              Mobile Number <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative flex items-center">
                               <div className="absolute left-2.5 flex items-center space-x-1 px-2 py-1 rounded-md bg-stone-200/70 dark:bg-stone-800 text-[11px] font-bold text-stone-700 dark:text-stone-300">
@@ -2379,7 +2353,7 @@ export default function Dashboard({
 
                       <div className="space-y-1">
                         <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                          Email Address (ইমেইল অ্যাড্রেস) <span className="text-rose-500">*</span>
+                          Email Address <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative">
                           <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
@@ -2399,7 +2373,7 @@ export default function Dashboard({
                       <div className="space-y-1">
                         <div className="flex items-center justify-between">
                           <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                            Password (পাসওয়ার্ড) <span className="text-rose-500">*</span>
+                            Password <span className="text-rose-500">*</span>
                           </label>
                         </div>
                         <div className="relative">
@@ -2412,7 +2386,7 @@ export default function Dashboard({
                             minLength={6}
                             value={authPassword}
                             onChange={(e) => setAuthPassword(e.target.value)}
-                            placeholder={authSubTab === "signup" ? "পাসওয়ার্ড দিন (কমপক্ষে ৬ অক্ষর)" : "পাসওয়ার্ড লিখুন"}
+                            placeholder={authSubTab === "signup" ? "Enter password (min 6 characters)" : "Enter password"}
                             className="w-full pl-9 pr-10 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition font-mono"
                           />
                           <button
@@ -2433,7 +2407,7 @@ export default function Dashboard({
                         {authIsLoading ? (
                           <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                         ) : (
-                          <span>{authSubTab === "signup" ? "অ্যাকাউন্ট তৈরি করুন (Create Account)" : "লগইন করুন (Sign In)"}</span>
+                          <span>{authSubTab === "signup" ? "Create Account" : "Sign In"}</span>
                         )}
                       </button>
                     </form>
@@ -2513,11 +2487,11 @@ export default function Dashboard({
                       const bdPhoneRegex = /^01[3-9]\d{8}$/;
 
                       if (!nameToSave) {
-                        setAuthError("অনুগ্রহ করে আপনার পুরো নাম লিখুন।");
+                        setAuthError("Please enter your full name.");
                         return;
                       }
                       if (!cleanMobile || !bdPhoneRegex.test(cleanMobile)) {
-                        setAuthError("অনুগ্রহ করে সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।");
+                        setAuthError("Please enter a valid 11-digit mobile number (e.g. 017XXXXXXXX).");
                         return;
                       }
 
@@ -2545,7 +2519,7 @@ export default function Dashboard({
                           });
                         }
                       } catch (err: any) {
-                        setAuthError(err?.message || "সংরক্ষণ করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+                        setAuthError(err?.message || "Failed to save profile. Please try again.");
                       } finally {
                         setAuthIsLoading(false);
                       }
@@ -2555,7 +2529,7 @@ export default function Dashboard({
                     {/* Full Name */}
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                        আপনার পূর্ণ নাম (Full Name) <span className="text-rose-500">*</span>
+                        Full Name <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative">
                         <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
@@ -2566,7 +2540,7 @@ export default function Dashboard({
                           required
                           value={authName || candidateName || user?.displayName || ""}
                           onChange={(e) => setAuthName(e.target.value)}
-                          placeholder="আপনার পুরো নাম"
+                          placeholder="Your full name"
                           className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
                         />
                       </div>
@@ -2575,7 +2549,7 @@ export default function Dashboard({
                     {/* Google Email Address (Read-only) */}
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                        জিমেইল / ইমেইল (Google Email)
+                        Email Address (Google Account)
                       </label>
                       <div className="relative">
                         <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
@@ -2597,7 +2571,7 @@ export default function Dashboard({
                     {/* Mobile Number (Mandatory) */}
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                        মোবাইল নম্বর (Mobile Number) <span className="text-rose-500">*</span>
+                        Mobile Number <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative flex items-center">
                         <div className="absolute left-2.5 flex items-center space-x-1 px-2 py-1 rounded-md bg-stone-200/70 dark:bg-stone-800 text-[11px] font-bold text-stone-700 dark:text-stone-300">
@@ -2614,7 +2588,7 @@ export default function Dashboard({
                           className="w-full pl-22 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border-2 border-blue-500/50 dark:border-blue-500/50 rounded-xl text-xs font-mono font-bold text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition shadow-xs"
                         />
                       </div>
-                      <p className="text-[11px] text-stone-500">জরুরি আপডেট ও টেস্ট ফলাফল পেতে সঠিক মোবাইল নম্বর দিন।</p>
+                      <p className="text-[11px] text-stone-500">Enter a valid mobile number for important test results and account access.</p>
                     </div>
 
                     <button
@@ -2625,7 +2599,7 @@ export default function Dashboard({
                       {authIsLoading ? (
                         <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                       ) : (
-                        <span>সংরক্ষণ করুন ও এগিয়ে যান</span>
+                        <span>Save &amp; Continue</span>
                       )}
                     </button>
                   </form>
@@ -2636,384 +2610,25 @@ export default function Dashboard({
         </AnimatePresence>
 
         {/* ================= HIGH-FIDELITY MOBILE PAYMENT GATEWAY (bKash / Nagad / Rocket) ================= */}
-        <AnimatePresence>
-          {showPaymentModal && selectedPlan && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              {/* Backdrop */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setShowPaymentModal(false)}
-                className="absolute inset-0 bg-stone-950/65 backdrop-blur-xs"
-              />
+        {showPaymentModal && selectedPlan && (
+          <BkashPaymentModal
+            isOpen={showPaymentModal}
+            onClose={() => {
+              setShowPaymentModal(false);
+              setManualSuccessDetail(null);
+            }}
+            selectedPlan={selectedPlan}
+            userId={user?.uid || "guest_pay"}
+            candidateName={candidateName || "Candidate"}
+            candidateEmail={user?.email || "student@ptcielts.com"}
+            onSuccess={(detail) => {
+              setManualSuccessDetail(detail);
+              setUnlockSuccessMessage(`আপনার বিকাশ TrxID (${detail.txn}) সফলভাবে পর্যালোচনার জন্য জমা হয়েছে!`);
+              setTimeout(() => setUnlockSuccessMessage(null), 8000);
+            }}
+          />
+        )}
 
-              {/* Modal Body */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                className="relative w-full max-w-md bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl overflow-hidden shadow-2xl text-left"
-              >
-                {/* Header Branding */}
-                <div className="bg-gradient-to-r from-blue-950 to-[#002147] dark:from-stone-900 dark:to-stone-950 p-5 text-white flex justify-between items-center border-b border-blue-500/10">
-                  <div className="flex items-center space-x-3">
-                    <div className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center text-amber-400">
-                      <CreditCard className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <span className="text-[8px] font-mono uppercase tracking-widest text-sky-300 font-extrabold block leading-none">
-                        PTC Secure Checkout
-                      </span>
-                      <span className="font-serif text-base font-black tracking-tight block mt-0.5">
-                        Purchase Premium Pass
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setShowPaymentModal(false);
-                      setManualSuccessDetail(null);
-                    }}
-                    className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition cursor-pointer"
-                  >
-                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-
-                {/* Body Contents */}
-                <div className="p-6 space-y-5">
-                  
-                  {/* Order Summary banner */}
-                  <div className="p-4 rounded-2xl bg-blue-50/20 dark:bg-stone-950/40 border border-blue-100/30 dark:border-stone-800/80 flex justify-between items-center">
-                    <div>
-                      <h4 className="font-sans font-bold text-xs text-blue-950 dark:text-stone-200 uppercase tracking-wide">
-                        {selectedPlan.name}
-                      </h4>
-                      <p className="text-[10px] text-blue-800/60 dark:text-stone-400 font-serif mt-0.5">
-                        Full access for {selectedPlan.duration}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xl font-serif font-black text-blue-950 dark:text-stone-50">
-                        {selectedPlan.price} ৳
-                      </span>
-                      <p className="text-[8px] font-mono font-bold text-blue-800/50 dark:text-stone-500 uppercase">BDT</p>
-                    </div>
-                  </div>
-
-                  {paymentError && (
-                    <div className="p-3 bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/30 rounded-xl text-[10px] text-rose-600 dark:text-rose-400 leading-relaxed font-semibold">
-                      {paymentError}
-                    </div>
-                  )}
-
-                  {paymentStep === "methods" && (
-                    <div className="space-y-4">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
-                        Payment Method
-                      </span>
-
-                      {/* Single payment method: bKash (Personal) only */}
-                      <div className="w-full">
-                        <div
-                          className="p-4 rounded-2xl border-2 text-left flex items-center justify-between bg-[#e2126b]/5 border-[#e2126b] ring-2 ring-[#e2126b]/20 shadow-xs"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <div className="p-1 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-center">
-                              <BkashBadge height={28} width={80} />
-                            </div>
-                            <div>
-                              <span className="text-xs font-sans font-black text-stone-900 dark:text-stone-100 block">
-                                bKash Personal Wallet
-                              </span>
-                              <span className="text-[10px] font-serif text-stone-500 dark:text-stone-400 block mt-0.5">
-                                Send Money to 01703423364 &amp; submit TrxID for verification
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[#e2126b] font-mono text-[10px] font-bold uppercase tracking-wider bg-[#e2126b]/10 px-2.5 py-1 rounded-full">
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                            <span>Exclusive Method</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => {
-                          setPaymentStep("manual_bkash");
-                          setTxnId("");
-                          setScreenshotBase64(null);
-                        }}
-                        className="w-full mt-4 py-3 bg-[#e2126b] hover:bg-[#c20e5c] text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center justify-center gap-1.5 font-mono uppercase text-[10px] tracking-wider"
-                      >
-                        <span>CONTINUE WITH BKASH</span>
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-
-                  {paymentStep === "manual_bkash" && (
-                    <div className="space-y-4 text-left">
-                      <div className="flex items-center justify-between border-b border-stone-150 dark:border-stone-800 pb-2">
-                        <div className="flex items-center gap-2">
-                          <BkashBadge width={64} height={22} />
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
-                            bKash Payment Details (Personal: 01703423364)
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Payment Instructions */}
-                      <div className="p-3.5 rounded-xl bg-pink-50/50 dark:bg-pink-950/10 border border-pink-100 dark:border-pink-900/30 space-y-2">
-                        <h5 className="text-xs font-bold text-[#e2126b] flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-[#e2126b] animate-pulse"></span>
-                          Send Money to {BKASH_CONFIG.ACCOUNT_TYPE.toLowerCase()} bKash number:
-                        </h5>
-                        <div className="flex items-center justify-between bg-white dark:bg-stone-900 p-2 rounded-lg border border-stone-205 dark:border-stone-800">
-                          <span className="text-sm font-mono font-black text-stone-900 dark:text-stone-100 tracking-wider">
-                            {BKASH_CONFIG.NUMBER}
-                          </span>
-                          <button
-                            onClick={() => {
-                              navigator.clipboard.writeText(BKASH_CONFIG.NUMBER);
-                              setCopiedSuccess(true);
-                              setTimeout(() => setCopiedSuccess(false), 2000);
-                            }}
-                            className="px-2.5 py-1 text-[9px] font-mono uppercase tracking-wider bg-[#e2126b]/10 hover:bg-[#e2126b]/20 text-[#e2126b] font-extrabold rounded-md transition-all cursor-pointer"
-                          >
-                            {copiedSuccess ? "Copied!" : "Copy"}
-                          </button>
-                        </div>
-                        <ul className="text-[10px] space-y-1 text-stone-600 dark:text-stone-400 list-decimal pl-4 leading-relaxed mt-1 font-serif">
-                          <li>Open your bKash app or dial *247#</li>
-                          <li>Select <strong>Send Money</strong></li>
-                          <li>Enter bKash Number: <strong className="font-sans">{BKASH_CONFIG.NUMBER}</strong></li>
-                          <li>Enter amount: <strong className="font-sans text-stone-800 dark:text-stone-200">{selectedPlan.price} ৳</strong></li>
-                          <li>Reference: <strong className="font-mono uppercase text-stone-800 dark:text-stone-200">{BKASH_CONFIG.REFERENCE}</strong></li>
-                          <li>Enter your PIN to execute. Note the 10-char <strong className="font-bold">Transaction ID (TxnID)</strong>.</li>
-                        </ul>
-                      </div>
-
-                      {/* Details Submission Form */}
-                      <div className="space-y-3 pt-1">
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-[9px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
-                              Selected Plan
-                            </label>
-                            <input
-                              type="text"
-                              disabled
-                              value={selectedPlan.name}
-                              className="w-full px-3 py-2 bg-stone-100/50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-lg text-xs font-bold text-stone-500 dark:text-stone-450 focus:outline-hidden cursor-not-allowed"
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <label className="text-[9px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500 font-bold block">
-                              Payment Amount (৳)
-                            </label>
-                            <input
-                              type="text"
-                              disabled
-                              value={`${selectedPlan.price} BDT`}
-                              className="w-full px-3 py-2 bg-stone-100/50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-lg text-xs font-bold text-stone-500 dark:text-stone-450 focus:outline-hidden cursor-not-allowed"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-550 font-bold block">
-                            Transaction ID (TxnID) <span className="text-[#e2126b]">*</span>
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. 8A3B9C4D12"
-                            value={txnId}
-                            onChange={(e) => setTxnId(e.target.value.trim().toUpperCase())}
-                            className="w-full px-4 py-2 bg-stone-50/50 dark:bg-stone-950 border border-stone-250 dark:border-stone-800 rounded-lg text-xs text-stone-850 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 font-mono font-bold tracking-wider"
-                          />
-                        </div>
-
-                        {/* Optional Screenshot File Selector */}
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-mono uppercase tracking-wider text-stone-400 dark:text-stone-550 font-bold block">
-                            Optional Payment Screenshot
-                          </label>
-                          {screenshotBase64 ? (
-                            <div className="relative border border-stone-250 dark:border-stone-800 rounded-xl p-2.5 bg-stone-50 dark:bg-stone-950 flex items-center justify-between">
-                              <div className="flex items-center space-x-3 min-w-0">
-                                <div className="h-10 w-10 bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-lg overflow-hidden flex items-center justify-center">
-                                  <img src={screenshotBase64} alt="Screenshot Thumbnail" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                                </div>
-                                <div className="min-w-0 text-left">
-                                  <span className="text-[10px] font-mono text-stone-600 dark:text-stone-400 block truncate font-bold">Screenshot Saved</span>
-                                  <span className="text-[8px] font-mono text-stone-400 uppercase font-bold">JPEG/PNG Image</span>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setScreenshotBase64(null)}
-                                className="p-1 text-stone-400 hover:text-red-500 hover:bg-stone-100 dark:hover:bg-stone-900 rounded-md transition cursor-pointer"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="border border-dashed border-stone-300 dark:border-stone-800 rounded-xl p-4 text-center hover:border-pink-300 dark:hover:border-stone-700 hover:bg-pink-50/5 dark:hover:bg-stone-950/20 transition-all cursor-pointer relative group">
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) {
-                                    const reader = new FileReader();
-                                    reader.onloadend = () => {
-                                      setScreenshotBase64(reader.result as string);
-                                    };
-                                    reader.readAsDataURL(file);
-                                  }
-                                }}
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                              />
-                              <div className="flex flex-col items-center justify-center space-y-1">
-                                <UploadCloud className="h-5 w-5 text-stone-400 group-hover:text-[#e2126b] transition-colors" />
-                                <span className="text-[10px] text-stone-650 dark:text-stone-450 block font-serif">
-                                  Drag & drop or <strong className="text-[#e2126b] hover:underline">browse</strong> payment proof image
-                                </span>
-                                <span className="text-[8px] text-stone-400 font-mono">JPG, PNG, WebP up to 5MB</span>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Submit Request Button */}
-                        <button
-                          onClick={async () => {
-                            if (!txnId || txnId.length < 5) {
-                              setPaymentError("Please provide a valid bKash Transaction ID (TxnID) of at least 5 characters.");
-                              return;
-                            }
-
-                            setIsManualSubmitting(true);
-                            setPaymentError("");
-                            try {
-                              const res = await fetch("/api/payments/manual-submit", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({
-                                  userId: user?.uid || "guest_pay",
-                                  candidateName: candidateName || "Guest User",
-                                  candidateEmail: user?.email || "guest@ptcielts.com",
-                                  planId: selectedPlan.id,
-                                  planName: selectedPlan.name,
-                                  amount: selectedPlan.price,
-                                  transactionId: txnId,
-                                  screenshot: screenshotBase64 || undefined
-                                })
-                              });
-
-                              let data: any = {};
-                              try {
-                                const responseText = await res.text();
-                                data = responseText ? JSON.parse(responseText) : {};
-                              } catch (e) {
-                                data = { error: "Server returned a non-JSON response. Please check server logs." };
-                              }
-
-                              if (!res.ok) {
-                                throw new Error(data.error || "Submission failed. Please verify your transaction ID.");
-                              }
-
-                              setManualSuccessDetail({
-                                txn: txnId,
-                                planName: selectedPlan.name,
-                                amount: selectedPlan.price
-                              });
-                              setPaymentStep("success");
-                            } catch (err: any) {
-                              setPaymentError(err.message || "Failed to submit manual payment request. Please try again.");
-                            } finally {
-                              setIsManualSubmitting(false);
-                            }
-                          }}
-                          disabled={isManualSubmitting}
-                          className="w-full py-3 bg-[#e2126b] hover:bg-[#c20e5c] text-white rounded-xl text-xs font-bold transition duration-200 cursor-pointer shadow-xs mt-3 flex items-center justify-center gap-1.5 font-mono uppercase text-[10px] tracking-wider"
-                        >
-                          {isManualSubmitting ? (
-                            <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                          ) : (
-                            <>
-                              <CheckCircle2 className="h-4 w-4" />
-                              <span>SUBMIT PAYMENT FOR VERIFICATION</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {paymentStep === "success" && (
-                    <div className="text-center py-6 space-y-4">
-                      <div className="inline-flex h-16 w-16 bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 rounded-full items-center justify-center text-emerald-600 dark:text-emerald-450 animate-bounce">
-                        <Check className="h-8 w-8 stroke-[3]" />
-                      </div>
-                      
-                      {manualSuccessDetail ? (
-                        <div className="space-y-1">
-                          <h3 className="font-serif text-lg font-black text-[#e2126b] dark:text-pink-400">
-                            Request Submitted!
-                          </h3>
-                          <p className="text-[11px] text-stone-500 dark:text-stone-400 font-serif leading-relaxed max-w-xs mx-auto">
-                            Your manual bKash payment verification request has been successfully saved as <strong>Pending</strong>.
-                            Our administrators will manually cross-reference your Transaction ID and grant access shortly. You'll receive email notification once approved!
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="space-y-1">
-                          <h3 className="font-serif text-lg font-black text-blue-950 dark:text-stone-50">
-                            Payment Successful!
-                          </h3>
-                          <p className="text-[11px] text-stone-500 dark:text-stone-400 font-serif leading-relaxed max-w-xs mx-auto">
-                            You are now a <strong>PTC IELTS Premium</strong> subscriber. All 10 full-length mock practice folders have been unlocked on your dashboard.
-                          </p>
-                        </div>
-                      )}
-
-                      <div className="p-3 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl max-w-xs mx-auto text-left space-y-1">
-                        <p className="text-[9px] font-mono text-stone-400 uppercase tracking-widest font-bold">Transaction Ledger</p>
-                        <p className="text-[10px] font-mono text-stone-700 dark:text-stone-300">Plan: <strong className="font-bold">{manualSuccessDetail ? manualSuccessDetail.planName : selectedPlan.name}</strong></p>
-                        <p className="text-[10px] font-mono text-stone-700 dark:text-stone-300">
-                          {manualSuccessDetail ? "Manual Txn ID: " : "TxnID: "}
-                          <strong className="font-bold font-mono">{manualSuccessDetail ? manualSuccessDetail.txn : `PTC_TX_${Math.random().toString(36).substring(2, 10).toUpperCase()}`}</strong>
-                        </p>
-                        {manualSuccessDetail && (
-                          <p className="text-[10px] font-mono text-stone-700 dark:text-stone-300">Amount: <strong className="font-bold text-[#e2126b]">{manualSuccessDetail.amount} ৳</strong></p>
-                        )}
-                        <p className="text-[10px] font-mono text-stone-700 dark:text-stone-300">Status: <strong className={`font-bold uppercase ${manualSuccessDetail ? "text-amber-500" : "text-emerald-500"}`}>{manualSuccessDetail ? "PENDING APPROVAL" : "COMPLETED"}</strong></p>
-                      </div>
-
-                      <button
-                        onClick={() => {
-                          setShowPaymentModal(false);
-                          setPaymentStep("manual_bkash");
-                          setManualSuccessDetail(null);
-                        }}
-                        className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer font-mono uppercase text-[10px] tracking-wider"
-                      >
-                        Return to Dashboard
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
 
         {/* ================= 1 FREE MOCK TEST CLAIM CONFIRMATION MODAL ================= */}
         <AnimatePresence>
