@@ -103,7 +103,7 @@ export default function DashboardSidebar({
     {
       title: "Leaderboard & Rankings",
       items: [
-        { id: "roadmap", label: "AI Study Roadmap", icon: Compass },
+        { id: "roadmap", label: "Study Roadmap", icon: Compass },
         { id: "leaderboard", label: "Monthly Leaderboard", icon: Trophy }
       ]
     },

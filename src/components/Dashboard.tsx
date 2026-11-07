@@ -84,6 +84,7 @@ import MonthlyLeaderboard from "./MonthlyLeaderboard";
 import AdminPaymentPortal from "./AdminPaymentPortal";
 import MistakeBank from "./MistakeBank";
 import RoadmapView from "./roadmap/RoadmapView";
+import PremiumFeatureGate from "./PremiumFeatureGate";
 import TopNavbar from "./TopNavbar";
 import { PaymentMethodLogo, BkashBadge } from "./BkashBadge";
 import { BKASH_CONFIG } from "../constants/payment";
@@ -1103,19 +1104,67 @@ export default function Dashboard({
             <AdminPaymentPortal />
           )}
 
-          {/* Mistake Bank Section */}
+          {/* Mistake Bank Section (Premium Feature) */}
           {activeNav === "mistake_bank" && (
-            <MistakeBank 
-              candidateName={candidateName}
-              onSelectModule={(module, testId) => handleStartModuleWith24hCheck(module, testId)}
-              onBackToDashboard={() => handleNavClick("dashboard")}
-              onNavClick={handleNavClick}
-            />
+            isPremium ? (
+              <MistakeBank 
+                candidateName={candidateName}
+                onSelectModule={(module, testId) => handleStartModuleWith24hCheck(module, testId)}
+                onBackToDashboard={() => handleNavClick("dashboard")}
+                onNavClick={handleNavClick}
+              />
+            ) : (
+              <PremiumFeatureGate
+                title="Mistake Bank (মিস্টেক ব্যাংক)"
+                badge="PREMIUM FEATURE"
+                description="আপনার দেওয়া মক ও প্র্যাকটিস টেস্টের ভুলগুলো স্বয়ংক্রিয়ভাবে মিস্টেক ব্যাংকে জমা হয়। এখানে রয়েছে এআই ডায়াগনস্টিক অ্যানালিটিক্স, টপিকভিত্তিক দুর্বলতা ট্র্যাকিং ও স্পেশাল রিকভারি ড্রিলস—যা শুধুমাত্র প্রিমিয়াম শিক্ষার্থীদের জন্য উন্মুক্ত।"
+                features={[
+                  "ভুলের স্বয়ংক্রিয় ডায়াগনস্টিক",
+                  "মডিউলভিত্তিক দুর্বলতা বিশ্লেষণ",
+                  "পার্সোনালাইজড রিকভারি ড্রিল"
+                ]}
+                icon={<AlertCircle className="w-9 h-9 text-amber-500" />}
+                onUpgrade={() => {
+                  setSelectedPlan({ id: "monthly", name: "Premium Membership", price: 990, duration: "30 Days" });
+                  setPaymentStep("manual_bkash");
+                  setTxnId("");
+                  setScreenshotBase64(null);
+                  setPaymentError("");
+                  setShowPaymentModal(true);
+                }}
+                onViewPlans={() => handleNavClick("subscription")}
+                onBackToDashboard={() => handleNavClick("dashboard")}
+              />
+            )
           )}
 
-          {/* AI Study Roadmap Section */}
+          {/* AI Study Roadmap Section (Premium Feature) */}
           {activeNav === "roadmap" && (
-            <RoadmapView />
+            isPremium ? (
+              <RoadmapView />
+            ) : (
+              <PremiumFeatureGate
+                title="Personalized Study Roadmap (স্টাডি রোডম্যাপ)"
+                badge="PREMIUM FEATURE"
+                description="আপনার পরীক্ষার তারিখ, বর্তমান ইংরেজি দক্ষতা ও টার্গেট ব্যান্ডের ওপর ভিত্তি করে তৈরি সপ্তাহভিত্তিক পার্সোনালাইজড স্টাডি রোডম্যাপ শুধুমাত্র প্রিমিয়াম শিক্ষার্থীদের জন্য উন্মুক্ত।"
+                features={[
+                  "সপ্তাহভিত্তিক কাস্টম স্টাডি প্ল্যান",
+                  "দৈনিক টাস্ক ও মাইলস্টোন ট্র্যাকার",
+                  "টার্গেট ব্যান্ড ৯.০ গাইডলাইন"
+                ]}
+                icon={<Compass className="w-9 h-9 text-amber-500" />}
+                onUpgrade={() => {
+                  setSelectedPlan({ id: "monthly", name: "Premium Membership", price: 990, duration: "30 Days" });
+                  setPaymentStep("manual_bkash");
+                  setTxnId("");
+                  setScreenshotBase64(null);
+                  setPaymentError("");
+                  setShowPaymentModal(true);
+                }}
+                onViewPlans={() => handleNavClick("subscription")}
+                onBackToDashboard={() => handleNavClick("dashboard")}
+              />
+            )
           )}
 
           {/* 7. Lobbies content wrappers */}
@@ -2198,6 +2247,11 @@ export default function Dashboard({
                         setAuthIsLoading(true);
                         setAuthError("");
                         try {
+                          if (authMobile.trim()) {
+                            try {
+                              sessionStorage.setItem("ptc_pending_mobile", authMobile.trim());
+                            } catch (e) {}
+                          }
                           await signIn();
                           setShowAuthModal(false);
                         } catch (err: any) {
@@ -2230,15 +2284,27 @@ export default function Dashboard({
                         const cleanEmail = authEmail.trim().toLowerCase();
 
                         if (!authEmail.trim()) {
-                          setAuthError("Please enter your email address.");
+                          setAuthError("অনুগ্রহ করে আপনার ইমেইল অ্যাড্রেস লিখুন।");
                           return;
                         }
-                        if (authSubTab === "signup" && !authName.trim()) {
-                          setAuthError("Please enter your name.");
-                          return;
+                        if (authSubTab === "signup") {
+                          if (!authName.trim()) {
+                            setAuthError("অনুগ্রহ করে আপনার পুরো নাম লিখুন।");
+                            return;
+                          }
+                          const cleanMobile = authMobile.trim();
+                          const bdPhoneRegex = /^01[3-9]\d{8}$/;
+                          if (!cleanMobile) {
+                            setAuthError("অনুগ্রহ করে আপনার মোবাইল নম্বর দিন।");
+                            return;
+                          }
+                          if (!bdPhoneRegex.test(cleanMobile)) {
+                            setAuthError("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।");
+                            return;
+                          }
                         }
                         if (!authPassword.trim() || authPassword.trim().length < 6) {
-                          setAuthError("Password must be at least 6 characters.");
+                          setAuthError("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
                           return;
                         }
 
@@ -2246,12 +2312,20 @@ export default function Dashboard({
                         setAuthError("");
                         try {
                           const displayName = authName.trim() || cleanEmail.split("@")[0];
-                          await signInWithEmail(cleanEmail, displayName, undefined, undefined, undefined, authPassword, authSubTab === "signup");
-                          setUnlockSuccessMessage("Successfully authenticated!");
+                          await signInWithEmail(
+                            cleanEmail, 
+                            displayName, 
+                            authSubTab === "signup" ? authMobile.trim() : undefined, 
+                            undefined, 
+                            undefined, 
+                            authPassword, 
+                            authSubTab === "signup"
+                          );
+                          setUnlockSuccessMessage("সফলভাবে লগইন হয়েছে!");
                           setShowAuthModal(false);
                           setTimeout(() => setUnlockSuccessMessage(""), 5000);
                         } catch (err: any) {
-                          setAuthError(err?.message || "Authentication failed.");
+                          setAuthError(err?.message || "অথেনটিকেশন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
                         } finally {
                           setAuthIsLoading(false);
                         }
@@ -2259,29 +2333,53 @@ export default function Dashboard({
                       className="space-y-3 pt-1"
                     >
                       {authSubTab === "signup" && (
-                        <div className="space-y-1">
-                          <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block">
-                            Full Name
-                          </label>
-                          <div className="relative">
-                            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                              <User className="h-4 w-4" />
-                            </span>
-                            <input
-                              type="text"
-                              required
-                              value={authName}
-                              onChange={(e) => setAuthName(e.target.value)}
-                              placeholder="Your Name"
-                              className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
-                            />
+                        <>
+                          {/* Full Name */}
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
+                              Full Name (পূর্ণ নাম) <span className="text-rose-500">*</span>
+                            </label>
+                            <div className="relative">
+                              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
+                                <User className="h-4 w-4" />
+                              </span>
+                              <input
+                                type="text"
+                                required
+                                value={authName}
+                                onChange={(e) => setAuthName(e.target.value)}
+                                placeholder="আপনার পুরো নাম"
+                                className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                              />
+                            </div>
                           </div>
-                        </div>
+
+                          {/* Mobile Number */}
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
+                              Mobile Number (মোবাইল নম্বর) <span className="text-rose-500">*</span>
+                            </label>
+                            <div className="relative flex items-center">
+                              <div className="absolute left-2.5 flex items-center space-x-1 px-2 py-1 rounded-md bg-stone-200/70 dark:bg-stone-800 text-[11px] font-bold text-stone-700 dark:text-stone-300">
+                                <span>🇧🇩</span>
+                                <span>+880</span>
+                              </div>
+                              <input
+                                type="tel"
+                                required
+                                value={authMobile}
+                                onChange={(e) => setAuthMobile(e.target.value)}
+                                placeholder="01XXXXXXXXX"
+                                className="w-full pl-22 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs font-mono font-bold text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                              />
+                            </div>
+                          </div>
+                        </>
                       )}
 
                       <div className="space-y-1">
-                        <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block">
-                          Email Address
+                        <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
+                          Email Address (ইমেইল অ্যাড্রেস) <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative">
                           <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
@@ -2300,8 +2398,8 @@ export default function Dashboard({
 
                       <div className="space-y-1">
                         <div className="flex items-center justify-between">
-                          <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block">
-                            Password
+                          <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
+                            Password (পাসওয়ার্ড) <span className="text-rose-500">*</span>
                           </label>
                         </div>
                         <div className="relative">
@@ -2314,7 +2412,7 @@ export default function Dashboard({
                             minLength={6}
                             value={authPassword}
                             onChange={(e) => setAuthPassword(e.target.value)}
-                            placeholder={authSubTab === "signup" ? "Create a password (min 6 chars)" : "Enter password"}
+                            placeholder={authSubTab === "signup" ? "পাসওয়ার্ড দিন (কমপক্ষে ৬ অক্ষর)" : "পাসওয়ার্ড লিখুন"}
                             className="w-full pl-9 pr-10 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition font-mono"
                           />
                           <button
@@ -2335,7 +2433,7 @@ export default function Dashboard({
                         {authIsLoading ? (
                           <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                         ) : (
-                          <span>{authSubTab === "signup" ? "Create Account" : "Sign In"}</span>
+                          <span>{authSubTab === "signup" ? "অ্যাকাউন্ট তৈরি করুন (Create Account)" : "লগইন করুন (Sign In)"}</span>
                         )}
                       </button>
                     </form>
@@ -2367,6 +2465,170 @@ export default function Dashboard({
                       </p>
                     )}
                   </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* ================= MANDATORY PROFILE COMPLETION MODAL (FOR GOOGLE & USERS WITHOUT MOBILE) ================= */}
+        <AnimatePresence>
+          {Boolean(user && !user.isAnonymous && (!mobileNumber || !mobileNumber.trim())) && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="absolute inset-0 bg-stone-950/75 backdrop-blur-md"
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 16 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className="relative bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl overflow-hidden text-left z-10"
+              >
+                <div className="space-y-5">
+                  <div className="text-center space-y-2">
+                    <div className="inline-flex h-12 w-12 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 items-center justify-center border border-blue-200 dark:border-blue-800 p-2 mx-auto">
+                      <Phone className="h-6 w-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                      প্রোফাইল তথ্য সম্পন্ন করুন
+                    </h3>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed max-w-xs mx-auto">
+                      PTC IELTS-এ স্বাগতম! আপনার অ্যাকাউন্ট সক্রিয় রাখতে নিচের তিনটি তথ্য নিশ্চিত করা বাধ্যতামূলক।
+                    </p>
+                  </div>
+
+                  {authError && (
+                    <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 rounded-xl text-xs text-rose-600 dark:text-rose-400 font-medium text-center">
+                      {authError}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const nameToSave = (authName.trim() || candidateName.trim() || user?.displayName || "").trim();
+                      const cleanMobile = authMobile.trim();
+                      const bdPhoneRegex = /^01[3-9]\d{8}$/;
+
+                      if (!nameToSave) {
+                        setAuthError("অনুগ্রহ করে আপনার পুরো নাম লিখুন।");
+                        return;
+                      }
+                      if (!cleanMobile || !bdPhoneRegex.test(cleanMobile)) {
+                        setAuthError("অনুগ্রহ করে সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।");
+                        return;
+                      }
+
+                      setAuthIsLoading(true);
+                      setAuthError("");
+                      try {
+                        setCandidateName(nameToSave);
+                        setMobileNumber(cleanMobile);
+                        if (user?.uid) {
+                          await supabase.from("profiles").upsert({
+                            id: user.uid,
+                            email: user.email || "",
+                            full_name: nameToSave,
+                            role: "student",
+                            plan: "Free",
+                            free_mock_used: false,
+                            subscription_status: "free",
+                            mobile_number: cleanMobile
+                          } as any);
+                          await supabase.auth.updateUser({
+                            data: {
+                              full_name: nameToSave,
+                              mobile_number: cleanMobile
+                            }
+                          });
+                        }
+                      } catch (err: any) {
+                        setAuthError(err?.message || "সংরক্ষণ করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+                      } finally {
+                        setAuthIsLoading(false);
+                      }
+                    }}
+                    className="space-y-4"
+                  >
+                    {/* Full Name */}
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
+                        আপনার পূর্ণ নাম (Full Name) <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
+                          <User className="h-4 w-4" />
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          value={authName || candidateName || user?.displayName || ""}
+                          onChange={(e) => setAuthName(e.target.value)}
+                          placeholder="আপনার পুরো নাম"
+                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Google Email Address (Read-only) */}
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
+                        জিমেইল / ইমেইল (Google Email)
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
+                          <Mail className="h-4 w-4" />
+                        </span>
+                        <input
+                          type="email"
+                          readOnly
+                          disabled
+                          value={user?.email || ""}
+                          className="w-full pl-9 pr-24 py-2.5 bg-stone-100 dark:bg-stone-850 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-600 dark:text-stone-400 cursor-not-allowed select-none font-mono"
+                        />
+                        <span className="absolute right-3 inset-y-0 flex items-center text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                          ✓ Verified
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Mobile Number (Mandatory) */}
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
+                        মোবাইল নম্বর (Mobile Number) <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative flex items-center">
+                        <div className="absolute left-2.5 flex items-center space-x-1 px-2 py-1 rounded-md bg-stone-200/70 dark:bg-stone-800 text-[11px] font-bold text-stone-700 dark:text-stone-300">
+                          <span>🇧🇩</span>
+                          <span>+880</span>
+                        </div>
+                        <input
+                          type="tel"
+                          required
+                          autoFocus
+                          value={authMobile}
+                          onChange={(e) => setAuthMobile(e.target.value)}
+                          placeholder="01XXXXXXXXX"
+                          className="w-full pl-22 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border-2 border-blue-500/50 dark:border-blue-500/50 rounded-xl text-xs font-mono font-bold text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition shadow-xs"
+                        />
+                      </div>
+                      <p className="text-[11px] text-stone-500">জরুরি আপডেট ও টেস্ট ফলাফল পেতে সঠিক মোবাইল নম্বর দিন।</p>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={authIsLoading}
+                      className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition duration-150 cursor-pointer shadow-md mt-4 flex items-center justify-center gap-2 active:scale-[0.99]"
+                    >
+                      {authIsLoading ? (
+                        <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                      ) : (
+                        <span>সংরক্ষণ করুন ও এগিয়ে যান</span>
+                      )}
+                    </button>
+                  </form>
                 </div>
               </motion.div>
             </div>

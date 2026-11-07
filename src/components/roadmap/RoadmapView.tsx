@@ -264,7 +264,7 @@ export default function RoadmapView() {
               
               <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs font-mono font-bold tracking-wider uppercase shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-blue-300 animate-pulse" />
-                <span>AI STUDY ROADMAP</span>
+                <span>PERSONALIZED STUDY ROADMAP</span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-[1.16]">
@@ -272,7 +272,7 @@ export default function RoadmapView() {
               </h1>
 
               <p className="text-base sm:text-lg text-blue-100 font-sans leading-relaxed">
-                আপনার পরীক্ষার তারিখ, বর্তমান দক্ষতা এবং মিস্টেক ব্যাংকের দুর্বলতার ওপর ভিত্তি করে এআই তৈরি করবে ধাপে ধাপে একটি সপ্তাহ-ভিত্তিক টাইমলাইন।
+                আপনার পরীক্ষার তারিখ, বর্তমান দক্ষতা এবং মিস্টেক ব্যাংকের দুর্বলতার ওপর ভিত্তি করে ধাপে ধাপে তৈরি হবে একটি সপ্তাহ-ভিত্তিক টাইমলাইন।
               </p>
 
               {/* High-Contrast White Primary CTA Button */}

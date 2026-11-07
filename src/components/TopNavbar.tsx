@@ -32,7 +32,9 @@ import {
   BookMarked,
   CreditCard,
   AlertCircle,
-  Compass
+  Compass,
+  Crown,
+  Lock
 } from "lucide-react";
 import SoftwareLogo from "./SoftwareLogo";
 import { useSupabase } from "../context/SupabaseContext";
@@ -211,7 +213,7 @@ export default function TopNavbar({
 
                   <button
                     onClick={() => { onNavClick("mistake_bank"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-rose-50/80 dark:hover:bg-rose-950/40 transition text-left cursor-pointer group border-t border-slate-100 dark:border-slate-800/80 mt-1 pt-2.5"
+                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-rose-50/80 dark:hover:bg-rose-950/40 transition text-left cursor-pointer group"
                   >
                     <div className="h-8 w-8 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/80 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-2xs">
                       <AlertCircle className="h-4 w-4" />
@@ -219,7 +221,10 @@ export default function TopNavbar({
                     <div>
                       <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-rose-600 dark:group-hover:text-rose-400 flex items-center gap-1.5">
                         <span>Mistake Bank</span>
-                        <span className="px-1.5 py-0.2 bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-300 rounded-md text-[9px] font-mono">NEW</span>
+                        <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                          <Crown className="w-2.5 h-2.5" />
+                          PRO
+                        </span>
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">Error diagnostic &amp; weakness analytics</div>
                     </div>
@@ -309,6 +314,19 @@ export default function TopNavbar({
             Pricing
           </button>
 
+          {/* Course direct link - Placed after Pricing and before More */}
+          <button
+            onClick={() => { onNavClick("course"); closeAllDropdowns(); }}
+            className={`px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer text-xs font-semibold flex items-center space-x-1.5 ${
+              activeNav === "course" || activeNav === "courses"
+                ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/60 dark:border-slate-700/80 font-bold"
+                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50"
+            }`}
+          >
+            <GraduationCap className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+            <span>Course</span>
+          </button>
+
           {/* Platform Administration Link for Admins */}
           {calculatedIsAdmin && (
             <button
@@ -330,7 +348,7 @@ export default function TopNavbar({
             </button>
           )}
 
-          {/* More Dropdown (Achievements, Leaderboard, Course) */}
+          {/* More Dropdown (Achievements, Leaderboard, Mistake Bank, Roadmap) */}
           <div className="relative">
             <button
               onClick={() => {
@@ -340,7 +358,7 @@ export default function TopNavbar({
                 setDashboardDropdownOpen(false);
               }}
               className={`px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer text-xs font-semibold flex items-center space-x-1 ${
-                moreDropdownOpen || activeNav === "achievements" || activeNav === "leaderboard" || activeNav === "course" || activeNav === "courses" || activeNav === "mistake_bank" || activeNav === "roadmap"
+                moreDropdownOpen || activeNav === "achievements" || activeNav === "leaderboard" || activeNav === "mistake_bank" || activeNav === "roadmap"
                   ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/60 dark:border-slate-700/80 font-bold"
                   : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50"
               }`}
@@ -385,24 +403,10 @@ export default function TopNavbar({
                     </div>
                   </button>
 
-                  {/* 3. Bottom Option: Course */}
-                  <button
-                    onClick={() => { onNavClick("course"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-blue-50/80 dark:hover:bg-blue-950/30 transition text-left cursor-pointer group"
-                  >
-                    <div className="h-8 w-8 rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-950/80 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-2xs">
-                      <GraduationCap className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">Course</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Academic courses &amp; masterclasses</div>
-                    </div>
-                  </button>
-
-                  {/* 4. Section under Course: Mistake Bank */}
+                  {/* 3. Section: Mistake Bank (Premium Feature - No separator line, No NEW badge) */}
                   <button
                     onClick={() => { onNavClick("mistake_bank"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-rose-50/80 dark:hover:bg-rose-950/30 transition text-left cursor-pointer group border-t border-slate-100 dark:border-slate-800/80 mt-1 pt-2.5"
+                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-rose-50/80 dark:hover:bg-rose-950/30 transition text-left cursor-pointer group"
                   >
                     <div className="h-8 w-8 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/80 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-2xs">
                       <AlertCircle className="h-4 w-4" />
@@ -410,16 +414,19 @@ export default function TopNavbar({
                     <div>
                       <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-rose-600 dark:group-hover:text-rose-400 flex items-center gap-1.5">
                         <span>Mistake Bank</span>
-                        <span className="px-1.5 py-0.2 bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-300 rounded-md text-[9px] font-mono">NEW</span>
+                        <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                          <Crown className="w-2.5 h-2.5" />
+                          PRO
+                        </span>
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">Review mistakes &amp; diagnostic analytics</div>
                     </div>
                   </button>
 
-                  {/* 5. Section: AI Study Roadmap */}
+                  {/* 4. Section: Roadmap (Premium Feature - No AI badge) */}
                   <button
                     onClick={() => { onNavClick("roadmap"); closeAllDropdowns(); }}
-                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-amber-50/80 dark:hover:bg-amber-950/30 transition text-left cursor-pointer group mt-1"
+                    className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-amber-50/80 dark:hover:bg-amber-950/30 transition text-left cursor-pointer group"
                   >
                     <div className="h-8 w-8 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-2xs">
                       <Compass className="h-4 w-4" />
@@ -427,7 +434,10 @@ export default function TopNavbar({
                     <div>
                       <div className="font-bold text-xs text-slate-900 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-400 flex items-center gap-1.5">
                         <span>Roadmap</span>
-                        <span className="px-1.5 py-0.2 bg-[#c5a059]/20 text-amber-800 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold">AI</span>
+                        <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                          <Crown className="w-2.5 h-2.5" />
+                          PRO
+                        </span>
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400">Personalized weekly study timeline</div>
                     </div>
@@ -678,7 +688,10 @@ export default function TopNavbar({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span>Mistake Bank</span>
-                  <span className="px-1.5 py-0.2 bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-300 rounded-md text-[9px] font-mono">NEW</span>
+                  <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                    <Crown className="w-2.5 h-2.5" />
+                    PRO
+                  </span>
                 </div>
               </button>
 
@@ -691,8 +704,11 @@ export default function TopNavbar({
                   <Compass className="h-4 w-4" />
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span>AI Study Roadmap</span>
-                  <span className="px-1.5 py-0.2 bg-[#c5a059]/20 text-amber-800 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold">AI</span>
+                  <span>Study Roadmap</span>
+                  <span className="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-md text-[9px] font-mono font-bold flex items-center gap-0.5 border border-amber-200 dark:border-amber-800">
+                    <Crown className="w-2.5 h-2.5" />
+                    PRO
+                  </span>
                 </div>
               </button>
 

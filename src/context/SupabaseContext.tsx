@@ -246,6 +246,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       supabase.auth.updateUser({
         data: { mobile_number: val }
       }).catch(e => console.warn(e));
+      supabase.from("profiles").update({ mobile_number: val } as any).eq("id", user.uid).catch(() => {});
     }
   };
 
@@ -346,9 +347,21 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             localStorage.setItem("ielts_candidate_name", dispName);
             localStorage.setItem("ielts_local_user_email", userEmail);
             
-            if (meta.mobile_number) {
-              setMobileNumberState(meta.mobile_number);
-              localStorage.setItem("ielts_mobile_number", meta.mobile_number);
+            let resolvedMobile = meta.mobile_number || "";
+            if (!resolvedMobile) {
+              try {
+                const pending = sessionStorage.getItem("ptc_pending_mobile");
+                if (pending && /^01[3-9]\d{8}$/.test(pending.trim())) {
+                  resolvedMobile = pending.trim();
+                  sessionStorage.removeItem("ptc_pending_mobile");
+                  supabase.auth.updateUser({ data: { mobile_number: resolvedMobile } }).catch(() => {});
+                  supabase.from("profiles").update({ mobile_number: resolvedMobile } as any).eq("id", userId).catch(() => {});
+                }
+              } catch (e) {}
+            }
+            if (resolvedMobile) {
+              setMobileNumberState(resolvedMobile);
+              localStorage.setItem("ielts_mobile_number", resolvedMobile);
             }
             const targetBandFromDb = (userProfile as any)?.target_band || meta.target_band;
             if (targetBandFromDb) {
@@ -448,9 +461,21 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           localStorage.setItem("ielts_candidate_name", dispName);
           localStorage.setItem("ielts_local_user_email", userEmail);
 
-          if (meta.mobile_number) {
-            setMobileNumberState(meta.mobile_number);
-            localStorage.setItem("ielts_mobile_number", meta.mobile_number);
+          let resolvedMobile = meta.mobile_number || "";
+          if (!resolvedMobile) {
+            try {
+              const pending = sessionStorage.getItem("ptc_pending_mobile");
+              if (pending && /^01[3-9]\d{8}$/.test(pending.trim())) {
+                resolvedMobile = pending.trim();
+                sessionStorage.removeItem("ptc_pending_mobile");
+                supabase.auth.updateUser({ data: { mobile_number: resolvedMobile } }).catch(() => {});
+                supabase.from("profiles").update({ mobile_number: resolvedMobile } as any).eq("id", userId).catch(() => {});
+              }
+            } catch (e) {}
+          }
+          if (resolvedMobile) {
+            setMobileNumberState(resolvedMobile);
+            localStorage.setItem("ielts_mobile_number", resolvedMobile);
           }
           if (meta.target_band) {
             setTargetBandState(meta.target_band);

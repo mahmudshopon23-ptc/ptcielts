@@ -23,9 +23,9 @@ export default function RoadmapSurveyModal({
   const [formData, setFormData] = useState({
     full_name: initialData?.full_name || currentUserName || "",
     email: currentUserEmail || initialData?.email || "",
-    phone: initialData?.phone || "",
-    whatsapp: initialData?.whatsapp || "",
-    sameAsPhone: false,
+    phone: initialData?.phone || localStorage.getItem("ielts_mobile_number") || "",
+    whatsapp: initialData?.whatsapp || localStorage.getItem("ielts_mobile_number") || "",
+    sameAsPhone: true,
     exam_date: initialData?.exam_date || "",
     notDecidedDate: !initialData?.exam_date,
     exam_purpose: initialData?.exam_purpose || "উচ্চশিক্ষার জন্য",
@@ -51,10 +51,13 @@ export default function RoadmapSurveyModal({
   // Sync initial user details when opening
   useEffect(() => {
     if (isOpen) {
+      const savedMobile = localStorage.getItem("ielts_mobile_number") || "";
       setFormData(prev => ({
         ...prev,
         full_name: prev.full_name || currentUserName || "",
         email: currentUserEmail || prev.email || "",
+        phone: prev.phone || savedMobile,
+        whatsapp: prev.whatsapp || savedMobile,
         target_band: prev.target_band || localStorage.getItem("ptc_target_band") || "7.5"
       }));
       setErrorMessage(null);
@@ -70,41 +73,41 @@ export default function RoadmapSurveyModal({
     }));
   };
 
-  // Weakness options conditional on hardest module (Q15)
+  // Weakness options conditional on hardest module (Q15) — Human, Relatable Bangla
   const weaknessOptions = useMemo(() => {
     const mod = formData.hardest_module;
     if (mod === "লিসেনিং") {
       return [
-        "অ্যাকসেন্ট বোঝা যায় না",
-        "দ্রুত বললে মিস হয়ে যায়",
-        "Section 3-4 কঠিন লাগে",
-        "শুনে বানানে ভুল হয়",
-        "মনোযোগ হারিয়ে ফেলি"
+        "অ্যাকসেন্ট বুঝতে সমস্যা হয়",
+        "দ্রুত ইংরেজি বললে কথা মিস হয়ে যায়",
+        "Section 3 ও 4 অনেক কঠিন লাগে",
+        "শুনে সঠিক বানান লিখতে ভুল হয়",
+        "অডিও শুনতে শুনতে মনোযোগ হারিয়ে ফেলি"
       ];
     } else if (mod === "রিডিং") {
       return [
-        "সময় শেষ হয়ে যায়",
-        "কঠিন শব্দ বুঝি না",
-        "প্যাসেজ বুঝতে পারি না",
-        "True-False-Not Given এ ভুল হয়",
-        "Matching এ ভুল হয়"
+        "নির্ধারিত ৬০ মিনিটে সময় শেষ হয়ে যায়",
+        "কঠিন ভোকাবুলারি বা শব্দের অর্থ বুঝি না",
+        "বড় প্যাসেজের মূল ভাব ধরতে পারি না",
+        "True / False / Not Given প্রশ্নে বেশি ভুল হয়",
+        "List of Headings ও Matching এ সমস্যা হয়"
       ];
     } else if (mod === "রাইটিং") {
       return [
-        "আইডিয়া মাথায় আসে না",
-        "গ্রামার দুর্বল",
-        "শব্দ ভাণ্ডার কম",
-        "Task 1 এ ডেটা বর্ণনা করতে পারি না",
-        "সময়ের মধ্যে লেখা শেষ হয় না"
+        "টপিক দেখে আইডিয়া মাথায় আসে না",
+        "বাক্য গঠন ও গ্রামারে ভুল হয়",
+        "একই শব্দ বারবার ঘুরেফিরে আসে (শব্দভাণ্ডার কম)",
+        "Task 1 এ চার্ট বা গ্রাফের ডেটা তুলনা করতে পারি না",
+        "সময়ের মধ্যে লেখা গুছিয়ে শেষ করতে পারি না"
       ];
     } else {
       // স্পিকিং
       return [
-        "বলতে গিয়ে আটকে যাই",
-        "উচ্চারণে সমস্যা",
-        "আইডিয়া পাই না",
-        "Part 2 এ ১-২ মিনিট বলা কঠিন",
-        "ভয় ও লজ্জা লাগে"
+        "কথা বলতে গিয়ে আটকে যাই বা নার্ভাস লাগে",
+        "সঠিক ইংরেজি শব্দ সময়মতো মনে পড়ে না",
+        "উচ্চারণ ও জড়তা নিয়ে অস্বস্তি কাজ করে",
+        "Part 2 তে একটানা ২ মিনিট কথা বলা কঠিন লাগে",
+        "ভুল হওয়ার ভয়ে কথা বলতে লজ্জা পাই"
       ];
     }
   }, [formData.hardest_module]);
@@ -112,31 +115,31 @@ export default function RoadmapSurveyModal({
   // List of active questions in order, dynamically omitting Q10 if Q9 is false
   const activeQuestions = useMemo(() => {
     const questions = [
-      { id: 1, title: "আপনার নাম কী?", section: "সেকশন ১ — আপনার পরিচয়", subtitle: "আপনার রোডম্যাপ এবং ফলাফলে এই নামটি প্রদর্শিত হবে।" },
-      { id: 2, title: "আপনার ইমেইল ঠিকানা কী?", section: "সেকশন ১ — আপনার পরিচয়", subtitle: "আপনার সাইন-ইন করা অ্যাকাউন্টের সাথে স্বয়ংক্রিয়ভাবে সংযুক্ত।" },
-      { id: 3, title: "আপনার ফোন নম্বর কী?", section: "সেকশন ১ — আপনার পরিচয়", subtitle: "জরুরি সহায়তা এবং অ্যাকাউন্টের ভেরিফিকেশনের জন্য ব্যবহৃত হবে (সম্পূর্ণ গোপন থাকবে)।" },
-      { id: 4, title: "আপনার WhatsApp নম্বর কী?", section: "সেকশন ১ — আপনার পরিচয়", subtitle: "জরুরি আপডেট ও স্টাডি নোটিফিকেশন পেতে WhatsApp নম্বর দিন।" },
-      { id: 5, title: "আপনার IELTS পরীক্ষার তারিখ কবে?", section: "সেকশন ২ — পরীক্ষার তথ্য", subtitle: "আপনার পরীক্ষার তারিখ অনুযায়ী সপ্তাহভিত্তিক কাউন্টডাউন ও রিভিশন টাইমলাইন তৈরি হবে।" },
-      { id: 6, title: "আপনি IELTS কেন দিচ্ছেন?", section: "সেকশন ২ — পরীক্ষার তথ্য", subtitle: "আপনার মূল লক্ষ্যের ওপর ভিত্তি করে এআই প্রয়োজনীয় রিসোর্স ও ফোকাস নির্ধারণ করবে।" },
-      { id: 7, title: "কোন দেশে যেতে চান?", section: "সেকশন ২ — পরীক্ষার তথ্য", subtitle: "আপনার গন্তব্য দেশের স্কলারশিপ ও বিশ্ববিদ্যালয়ের ব্যান্ড রিকোয়ারমেন্ট ট্র্যাক করতে সাহায্য করবে।" },
-      { id: 8, title: "আপনার টার্গেট ব্যান্ড কত?", section: "সেকশন ২ — পরীক্ষার তথ্য", subtitle: "নির্বাচিত টার্গেট ব্যান্ড ড্যাশবোর্ডের ব্যান্ড ট্র্যাকার ও স্ট্যাটসের সাথে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।" },
-      { id: 9, title: "আগে কি কখনো IELTS দিয়েছেন?", section: "সেকশন ৩ — আপনার বর্তমান অবস্থা", subtitle: "আপনার পূর্বের পরীক্ষার অভিজ্ঞতা অনুযায়ী রোডম্যাপের গভীরতা ঠিক করা হবে।" }
+      { id: 1, title: "আপনার পুরো নাম কী?", section: "আপনার পরিচয়", subtitle: "আপনার পার্সোনালাইজড স্টাডি প্ল্যানে এই নামটি ব্যবহার করা হবে।" },
+      { id: 2, title: "আপনার ইমেইল অ্যাড্রেস", section: "আপনার পরিচয়", subtitle: "আপনার অ্যাকাউন্টের সাথে সংযুক্ত ভেরিফাইড ইমেইল ঠিকানা।" },
+      { id: 3, title: "আপনার সচল মোবাইল নম্বর কোনটি?", section: "যোগাযোগের তথ্য", subtitle: "জরুরি সাপোর্ট এবং অ্যাকাউন্টের নিরাপত্তার জন্য (সম্পূর্ণ গোপন থাকবে)।" },
+      { id: 4, title: "আপনার হোয়াটসঅ্যাপ (WhatsApp) নম্বর কোনটি?", section: "যোগাযোগের তথ্য", subtitle: "জরুরি নোটিফিকেশন ও গুরুত্বপূর্ণ স্টাডি মেটেরিয়াল সহজে পাওয়ার জন্য।" },
+      { id: 5, title: "IELTS পরীক্ষার সম্ভাব্য তারিখ কবে?", section: "পরীক্ষার পরিকল্পনা", subtitle: "আপনার হাতে ঠিক কতটুকু সময় আছে, সে অনুযায়ী প্রতিদিনের টাস্ক সাজানো হবে।" },
+      { id: 6, title: "IELTS দেওয়ার প্রধান উদ্দেশ্য কী?", section: "পরীক্ষার পরিকল্পনা", subtitle: "আপনার মূল লক্ষ্যের সাথে সামঞ্জস্য রেখে প্রয়োজনীয় প্রস্তুতি সাজানো হবে।" },
+      { id: 7, title: "আপনার কাঙ্ক্ষিত গন্তব্য কোন দেশ?", section: "পরীক্ষার পরিকল্পনা", subtitle: "নির্দিষ্ট দেশের ইউনিভার্সিটি ও ভিসার রিকোয়ারমেন্ট অনুযায়ী স্কোর টার্গেট করতে সাহায্য করবে।" },
+      { id: 8, title: "আপনার কাঙ্ক্ষিত টার্গেট ব্যান্ড কত?", section: "পরীক্ষার পরিকল্পনা", subtitle: "যে স্কোরটি অর্জন করতে চান তা সিলেক্ট করুন। প্রতিটি ব্যান্ডের জন্য রয়েছে আলাদা স্ট্র্যাটেজি।" },
+      { id: 9, title: "আগে কি কখনো IELTS বা মক টেস্ট দিয়েছেন?", section: "বর্তমান অবস্থা", subtitle: "আপনার পূর্বের অভিজ্ঞতার ওপর ভিত্তি করে পড়ার গভীরতা নির্ধারণ করা হবে।" }
     ];
 
     if (formData.taken_before) {
-      questions.push({ id: 10, title: "তখন কত ব্যান্ড পেয়েছিলেন?", section: "সেকশন ৩ — আপনার বর্তমান অবস্থা", subtitle: "পূর্ববর্তী ব্যান্ডের ওপর ভিত্তি করে বর্তমান টার্গেটে পৌঁছানোর গ্যাপ বিশ্লেষণ করা হবে।" });
+      questions.push({ id: 10, title: "আগের টেস্টে আপনার ব্যান্ড স্কোর কত ছিল?", section: "বর্তমান অবস্থা", subtitle: "পূর্ববর্তী ব্যান্ডের ওপর ভিত্তি করে বর্তমান টার্গেটে পৌঁছানোর গ্যাপ বিশ্লেষণ করা হবে।" });
     }
 
     questions.push(
-      { id: 11, title: "নিজের ইংরেজি দক্ষতা কেমন মনে করেন?", section: "সেকশন ৩ — আপনার বর্তমান অবস্থা", subtitle: "আপনার আত্মবিশ্বাস অনুযায়ী বেসিক থেকে অ্যাডভান্সড টাস্ক সাজানো হবে।" },
-      { id: 12, title: "আপনি এখন কী করেন?", section: "সেকশন ৩ — আপনার বর্তমান অবস্থা", subtitle: "আপনার দৈনন্দিন রুটিনের সাথে সামঞ্জস্য রেখে পড়ার শিডিউল নির্ধারণ করা হবে।" },
-      { id: 13, title: "প্রতিদিন কত ঘণ্টা পড়তে পারবেন?", section: "সেকশন ৩ — আপনার বর্তমান অবস্থা", subtitle: "দৈনিক পড়ার সময়ের ওপর ভিত্তি করে প্রতিদিনের টাস্ক সংখ্যা নির্দিষ্ট করা হবে।" },
-      { id: 14, title: "কখন পড়া আপনার সবচেয়ে সুবিধা হয়?", section: "সেকশন ৩ — আপনার বর্তমান অবস্থা", subtitle: "আপনার পছন্দের সময়ে সর্বোচ্চ কার্যকর প্রস্তুতি নিশ্চিত করার জন্য।" },
-      { id: 15, title: "কোন মডিউল সবচেয়ে কঠিন লাগে?", section: "সেকশন ৪ — দুর্বলতা বিশ্লেষণ", subtitle: "এই মডিউলটির জন্য রোডম্যাপে ৫০-৬০% অতিরিক্ত স্পেশালাইজড টাস্ক বরাদ্দ থাকবে।" },
-      { id: 16, title: "দ্বিতীয় সবচেয়ে কঠিন কোনটি?", section: "সেকশন ৪ — দুর্বলতা বিশ্লেষণ", subtitle: "দ্বিতীয় দুর্বল মডিউলটির নিয়মিত প্র্যাকটিস ও রিভিশন ব্যালান্স করার জন্য।" },
-      { id: 17, title: `সেই মডিউলে (${formData.hardest_module}) ঠিক কোথায় কোথায় সমস্যা হয়?`, section: "সেকশন ৪ — দুর্বলতা বিশ্লেষণ", subtitle: "আপনার নির্দিষ্ট দুর্বল পয়েন্টগুলোতে ফোকাস করে মিস্টেক ব্যাংক ও ড্রিংক টেস্ট সাজানো হবে।" },
-      { id: 18, title: "স্পিকিং প্র্যাকটিস করার কেউ আছে আপনার?", section: "সেকশন ৫ — আরেকটু জানি", subtitle: "স্পিকিং পার্টনার না থাকলে এআই সিমুলেটর ও সেলফ-রেকর্ডিং টাস্কে অগ্রাধিকার দেওয়া হবে।" },
-      { id: 19, title: "(ঐচ্ছিক) IELTS নিয়ে আপনার সবচেয়ে বড় ভয় বা সমস্যা কী?", section: "সেকশন ৫ — আরেকটু জানি", subtitle: "আপনার নির্দিষ্ট কোনো ভয় থাকলে লিখে রাখতে পারেন, এআই কোচ সেটিকে অগ্রাধিকার দেবে।" }
+      { id: 11, title: "বর্তমানে নিজের ইংরেজি দক্ষতাকে কীভাবে মূল্যায়ন করবেন?", section: "দক্ষতা ও রুটিন", subtitle: "সততার সাথে নিজের অবস্থান জানান, কোনো দ্বিধার কারণ নেই।" },
+      { id: 12, title: "বর্তমানে আপনি কোন পেশায় যুক্ত আছেন?", section: "দক্ষতা ও রুটিন", subtitle: "আপনার দৈনন্দিন ব্যস্ততার সাথে মিলিয়ে পড়ার সময় সাজানো হবে।" },
+      { id: 13, title: "প্রতিদিন পড়ার জন্য গড়ে কতটুকু সময় দিতে পারবেন?", section: "দক্ষতা ও রুটিন", subtitle: "বাস্তবসম্মত সময় নির্বাচন করুন, নিয়মিত অল্প পড়াও অনেক কার্যকর।" },
+      { id: 14, title: "দিনের কোন সময়ে পড়তে আপনার বেশি ভালো লাগে?", section: "দক্ষতা ও রুটিন", subtitle: "আপনার সবচেয়ে মনোযোগের সময়টি জানান।" },
+      { id: 15, title: "৪টি মডিউলের মধ্যে কোনটি আপনার কাছে সবচেয়ে কঠিন লাগে?", section: "মডিউল ফোকাস", subtitle: "এই মডিউলটিতে আপনার দুর্বলতা কাটাতে রোডম্যাপে সর্বোচ্চ জোর দেওয়া হবে।" },
+      { id: 16, title: "এরপরে কোন মডিউলটিতে কিছুটা দুর্বলতা অনুভব করেন?", section: "মডিউল ফোকাস", subtitle: "দ্বিতীয় গুরুত্বপূর্ণ মডিউলটি নির্বাচন করুন।" },
+      { id: 17, title: `${formData.hardest_module} মডিউলে নির্দিষ্ট কোন জায়গাগুলোতে বেশি সমস্যা হয়?`, section: "দুর্বলতা চিহ্নিতকরণ", subtitle: "আপনার প্রধান সমস্যাগুলো সিলেক্ট করুন (একাধিক সিলেক্ট করতে পারেন):" },
+      { id: 18, title: "স্পিকিং অনুশীলনের জন্য আপনার কি কোনো পার্টনার আছেন?", section: "প্র্যাকটিস এনভায়রনমেন্ট", subtitle: "পার্টনার না থাকলেও চিন্তা নেই, একা একা প্র্যাকটিসের বিশেষ গাইড দেওয়া হবে।" },
+      { id: 19, title: "IELTS নিয়ে আপনার মনে বিশেষ কোনো দ্বিধা বা ভয় আছে? (ঐচ্ছিক)", section: "শেষ কথা", subtitle: "আপনার মনের যে কোনো কথা নিঃসংকোচে লিখুন, কোচ সেটিকে গুরুত্ব দেবেন।" }
     );
 
     return questions;
@@ -159,32 +162,32 @@ export default function RoadmapSurveyModal({
       const cleanPhone = formData.phone.trim();
       const bdPhoneRegex = /^01[3-9]\d{8}$/;
       if (!cleanPhone) {
-        setErrorMessage("অনুগ্রহ করে আপনার ফোন নম্বর দিন।");
+        setErrorMessage("অনুগ্রহ করে আপনার সচল মোবাইল নম্বরটি লিখুন।");
         return false;
       }
       if (!bdPhoneRegex.test(cleanPhone)) {
-        setErrorMessage("সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।");
+        setErrorMessage("সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।");
         return false;
       }
     } else if (qId === 4) {
       const cleanWa = formData.whatsapp.trim();
       const bdPhoneRegex = /^01[3-9]\d{8}$/;
       if (!cleanWa) {
-        setErrorMessage("অনুগ্রহ করে আপনার WhatsApp নম্বর দিন।");
+        setErrorMessage("অনুগ্রহ করে আপনার WhatsApp নম্বরটি লিখুন।");
         return false;
       }
       if (!bdPhoneRegex.test(cleanWa)) {
-        setErrorMessage("সঠিক WhatsApp মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।");
+        setErrorMessage("সঠিক ১১ ডিজিটের WhatsApp নম্বর দিন (যেমন: 017XXXXXXXX)।");
         return false;
       }
     } else if (qId === 5) {
       if (!formData.notDecidedDate && !formData.exam_date) {
-        setErrorMessage("একটি ভবিষ্যৎ পরীক্ষার তারিখ নির্বাচন করুন অথবা 'এখনো ঠিক করিনি' বাটনে ক্লিক করুন।");
+        setErrorMessage("একটি ভবিষ্যৎ পরীক্ষার তারিখ নির্বাচন করুন অথবা 'নির্দিষ্ট করিনি' অপশনটি বেছে নিন।");
         return false;
       }
     } else if (qId === 17) {
       if (!formData.weakness_details || formData.weakness_details.length < 1) {
-        setErrorMessage("অনুগ্রহ করে অন্তত ১টি বা ২টি সমস্যা নির্বাচন করুন।");
+        setErrorMessage("অনুগ্রহ করে অন্তত ১টি সমস্যা নির্বাচন করুন।");
         return false;
       }
     }
@@ -211,10 +214,13 @@ export default function RoadmapSurveyModal({
     if (!validateCurrentStep()) return;
     setIsSubmitting(true);
     try {
-      // Sync target band to local storage
+      // Sync target band and phone to local storage
       if (formData.target_band) {
         localStorage.setItem("ptc_target_band", formData.target_band);
         localStorage.setItem("ielts_target_band", formData.target_band);
+      }
+      if (formData.phone) {
+        localStorage.setItem("ielts_mobile_number", formData.phone);
       }
 
       await onComplete({
@@ -248,137 +254,109 @@ export default function RoadmapSurveyModal({
   const progressPercent = Math.round(((currentStepIndex + 1) / totalQuestionsCount) * 100);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 lg:p-10 bg-slate-900/65 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
       
-      {/* Spacious, Commanding Modal Container (max-w-4xl to max-w-5xl) */}
+      {/* Clean, Human-Designed Minimal Modal Container */}
       <div 
-        className="relative w-full max-w-4xl bg-white rounded-[28px] border border-slate-200/90 overflow-hidden flex flex-col max-h-[92vh] shadow-2xl shadow-slate-900/20"
+        className="relative w-full max-w-3xl bg-white rounded-3xl border border-slate-200/90 overflow-hidden flex flex-col max-h-[92vh] shadow-2xl shadow-slate-900/15"
       >
         
-        {/* Top Header: Clean Section Tag, Step Progress Bar & Question Count */}
-        <div className="pt-6 sm:pt-7 px-6 sm:px-10 pb-5 border-b border-slate-100 bg-slate-50/70 space-y-3.5">
-          
-          <div className="flex items-center justify-between gap-4">
-            
-            {/* Section Tag in Website Primary Blue */}
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold font-mono uppercase tracking-wider">
-              <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-              <span>{currentQ.section}</span>
-            </div>
-
-            <div className="flex items-center space-x-3">
-              {/* Question Count Pill */}
-              <div className="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs text-xs font-mono font-bold text-slate-800">
-                প্রশ্ন <strong className="text-blue-600">{currentStepIndex + 1}</strong> / {totalQuestionsCount}
-              </div>
-
-              {/* Close Button */}
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shadow-2xs"
-                aria-label="Close"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          {/* Smooth Gradient Progress Bar (Primary Blue to Indigo) */}
-          <div className="w-full bg-slate-200/70 h-2 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 rounded-full transition-all duration-300 ease-out rm-shimmer-progress"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-
+        {/* Top Slim Progress Strip (Vibrant Royal Blue) */}
+        <div className="w-full bg-slate-100 h-1.5 overflow-hidden">
+          <div
+            className="h-full bg-blue-600 transition-all duration-300 ease-out"
+            style={{ width: `${progressPercent}%` }}
+          />
         </div>
 
-        {/* Modal Scrollable Body: Spacious & Prominent */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-10 lg:p-12 custom-scrollbar">
+        {/* Minimalist Header Bar */}
+        <div className="pt-5 px-6 sm:px-8 pb-4 flex items-center justify-between border-b border-slate-100">
+          <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500">
+            <span className="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold">
+              {currentQ.section}
+            </span>
+            <span>•</span>
+            <span className="font-mono text-slate-700">ধাপ {currentStepIndex + 1} / {totalQuestionsCount}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition cursor-pointer"
+            aria-label="Close"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Modal Scrollable Body: Clean, Roomy, Human-Centric */}
+        <div className="flex-1 overflow-y-auto p-6 sm:p-8 lg:p-10 custom-scrollbar">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentQ.id}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.18 }}
-              className="space-y-8"
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.16 }}
+              className="space-y-6"
             >
               
-              {/* Question Heading & Subtitle: Large, Clear, Human-Designed */}
-              <div className="space-y-2">
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 leading-snug tracking-tight">
+              {/* Question Heading & Subtitle */}
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 leading-snug tracking-tight font-sans">
                   {currentQ.title}
                 </h2>
                 {currentQ.subtitle && (
-                  <p className="text-sm sm:text-base text-slate-500 font-sans leading-relaxed">
+                  <p className="text-sm sm:text-base text-slate-500 font-normal leading-relaxed">
                     {currentQ.subtitle}
                   </p>
                 )}
               </div>
 
-              {/* Render Question Inputs — Generous, High-Contrast & Beautiful */}
+              {/* Question Inputs */}
               
               {/* Q1: Name */}
               {currentQ.id === 1 && (
-                <div className="space-y-3 max-w-2xl">
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                      </svg>
-                    </span>
-                    <input
-                      type="text"
-                      value={formData.full_name}
-                      onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                      placeholder="আপনার পূর্ণ নাম লিখুন"
-                      className="w-full h-14 pl-12 pr-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-medium text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
-                      autoFocus
-                    />
-                  </div>
-                  <p className="text-xs text-slate-500">আপনার রোডম্যাপ এবং সার্টিফিকেটে এই নামটি ব্যবহৃত হবে।</p>
+                <div className="space-y-2 pt-2">
+                  <input
+                    type="text"
+                    value={formData.full_name}
+                    onChange={e => setFormData({ ...formData, full_name: e.target.value })}
+                    placeholder="আপনার পূর্ণ নাম (যেমন: সাজিদ হাসান)"
+                    className="w-full h-13 px-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-semibold text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
+                    autoFocus
+                  />
+                  <p className="text-xs text-slate-400">আপনার স্টাডি প্ল্যান ও ড্যাশবোর্ডে এই নামটি থাকবে।</p>
                 </div>
               )}
 
-              {/* Q2: Email (Prefilled, Read-only with Verified Shield badge) */}
+              {/* Q2: Email */}
               {currentQ.id === 2 && (
-                <div className="space-y-3 max-w-2xl">
+                <div className="space-y-2 pt-2">
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                        <polyline points="22,6 12,13 2,6" />
-                      </svg>
-                    </span>
                     <input
                       type="text"
                       value={formData.email}
                       readOnly
                       disabled
-                      className="w-full h-14 pl-12 pr-12 bg-slate-50 border-2 border-slate-200 rounded-2xl text-base font-medium text-slate-700 cursor-not-allowed select-none shadow-xs"
+                      className="w-full h-13 px-4 pr-24 bg-slate-50 border border-slate-200 rounded-2xl text-base font-mono text-slate-700 cursor-not-allowed select-none shadow-xs"
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-emerald-600 flex items-center space-x-1" title="স্বয়ংক্রিয়ভাবে ভেরিফাইড অ্যাকাউন্ট">
-                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        <polyline points="9 12 11 14 15 10" />
-                      </svg>
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600 flex items-center space-x-1">
+                      <span>✓ সংযুক্ত</span>
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500">আপনার সাইন-ইন করা অ্যাকাউন্টের সাথে স্বয়ংক্রিয়ভাবে সংযুক্ত।</p>
+                  <p className="text-xs text-slate-400">সাইন-ইন করা অ্যাকাউন্টের সাথে সুরক্ষিতভাবে কানেক্টেড।</p>
                 </div>
               )}
 
-              {/* Q3: Phone (With BD +880 badge) */}
+              {/* Q3: Phone */}
               {currentQ.id === 3 && (
-                <div className="space-y-3 max-w-2xl">
+                <div className="space-y-2 pt-2">
                   <div className="relative flex items-center">
-                    <div className="absolute left-3.5 flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
+                    <div className="absolute left-3 flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
                       <span>🇧🇩</span>
                       <span>+880</span>
                     </div>
@@ -387,20 +365,19 @@ export default function RoadmapSurveyModal({
                       value={formData.phone}
                       onChange={e => setFormData({ ...formData, phone: e.target.value })}
                       placeholder="01XXXXXXXXX"
-                      className="w-full h-14 pl-24 pr-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
+                      className="w-full h-13 pl-24 pr-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
                       autoFocus
                     />
                   </div>
-                  <p className="text-xs text-slate-500">জরুরি সহায়তা এবং অ্যাকাউন্টের ভেরিফিকেশনের জন্য ব্যবহৃত হবে (সম্পূর্ণ গোপন থাকবে)।</p>
+                  <p className="text-xs text-slate-400">পরীক্ষা ও স্টাডি রিমাইন্ডার পেতে আপনার সক্রিয় নম্বর দিন।</p>
                 </div>
               )}
 
               {/* Q4: WhatsApp */}
               {currentQ.id === 4 && (
-                <div className="space-y-4 max-w-2xl">
+                <div className="space-y-3 pt-2">
                   <div className="relative flex items-center">
-                    <div className="absolute left-3.5 flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
-                      <span>💬</span>
+                    <div className="absolute left-3 flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-xs font-bold text-emerald-700">
                       <span>WhatsApp</span>
                     </div>
                     <input
@@ -408,76 +385,61 @@ export default function RoadmapSurveyModal({
                       value={formData.whatsapp}
                       onChange={e => setFormData({ ...formData, whatsapp: e.target.value, sameAsPhone: false })}
                       placeholder="01XXXXXXXXX"
-                      className="w-full h-14 pl-28 pr-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
+                      className="w-full h-13 pl-28 pr-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
                     />
                   </div>
 
-                  <label className="flex items-center space-x-3 text-sm font-semibold text-slate-800 cursor-pointer p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:bg-slate-100 transition">
+                  <label className="flex items-center space-x-3 text-sm font-medium text-slate-700 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-slate-100/70 transition">
                     <input
                       type="checkbox"
                       checked={formData.sameAsPhone}
                       onChange={e => handleToggleSameAsPhone(e.target.checked)}
-                      className="h-5 w-5 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                      className="h-4 w-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
                     />
-                    <span>ফোন নম্বরটাই আমার WhatsApp নম্বর</span>
+                    <span>মোবাইল নম্বরটাই আমার হোয়াটসঅ্যাপ নম্বর</span>
                   </label>
                 </div>
               )}
 
               {/* Q5: Exam Date */}
               {currentQ.id === 5 && (
-                <div className="space-y-4 max-w-2xl">
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                        <line x1="16" y1="2" x2="16" y2="6" />
-                        <line x1="8" y1="2" x2="8" y2="6" />
-                        <line x1="3" y1="10" x2="21" y2="10" />
-                      </svg>
-                    </span>
-                    <input
-                      type="date"
-                      value={formData.exam_date}
-                      disabled={formData.notDecidedDate}
-                      min={new Date(Date.now() + 86400000).toISOString().split("T")[0]}
-                      onChange={e => setFormData({ ...formData, exam_date: e.target.value, notDecidedDate: false })}
-                      className={`w-full h-14 pl-12 pr-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-medium text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition ${
-                        formData.notDecidedDate ? "opacity-35 cursor-not-allowed bg-slate-100" : ""
-                      }`}
-                    />
-                  </div>
+                <div className="space-y-3 pt-2">
+                  <input
+                    type="date"
+                    value={formData.exam_date}
+                    disabled={formData.notDecidedDate}
+                    min={new Date(Date.now() + 86400000).toISOString().split("T")[0]}
+                    onChange={e => setFormData({ ...formData, exam_date: e.target.value, notDecidedDate: false })}
+                    className={`w-full h-13 px-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-medium text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition ${
+                      formData.notDecidedDate ? "opacity-30 cursor-not-allowed bg-slate-100" : ""
+                    }`}
+                  />
 
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, notDecidedDate: !formData.notDecidedDate, exam_date: "" })}
-                    className={`w-full py-4 px-5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-3 cursor-pointer border-2 ${
+                    className={`w-full py-3.5 px-4 rounded-2xl text-sm font-semibold transition flex items-center justify-center gap-2.5 cursor-pointer border-2 ${
                       formData.notDecidedDate 
-                        ? "bg-blue-50 border-blue-600 text-blue-900 shadow-sm ring-4 ring-blue-500/10" 
+                        ? "bg-blue-50 border-blue-600 text-blue-900 shadow-xs" 
                         : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700"
                     }`}
                   >
-                    <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${formData.notDecidedDate ? "border-blue-600 bg-blue-600" : "border-slate-300"}`}>
-                      {formData.notDecidedDate && (
-                        <svg className="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      )}
+                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${formData.notDecidedDate ? "border-blue-600 bg-blue-600" : "border-slate-300"}`}>
+                      {formData.notDecidedDate && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                     </span>
-                    <span>এখনো ঠিক করিনি (স্বয়ংক্রিয় ৮ সপ্তাহের ট্র্যাক)</span>
+                    <span>এখনো নির্দিষ্ট করিনি (৮ সপ্তাহের স্ট্যান্ডার্ড প্ল্যান)</span>
                   </button>
                 </div>
               )}
 
               {/* Q6: Purpose */}
               {currentQ.id === 6 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   {[
-                    { label: "উচ্চশিক্ষার জন্য", icon: "🎓" },
-                    { label: "ইমিগ্রেশন-PR এর জন্য", icon: "✈️" },
-                    { label: "চাকরির জন্য", icon: "💼" },
-                    { label: "স্কলারশিপের জন্য", icon: "🏆" },
-                    { label: "অন্যান্য", icon: "🎯" }
+                    { label: "উচ্চশিক্ষা বা স্কলারশিপের জন্য", hint: "ব্যাচেলর, মাস্টার্স বা পিএইচডি" },
+                    { label: "ইমিগ্রেশন বা পিআর (PR) এর জন্য", hint: "স্কিলড মাইগ্রেশন আবেদন" },
+                    { label: "বিদেশে চাকরির জন্য", hint: "প্রফেশনাল জব ও ক্যারিয়ার গ্রোথ" },
+                    { label: "ব্যক্তিগত দক্ষতা বৃদ্ধি ও অন্যান্য", hint: "ইংরেজি সক্ষমতা যাচাই" }
                   ].map(option => {
                     const isSelected = formData.exam_purpose === option.label;
                     return (
@@ -485,18 +447,20 @@ export default function RoadmapSurveyModal({
                         key={option.label}
                         type="button"
                         onClick={() => setFormData({ ...formData, exam_purpose: option.label })}
-                        className={`rm-option-card p-5 text-left flex items-center justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        className={`p-4 rounded-2xl border-2 text-left transition flex items-start justify-between cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <div className="flex items-center space-x-3.5">
-                          <span className="text-2xl">{option.icon}</span>
-                          <span className="text-base font-bold">{option.label}</span>
+                        <div className="space-y-0.5">
+                          <span className="text-sm sm:text-base font-bold block">{option.label}</span>
+                          <span className="text-xs text-slate-500 font-normal block">{option.hint}</span>
                         </div>
-                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
                           isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
                         }`}>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                       </button>
                     );
@@ -506,81 +470,83 @@ export default function RoadmapSurveyModal({
 
               {/* Q7: Target Country */}
               {currentQ.id === 7 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
                   {[
-                    { label: "যুক্তরাজ্য (UK)", flag: "🇬🇧" },
-                    { label: "কানাডা", flag: "🇨🇦" },
-                    { label: "অস্ট্রেলিয়া", flag: "🇦🇺" },
-                    { label: "আমেরিকা (USA)", flag: "🇺🇸" },
-                    { label: "ইউরোপ", flag: "🇪🇺" },
-                    { label: "এখনো ঠিক করিনি", flag: "🌐" }
-                  ].map(option => {
-                    const isSelected = formData.target_country === option.label;
+                    "যুক্তরাজ্য (UK)",
+                    "কানাডা (Canada)",
+                    "অস্ট্রেলিয়া (Australia)",
+                    "যুক্তরাষ্ট্র (USA)",
+                    "ইউরোপের দেশসমূহ",
+                    "এখনো নিশ্চিত নই"
+                  ].map(country => {
+                    const isSelected = formData.target_country === country;
                     return (
                       <button
-                        key={option.label}
+                        key={country}
                         type="button"
-                        onClick={() => setFormData({ ...formData, target_country: option.label })}
-                        className={`rm-option-card p-5 text-left flex items-center justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        onClick={() => setFormData({ ...formData, target_country: country })}
+                        className={`p-4 rounded-2xl border-2 text-center transition flex items-center justify-center cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 font-bold ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 font-medium"
                         }`}
                       >
-                        <div className="flex items-center space-x-3.5">
-                          <span className="text-2xl">{option.flag}</span>
-                          <span className="text-base font-bold">{option.label}</span>
-                        </div>
-                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
-                        }`}>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
-                        </span>
+                        <span className="text-sm sm:text-base">{country}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
 
-              {/* Q8: Target Band — Grand Interactive Grid */}
+              {/* Q8: Target Band */}
               {currentQ.id === 8 && (
-                <div className="space-y-5">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                    {["6.0", "6.5", "7.0", "7.5", "8.0", "8.5", "9.0"].map(band => {
-                      const isSelected = formData.target_band === band;
+                <div className="space-y-4 pt-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                    {[
+                      { band: "6.0", level: "Competent" },
+                      { band: "6.5", level: "Good" },
+                      { band: "7.0", level: "Very Good" },
+                      { band: "7.5", level: "High Standard" },
+                      { band: "8.0", level: "Very High" },
+                      { band: "8.5", level: "Expert" },
+                      { band: "9.0", level: "Perfect" }
+                    ].map(item => {
+                      const isSelected = formData.target_band === item.band;
                       return (
                         <button
-                          key={band}
+                          key={item.band}
                           type="button"
                           onClick={() => {
-                            setFormData({ ...formData, target_band: band });
-                            localStorage.setItem("ptc_target_band", band);
-                            localStorage.setItem("ielts_target_band", band);
+                            setFormData({ ...formData, target_band: item.band });
+                            localStorage.setItem("ptc_target_band", item.band);
+                            localStorage.setItem("ielts_target_band", item.band);
                           }}
-                          className={`p-4 sm:p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center space-y-1 ${
+                          className={`p-3.5 sm:p-4 rounded-2xl border-2 transition flex flex-col items-center justify-center cursor-pointer ${
                             isSelected
-                              ? "bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-500/25 scale-105 ring-4 ring-blue-500/20"
+                              ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-102"
                               : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                           }`}
                         >
-                          <span className="text-2xl font-mono font-black">{band}</span>
-                          <span className={`text-[11px] font-bold uppercase tracking-wider ${isSelected ? "text-blue-100" : "text-slate-500"}`}>
+                          <span className="text-2xl font-mono font-black">{item.band}</span>
+                          <span className={`text-[10px] font-bold uppercase tracking-wider mt-0.5 ${isSelected ? "text-blue-100" : "text-slate-400"}`}>
                             Band
                           </span>
                         </button>
                       );
                     })}
                   </div>
-                  <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-center text-xs text-blue-900 font-medium">
-                    💡 নির্বাচিত টার্গেট ব্যান্ড ড্যাশবোর্ডের Band 9.0 ট্র্যাকার ও স্ট্যাটসের সাথে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।
-                  </div>
+                  <p className="text-xs text-slate-500 text-center font-medium">
+                    অধিকাংশ টপ ইউনিভার্সিটির জন্য Band 7.0 বা 7.5 আদর্শ লক্ষ্য।
+                  </p>
                 </div>
               )}
 
               {/* Q9: Taken Before? */}
               {currentQ.id === 9 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
                   {[
-                    { label: "হ্যাঁ", value: true, desc: "আগে অফিসিয়াল বা মক টেস্ট দিয়েছি", icon: "✓" },
-                    { label: "না", value: false, desc: "এই প্রথম প্রস্তুতি নিচ্ছি", icon: "✕" }
+                    { label: "হ্যাঁ, অভিজ্ঞতা আছে", value: true, desc: "পূর্বে অফিসিয়াল IELTS বা কোনো ফুল মক টেস্ট দিয়েছি" },
+                    { label: "না, সম্পূর্ণ নতুন", value: false, desc: "এই প্রথম আনুষ্ঠানিকভাবে IELTS প্রস্তুতি শুরু করছি" }
                   ].map(item => {
                     const isSelected = formData.taken_before === item.value;
                     return (
@@ -588,18 +554,20 @@ export default function RoadmapSurveyModal({
                         key={item.label}
                         type="button"
                         onClick={() => setFormData({ ...formData, taken_before: item.value })}
-                        className={`rm-option-card p-6 text-left flex items-start justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        className={`p-5 rounded-2xl border-2 text-left transition flex items-start justify-between cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
                         <div className="space-y-1">
-                          <span className="text-xl font-black block">{item.label}</span>
-                          <span className="text-xs text-slate-500 font-medium block">{item.desc}</span>
+                          <span className="text-base font-bold block">{item.label}</span>
+                          <span className="text-xs text-slate-500 font-normal leading-relaxed block">{item.desc}</span>
                         </div>
-                        <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
                           isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
                         }`}>
-                          {item.icon}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                       </button>
                     );
@@ -609,28 +577,33 @@ export default function RoadmapSurveyModal({
 
               {/* Q10: Previous Band Score (conditional) */}
               {currentQ.id === 10 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   {[
-                    "৫.০-এর কম",
-                    "৫.০-৫.৫",
-                    "৬.০-৬.৫",
-                    "৭.০ বা তার বেশি"
+                    { label: "৫.০ এর নিচে", desc: "বেসিক ফাউন্ডেশনে কাজ করা জরুরি" },
+                    { label: "৫.০ – ৫.৫ ব্যান্ড", desc: "মোটামুটি দক্ষতা, টেকনিকে ঘাটতি" },
+                    { label: "৬.০ – ৬.৫ ব্যান্ড", desc: "ভালো দক্ষতা, সামান্য পুশ দরকার" },
+                    { label: "৭.০ বা তার বেশি", desc: "উচ্চ দক্ষতা, টপ ব্যান্ডের লক্ষ্য" }
                   ].map(option => {
-                    const isSelected = formData.previous_band === option;
+                    const isSelected = formData.previous_band === option.label;
                     return (
                       <button
-                        key={option}
+                        key={option.label}
                         type="button"
-                        onClick={() => setFormData({ ...formData, previous_band: option })}
-                        className={`rm-option-card p-5 text-left flex items-center justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        onClick={() => setFormData({ ...formData, previous_band: option.label })}
+                        className={`p-4 rounded-2xl border-2 text-left transition flex items-center justify-between cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <span className="text-base font-bold">{option}</span>
+                        <div className="space-y-0.5">
+                          <span className="text-sm sm:text-base font-bold block">{option.label}</span>
+                          <span className="text-xs text-slate-500 font-normal block">{option.desc}</span>
+                        </div>
                         <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                           isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
                         }`}>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                       </button>
                     );
@@ -640,13 +613,13 @@ export default function RoadmapSurveyModal({
 
               {/* Q11: Self Rating */}
               {currentQ.id === 11 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-2.5 pt-2">
                   {[
-                    { label: "খুব দুর্বল", desc: "বেসিক গ্রামার ও ভোকাবুলারিতে সমস্যা" },
-                    { label: "দুর্বল", desc: "পড়লে বুঝি কিন্তু বলতে ও লিখতে আটকে যাই" },
-                    { label: "মাঝারি", desc: "মোটামুটি বুঝি ও গুছিয়ে প্রকাশ করতে পারি" },
-                    { label: "ভালো", desc: "ভালো দক্ষতা আছে, শুধু পরীক্ষার ফরম্যাট আয়ত্ত দরকার" },
-                    { label: "খুব ভালো", desc: "ফ্লুয়েন্ট, টার্গেট Band 8.0 বা 8.5+" }
+                    { label: "বেসিক পর্যায়", desc: "গ্রামার, বাক্য গঠন ও শব্দভাণ্ডারে অনেক সমস্যা অনুভব করি" },
+                    { label: "মোটামুটি বুঝি, বলতে ও লিখতে আটকাই", desc: "পড়লে বুঝতে পারি কিন্তু নিজে গুছিয়ে লিখতে বা বলতে গেলে জড়তা আসে" },
+                    { label: "মাঝারি দক্ষতা আছে", desc: "মোটামুটি গুছিয়ে প্রকাশ করতে পারি, তবে জটিল স্ট্রাকচারে ভুল হয়" },
+                    { label: "ভালো দক্ষতা আছে", desc: "ভাষা বেশ ভালো পারি, শুধু IELTS পরীক্ষার ফরম্যাট ও স্ট্র্যাটেজি জানা দরকার" },
+                    { label: "খুব ভালো ও অনর্গল", desc: "স্বাভাবিকভাবে ইংরেজি ব্যবহার করি, লক্ষ্য Band 8.0 বা তার বেশি" }
                   ].map(option => {
                     const isSelected = formData.self_rating === option.label;
                     return (
@@ -654,18 +627,20 @@ export default function RoadmapSurveyModal({
                         key={option.label}
                         type="button"
                         onClick={() => setFormData({ ...formData, self_rating: option.label })}
-                        className={`rm-option-card p-5 text-left flex items-start justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        className={`w-full p-4 rounded-2xl border-2 text-left transition flex items-center justify-between cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <div className="space-y-1">
-                          <span className="text-base font-bold block">{option.label}</span>
-                          <span className="text-xs text-slate-500 font-medium block">{option.desc}</span>
+                        <div className="space-y-0.5 pr-3">
+                          <span className="text-sm sm:text-base font-bold block">{option.label}</span>
+                          <span className="text-xs text-slate-500 font-normal block">{option.desc}</span>
                         </div>
-                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                           isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
                         }`}>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                       </button>
                     );
@@ -675,29 +650,34 @@ export default function RoadmapSurveyModal({
 
               {/* Q12: Occupation */}
               {currentQ.id === 12 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   {[
-                    "ছাত্র/ছাত্রী",
-                    "চাকরিজীবী",
-                    "ব্যবসায়ী",
-                    "গৃহিণী",
-                    "অন্যান্য"
+                    { label: "শিক্ষার্থী (Student)", desc: "কলেজ বা বিশ্ববিদ্যালয়ে অধ্যয়নরত" },
+                    { label: "চাকরিজীবী (Job Holder)", desc: "ফুল-টাইম বা পার্ট-টাইম চাকরিতে যুক্ত" },
+                    { label: "উদ্যোক্তা বা ব্যবসায়ী", desc: "ব্যক্তিগত ব্যবসা পরিচালনা করি" },
+                    { label: "গৃহিণী (Homemaker)", desc: "পারিবারিক দায়িত্বের পাশাপাশি পড়াশোনা" },
+                    { label: "ফুল-টাইম IELTS প্রস্তুতি নিচ্ছি", desc: "অন্যান্য কাজের চাপ নেই, পূর্ণ মনোযোগ" }
                   ].map(option => {
-                    const isSelected = formData.occupation === option;
+                    const isSelected = formData.occupation === option.label;
                     return (
                       <button
-                        key={option}
+                        key={option.label}
                         type="button"
-                        onClick={() => setFormData({ ...formData, occupation: option })}
-                        className={`rm-option-card p-5 text-left flex items-center justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        onClick={() => setFormData({ ...formData, occupation: option.label })}
+                        className={`p-4 rounded-2xl border-2 text-left transition flex items-center justify-between cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <span className="text-base font-bold">{option}</span>
+                        <div className="space-y-0.5">
+                          <span className="text-sm sm:text-base font-bold block">{option.label}</span>
+                          <span className="text-xs text-slate-500 font-normal block">{option.desc}</span>
+                        </div>
                         <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                           isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
                         }`}>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                       </button>
                     );
@@ -707,12 +687,12 @@ export default function RoadmapSurveyModal({
 
               {/* Q13: Daily Study Hours */}
               {currentQ.id === 13 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   {[
-                    { label: "১ ঘণ্টার কম", desc: "ব্যস্ত শিডিউলে স্বল্প ফোকাসড প্রস্তুতি" },
-                    { label: "১-২ ঘণ্টা", desc: "স্ট্যান্ডার্ড নিয়মিত প্র্যাকটিস" },
-                    { label: "২-৪ ঘণ্টা", desc: "ইনটেনসিভ ফোকাসড প্রস্তুতি" },
-                    { label: "৪ ঘণ্টার বেশি", desc: "দ্রুত পরীক্ষার জন্য ফুল-টাইম স্টাডি" }
+                    { label: "১ ঘণ্টার কম", desc: "ব্যস্ত শিডিউলের মাঝেও অল্প সময়" },
+                    { label: "১ থেকে ২ ঘণ্টা", desc: "নিয়মিত ও ধারাবাহিক প্র্যাকটিস" },
+                    { label: "২ থেকে ৪ ঘণ্টা", desc: "গভীর ও লক্ষ্যভিত্তিক পড়াশোনা" },
+                    { label: "৪ ঘণ্টার বেশি", desc: "ফুল-টাইম নিবিড় প্রস্তুতি" }
                   ].map(option => {
                     const isSelected = formData.daily_study_hours === option.label;
                     return (
@@ -720,18 +700,20 @@ export default function RoadmapSurveyModal({
                         key={option.label}
                         type="button"
                         onClick={() => setFormData({ ...formData, daily_study_hours: option.label })}
-                        className={`rm-option-card p-5 text-left flex items-start justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        className={`p-4 rounded-2xl border-2 text-left transition flex items-center justify-between cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <div className="space-y-1">
-                          <span className="text-base font-bold block">{option.label}</span>
-                          <span className="text-xs text-slate-500 font-medium block">{option.desc}</span>
+                        <div className="space-y-0.5">
+                          <span className="text-sm sm:text-base font-bold block">{option.label}</span>
+                          <span className="text-xs text-slate-500 font-normal block">{option.desc}</span>
                         </div>
-                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                           isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
                         }`}>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                       </button>
                     );
@@ -741,47 +723,42 @@ export default function RoadmapSurveyModal({
 
               {/* Q14: Preferred Study Time */}
               {currentQ.id === 14 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
                   {[
-                    { label: "সকাল", icon: "🌅" },
-                    { label: "দুপুর", icon: "☀️" },
-                    { label: "বিকাল-সন্ধ্যা", icon: "🌇" },
-                    { label: "রাত", icon: "🌙" },
-                    { label: "যেকোনো সময়", icon: "⏰" }
-                  ].map(option => {
-                    const isSelected = formData.study_time_pref === option.label;
+                    { label: "সকালবেলা", sub: "দিনের শান্ত পরিবেশ" },
+                    { label: "দুপুরবেলা", sub: "কাজের ফাঁকে সময়" },
+                    { label: "বিকেল / সন্ধ্যা", sub: "দিনের শেষভাগে" },
+                    { label: "রাত বা গভীর রাত", sub: "নিরিবিলি ফোকাসড সময়" },
+                    { label: "যখনই সুযোগ পাই", sub: "ফ্লেক্সিবল রুটিন" }
+                  ].map(item => {
+                    const isSelected = formData.study_time_pref === item.label;
                     return (
                       <button
-                        key={option.label}
+                        key={item.label}
                         type="button"
-                        onClick={() => setFormData({ ...formData, study_time_pref: option.label })}
-                        className={`rm-option-card p-5 text-left flex items-center justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        onClick={() => setFormData({ ...formData, study_time_pref: item.label })}
+                        className={`p-4 rounded-2xl border-2 text-center transition flex flex-col items-center justify-center cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <div className="flex items-center space-x-3.5">
-                          <span className="text-2xl">{option.icon}</span>
-                          <span className="text-base font-bold">{option.label}</span>
-                        </div>
-                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
-                        }`}>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
-                        </span>
+                        <span className="text-sm sm:text-base font-bold">{item.label}</span>
+                        <span className="text-xs text-slate-400 mt-0.5">{item.sub}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
 
-              {/* Q15: Hardest Module — 4 Grand Cards */}
+              {/* Q15: Hardest Module — 4 Balanced Clean Cards */}
               {currentQ.id === 15 && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   {[
-                    { mod: "লিসেনিং", icon: "🎧", desc: "অডিও ও স্পেলিং" },
-                    { mod: "রিডিং", icon: "📖", desc: "প্যাসেজ ও টাইম ম্যানেজমেন্ট" },
-                    { mod: "রাইটিং", icon: "✍️", desc: "টাস্ক ১ ও টাস্ক ২" },
-                    { mod: "স্পিকিং", icon: "🎙️", desc: "ফ্লুয়েন্সি ও ভয়" }
+                    { mod: "লিসেনিং", tag: "Listening", desc: "অডিও অ্যাকসেন্ট ও স্পেলিং" },
+                    { mod: "রিডিং", tag: "Reading", desc: "বড় প্যাসেজ ও টাইমিং" },
+                    { mod: "রাইটিং", tag: "Writing", desc: "আইডিয়া ও গ্রামার স্ট্রাকচার" },
+                    { mod: "স্পিকিং", tag: "Speaking", desc: "ফ্লুয়েন্সি ও কথা বলার জড়তা" }
                   ].map(item => {
                     const isSelected = formData.hardest_module === item.mod;
                     return (
@@ -791,17 +768,19 @@ export default function RoadmapSurveyModal({
                         onClick={() => setFormData({ 
                           ...formData, 
                           hardest_module: item.mod,
-                          weakness_details: [] // reset specific weakness points when primary changes
+                          weakness_details: [] // reset weakness when primary changes
                         })}
-                        className={`p-6 rounded-2xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center text-center space-y-2.5 ${
+                        className={`p-5 rounded-2xl border-2 transition flex flex-col items-center justify-center text-center space-y-1.5 cursor-pointer ${
                           isSelected
-                            ? "bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-500/25 scale-102 ring-4 ring-blue-500/20"
+                            ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-102"
                             : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <span className="text-3xl">{item.icon}</span>
+                        <span className={`text-[11px] font-mono font-bold uppercase tracking-wider ${isSelected ? "text-blue-100" : "text-blue-600"}`}>
+                          {item.tag}
+                        </span>
                         <span className="text-lg font-black">{item.mod}</span>
-                        <span className={`text-xs ${isSelected ? "text-blue-100" : "text-slate-500"}`}>
+                        <span className={`text-xs ${isSelected ? "text-blue-100" : "text-slate-400"}`}>
                           {item.desc}
                         </span>
                       </button>
@@ -812,19 +791,21 @@ export default function RoadmapSurveyModal({
 
               {/* Q16: Second Hardest Module */}
               {currentQ.id === 16 && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                  {["লিসেনিং", "রিডিং", "রাইটিং", "স্পিকিং", "বলা যাবে না"].map(mod => {
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+                  {["লিসেনিং", "রিডিং", "রাইটিং", "স্পিকিং", "কোনোটিই নয়"].map(mod => {
                     const isSelected = formData.second_hardest_module === mod;
                     return (
                       <button
                         key={mod}
                         type="button"
                         onClick={() => setFormData({ ...formData, second_hardest_module: mod })}
-                        className={`rm-option-card p-5 text-center flex items-center justify-center ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        className={`p-4 rounded-2xl border-2 text-center transition flex items-center justify-center cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 font-bold ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 font-medium"
                         }`}
                       >
-                        <span className="text-base font-bold">{mod}</span>
+                        <span className="text-sm sm:text-base">{mod}</span>
                       </button>
                     );
                   })}
@@ -833,12 +814,12 @@ export default function RoadmapSurveyModal({
 
               {/* Q17: Specific Weakness Points (Multi-select) */}
               {currentQ.id === 17 && (
-                <div className="space-y-4 max-w-2xl">
+                <div className="space-y-3 pt-2">
                   <div className="flex items-center justify-between text-xs font-semibold text-slate-500 px-1">
-                    <span>আপনার সবচেয়ে বড় ২ থেকে ৪টি সমস্যা সিলেক্ট করুন:</span>
-                    <span className="text-blue-600 font-mono font-bold">নির্বাচিত: {formData.weakness_details.length}টি</span>
+                    <span>আপনার প্রধান সমস্যাগুলো নির্বাচন করুন:</span>
+                    <span className="text-blue-600 font-mono font-bold">সিলেক্টেড: {formData.weakness_details.length}টি</span>
                   </div>
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {weaknessOptions.map(option => {
                       const isSelected = formData.weakness_details.includes(option);
                       return (
@@ -860,21 +841,20 @@ export default function RoadmapSurveyModal({
                               }
                             }
                           }}
-                          className={`w-full py-4 px-5 rounded-2xl text-sm font-bold text-left transition border-2 cursor-pointer flex items-center justify-between ${
+                          className={`w-full p-4 rounded-2xl text-sm font-semibold text-left transition border-2 cursor-pointer flex items-center justify-between ${
                             isSelected
-                              ? "bg-blue-50 border-blue-600 text-blue-900 shadow-xs"
+                              ? "bg-blue-50/80 border-blue-600 text-blue-950 shadow-xs"
                               : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                           }`}
                         >
                           <span>{option}</span>
-                          {/* Custom 24px Square Checkbox */}
-                          <span className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-transform ${
+                          <span className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${
                             isSelected 
-                              ? "bg-blue-600 border-blue-600 text-white rm-checkbox-pop" 
+                              ? "bg-blue-600 border-blue-600 text-white" 
                               : "border-slate-300 bg-white"
                           }`}>
                             {isSelected && (
-                              <svg className="w-4 h-4 stroke-current" viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <svg className="w-3.5 h-3.5 stroke-current" viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                                 <polyline points="20 6 9 17 4 12" />
                               </svg>
                             )}
@@ -888,10 +868,10 @@ export default function RoadmapSurveyModal({
 
               {/* Q18: Speaking Partner */}
               {currentQ.id === 18 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
                   {[
-                    { label: "হ্যাঁ", value: true, desc: "বন্ধুবান্ধব বা পরিবারের কারো সাথে কথা বলি", icon: "✓" },
-                    { label: "না", value: false, desc: "একা একা প্রস্তুতি নিচ্ছি", icon: "✕" }
+                    { label: "হ্যাঁ, কথা বলার পার্টনার আছে", value: true, desc: "বন্ধু, পরিবারের সদস্য বা স্টাডি গ্রুপের সাথে ইংরেজিতে কথা বলি" },
+                    { label: "না, আমাকে একাই প্র্যাকটিস করতে হবে", value: false, desc: "একাকী প্রস্তুতি নিচ্ছি, সেলফ-প্র্যাকটিস গাইড দরকার" }
                   ].map(item => {
                     const isSelected = formData.speaking_partner === item.value;
                     return (
@@ -899,18 +879,20 @@ export default function RoadmapSurveyModal({
                         key={item.label}
                         type="button"
                         onClick={() => setFormData({ ...formData, speaking_partner: item.value })}
-                        className={`rm-option-card p-6 text-left flex items-start justify-between ${
-                          isSelected ? "rm-option-card-selected" : ""
+                        className={`p-5 rounded-2xl border-2 text-left transition flex items-start justify-between cursor-pointer ${
+                          isSelected 
+                            ? "bg-blue-50/70 border-blue-600 text-blue-950 ring-2 ring-blue-500/10 shadow-xs" 
+                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
                         }`}
                       >
                         <div className="space-y-1">
-                          <span className="text-xl font-black block">{item.label}</span>
-                          <span className="text-xs text-slate-500 font-medium block">{item.desc}</span>
+                          <span className="text-base font-bold block">{item.label}</span>
+                          <span className="text-xs text-slate-500 font-normal leading-relaxed block">{item.desc}</span>
                         </div>
-                        <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
                           isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"
                         }`}>
-                          {item.icon}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                       </button>
                     );
@@ -920,23 +902,23 @@ export default function RoadmapSurveyModal({
 
               {/* Q19: Biggest Challenge (Optional) */}
               {currentQ.id === 19 && (
-                <div className="space-y-3 max-w-2xl">
+                <div className="space-y-2 pt-2">
                   <textarea
                     rows={4}
                     value={formData.biggest_challenge}
                     onChange={e => setFormData({ ...formData, biggest_challenge: e.target.value })}
-                    placeholder="যেমন: সময়ের মধ্যে রিডিং প্যাসেজ শেষ করতে পারি না বা রাইটিং টাস্ক ২ তে নার্ভাস লাগে..."
-                    className="w-full p-4 bg-white border-2 border-slate-200 rounded-2xl text-base font-medium text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
+                    placeholder="যেমন: পরীক্ষার হলে সময়ের চাপ সামলানো কঠিন লাগে, বা রাইটিং টাস্ক ২ তে সঠিক পয়েন্ট খুঁজে পাই না..."
+                    className="w-full p-4 bg-white border-2 border-slate-200 rounded-2xl text-sm sm:text-base font-medium text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
                     autoFocus
                   />
-                  <p className="text-xs text-slate-500">এটি ঐচ্ছিক। আপনার নির্দিষ্ট কোনো ভয় থাকলে লিখে রাখতে পারেন, এআই কোচ সেটিকে অগ্রাধিকার দেবে।</p>
+                  <p className="text-xs text-slate-400">এটি সম্পূর্ণ ঐচ্ছিক। আপনার মনে কোনো নির্দিষ্ট ভয় বা প্রশ্ন থাকলে লিখে রাখতে পারেন।</p>
                 </div>
               )}
 
               {/* Error Notice */}
               {errorMessage && (
-                <div className="flex items-center space-x-2.5 text-rose-700 text-xs sm:text-sm font-semibold bg-rose-50 p-4 rounded-2xl border border-rose-200 shadow-xs">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0" />
+                <div className="flex items-center space-x-2 text-rose-700 text-xs sm:text-sm font-semibold bg-rose-50 p-3.5 rounded-xl border border-rose-200 animate-in fade-in duration-150">
+                  <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
               )}
@@ -945,23 +927,19 @@ export default function RoadmapSurveyModal({
           </AnimatePresence>
         </div>
 
-        {/* Footer Navigation Bar: Primary Blue Buttons */}
-        <div className="px-6 sm:px-10 py-5 border-t border-slate-200 bg-slate-50/80 flex items-center justify-between">
+        {/* Minimalist Footer Navigation Bar */}
+        <div className="px-6 sm:px-8 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between">
           <button
             type="button"
             onClick={handleBack}
             disabled={currentStepIndex === 0 || isSubmitting}
-            className={`rm-btn-secondary px-5 sm:px-6 py-3 text-xs sm:text-sm font-bold transition flex items-center space-x-2 cursor-pointer ${
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center space-x-1.5 cursor-pointer ${
               currentStepIndex === 0 
-                ? "opacity-35 cursor-not-allowed border-transparent text-slate-400" 
-                : "hover:bg-white"
+                ? "opacity-25 cursor-not-allowed text-slate-400" 
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
             }`}
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 19 5 12 12 5" />
-            </svg>
-            <span>পূর্ববর্তী</span>
+            <span>← আগের ধাপ</span>
           </button>
 
           {currentStepIndex === totalQuestionsCount - 1 ? (
@@ -969,9 +947,9 @@ export default function RoadmapSurveyModal({
               type="button"
               onClick={handleNext}
               disabled={isSubmitting}
-              className="rm-btn-primary px-8 py-3.5 text-sm sm:text-base font-bold flex items-center space-x-2 cursor-pointer shadow-lg shadow-blue-500/25"
+              className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold flex items-center space-x-2 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99] transition"
             >
-              <span>{isSubmitting ? "সংরক্ষণ হচ্ছে..." : "জমা দিন ও রোডম্যাপ তৈরি করুন"}</span>
+              <span>{isSubmitting ? "সংরক্ষণ হচ্ছে..." : "রোডম্যাপ তৈরি করুন"}</span>
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12" />
                 <polyline points="12 5 19 12 12 19" />
@@ -982,13 +960,10 @@ export default function RoadmapSurveyModal({
               type="button"
               onClick={handleNext}
               disabled={isSubmitting}
-              className="rm-btn-primary px-7 py-3 text-xs sm:text-sm font-bold flex items-center space-x-2 cursor-pointer shadow-md shadow-blue-500/20"
+              className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold flex items-center space-x-1.5 cursor-pointer shadow-md shadow-blue-500/15 active:scale-[0.99] transition"
             >
-              <span>পরবর্তী</span>
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
+              <span>পরবর্তী ধাপ</span>
+              <span>→</span>
             </button>
           )}
         </div>
