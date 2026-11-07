@@ -33,7 +33,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='role') THEN
     ALTER TABLE public.profiles ADD COLUMN role TEXT NOT NULL DEFAULT 'student';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='plan') THEN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='plan') THEN
     ALTER TABLE public.profiles ADD COLUMN plan TEXT NOT NULL DEFAULT 'Free';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='subscription_status') THEN
@@ -42,7 +42,17 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='equipped_crown') THEN
     ALTER TABLE public.profiles ADD COLUMN equipped_crown TEXT;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='target_band') THEN
+    ALTER TABLE public.profiles ADD COLUMN target_band TEXT DEFAULT '7.5';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='exam_date') THEN
+    ALTER TABLE public.profiles ADD COLUMN exam_date TEXT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='mobile_number') THEN
+    ALTER TABLE public.profiles ADD COLUMN mobile_number TEXT;
+  END IF;
 END $$;
+
 
 -- 2. AUTOMATIC PROFILE CREATION TRIGGER & BACKFILL
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -512,5 +522,138 @@ BEGIN
             WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
     END IF;
 END $$;
+
+
+-- ====================================================================
+-- 7. ROADMAP & ONBOARDING TABLES (IDEMPOTENT & NON-DESTRUCTIVE)
+-- ====================================================================
+
+-- 1. Table: onboarding_survey
+CREATE TABLE IF NOT EXISTS public.onboarding_survey (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id TEXT UNIQUE NOT NULL,
+  email TEXT,
+  target_band NUMERIC(3, 1) NOT NULL DEFAULT 7.5,
+  current_band NUMERIC(3, 1) NOT NULL DEFAULT 6.0,
+  test_type TEXT NOT NULL DEFAULT 'Academic',
+  exam_date TEXT,
+  prep_duration_weeks INTEGER NOT NULL DEFAULT 8,
+  occupation TEXT DEFAULT 'ছাত্র/ছাত্রী',
+  daily_study_hours TEXT DEFAULT '১-২ ঘণ্টা',
+  study_time_pref TEXT DEFAULT 'রাত',
+  hardest_module TEXT DEFAULT 'লিসেনিং',
+  second_hardest_module TEXT,
+  weakness_details JSONB DEFAULT '[]'::jsonb,
+  speaking_partner BOOLEAN DEFAULT false,
+  biggest_challenge TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS id UUID DEFAULT gen_random_uuid();
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS user_id TEXT;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS target_band NUMERIC(3, 1) DEFAULT 7.5;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS current_band NUMERIC(3, 1) DEFAULT 6.0;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS test_type TEXT DEFAULT 'Academic';
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS exam_date TEXT;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS prep_duration_weeks INTEGER DEFAULT 8;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS occupation TEXT DEFAULT 'ছাত্র/ছাত্রী';
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS daily_study_hours TEXT DEFAULT '১-২ ঘণ্টা';
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS study_time_pref TEXT DEFAULT 'রাত';
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS hardest_module TEXT DEFAULT 'লিসেনিং';
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS second_hardest_module TEXT;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS weakness_details JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS speaking_partner BOOLEAN DEFAULT false;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS biggest_challenge TEXT;
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.onboarding_survey ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+CREATE INDEX IF NOT EXISTS idx_onboarding_survey_user ON public.onboarding_survey (user_id);
+CREATE INDEX IF NOT EXISTS idx_onboarding_survey_email ON public.onboarding_survey (email);
+
+ALTER TABLE public.onboarding_survey ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies 
+    WHERE tablename = 'onboarding_survey' AND policyname = 'onboarding_survey_owner_all'
+  ) THEN
+    CREATE POLICY "onboarding_survey_owner_all"
+      ON public.onboarding_survey FOR ALL
+      USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
+      WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+  END IF;
+END $$;
+
+-- 2. Table: roadmaps
+CREATE TABLE IF NOT EXISTS public.roadmaps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id TEXT NOT NULL,
+  email TEXT,
+  content JSONB NOT NULL,
+  generated_from JSONB NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.roadmaps ADD COLUMN IF NOT EXISTS id UUID DEFAULT gen_random_uuid();
+ALTER TABLE public.roadmaps ADD COLUMN IF NOT EXISTS user_id TEXT;
+ALTER TABLE public.roadmaps ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE public.roadmaps ADD COLUMN IF NOT EXISTS content JSONB;
+ALTER TABLE public.roadmaps ADD COLUMN IF NOT EXISTS generated_from JSONB;
+ALTER TABLE public.roadmaps ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+
+CREATE INDEX IF NOT EXISTS idx_roadmaps_user_created ON public.roadmaps (user_id, created_at DESC);
+
+ALTER TABLE public.roadmaps ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies 
+    WHERE tablename = 'roadmaps' AND policyname = 'roadmaps_owner_all'
+  ) THEN
+    CREATE POLICY "roadmaps_owner_all"
+      ON public.roadmaps FOR ALL
+      USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
+      WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+  END IF;
+END $$;
+
+-- 3. Table: roadmap_progress
+CREATE TABLE IF NOT EXISTS public.roadmap_progress (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  done BOOLEAN NOT NULL DEFAULT false,
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT uq_roadmap_progress_user_task UNIQUE (user_id, task_id)
+);
+
+ALTER TABLE public.roadmap_progress ADD COLUMN IF NOT EXISTS id UUID DEFAULT gen_random_uuid();
+ALTER TABLE public.roadmap_progress ADD COLUMN IF NOT EXISTS user_id TEXT;
+ALTER TABLE public.roadmap_progress ADD COLUMN IF NOT EXISTS task_id TEXT;
+ALTER TABLE public.roadmap_progress ADD COLUMN IF NOT EXISTS done BOOLEAN DEFAULT false;
+ALTER TABLE public.roadmap_progress ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+CREATE INDEX IF NOT EXISTS idx_roadmap_progress_user ON public.roadmap_progress (user_id);
+CREATE INDEX IF NOT EXISTS idx_roadmap_progress_task ON public.roadmap_progress (user_id, task_id);
+
+ALTER TABLE public.roadmap_progress ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies 
+    WHERE tablename = 'roadmap_progress' AND policyname = 'roadmap_progress_owner_all'
+  ) THEN
+    CREATE POLICY "roadmap_progress_owner_all"
+      ON public.roadmap_progress FOR ALL
+      USING (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true))
+      WITH CHECK (auth.uid()::text = user_id OR user_id = current_setting('request.jwt.claim.sub', true));
+  END IF;
+END $$;
+
 
 

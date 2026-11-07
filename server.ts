@@ -2644,7 +2644,11 @@ interface LocalStore {
     criteria: any;
     created_at: string;
   }>;
+  onboarding_surveys?: Record<string, any>;
+  roadmaps?: Record<string, any[]>;
+  roadmap_progress?: Record<string, Record<string, boolean>>;
 }
+
 
 function getLocalStore(): LocalStore {
   try {
@@ -2788,6 +2792,127 @@ async function syncMistakeBankToCloud(store: LocalStore): Promise<void> {
     console.warn("[Mistake Bank] Cloud sync upload notice:", err);
   }
 }
+
+let isCloudRoadmapHydrated = false;
+
+async function hydrateRoadmapFromCloud(force = false): Promise<void> {
+  if (!force && isCloudRoadmapHydrated) return;
+  try {
+    const adminSb = getSupabaseAdminClient();
+    if (!adminSb) return;
+
+    // 1. Fetch persistent snapshot from ptc-mistake-bank bucket if present
+    const { data: fileData, error: downloadErr } = await adminSb.storage
+      .from("ptc-mistake-bank")
+      .download("roadmap_persistent.json");
+
+    let cloudSurveys: Record<string, any> = {};
+    let cloudRoadmaps: Record<string, any[]> = {};
+    let cloudProgress: Record<string, Record<string, boolean>> = {};
+
+    if (fileData && !downloadErr) {
+      const text = await fileData.text();
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === "object") {
+          if (parsed.onboarding_surveys) cloudSurveys = parsed.onboarding_surveys;
+          if (parsed.roadmaps) cloudRoadmaps = parsed.roadmaps;
+          if (parsed.roadmap_progress) cloudProgress = parsed.roadmap_progress;
+        }
+      } catch (_) {}
+    }
+
+    // 2. Fetch from database tables if they exist
+    try {
+      const { data: dbSurveys } = await adminSb.from("onboarding_survey").select("*");
+      if (Array.isArray(dbSurveys)) {
+        dbSurveys.forEach((s: any) => {
+          if (s?.user_id) cloudSurveys[s.user_id] = s;
+        });
+      }
+    } catch (_) {}
+
+    try {
+      const { data: dbRoadmaps } = await adminSb.from("roadmaps").select("*").order("created_at", { ascending: false });
+      if (Array.isArray(dbRoadmaps)) {
+        dbRoadmaps.forEach((r: any) => {
+          if (r?.user_id) {
+            if (!cloudRoadmaps[r.user_id]) cloudRoadmaps[r.user_id] = [];
+            const exists = cloudRoadmaps[r.user_id].some((x: any) => x.id === r.id);
+            if (!exists) cloudRoadmaps[r.user_id].push(r);
+          }
+        });
+      }
+    } catch (_) {}
+
+    try {
+      const { data: dbProgress } = await adminSb.from("roadmap_progress").select("*");
+      if (Array.isArray(dbProgress)) {
+        dbProgress.forEach((p: any) => {
+          if (p?.user_id && p?.task_id) {
+            if (!cloudProgress[p.user_id]) cloudProgress[p.user_id] = {};
+            cloudProgress[p.user_id][p.task_id] = Boolean(p.done);
+          }
+        });
+      }
+    } catch (_) {}
+
+    // 3. Merge into local store
+    const store = getLocalStore();
+    if (!store.onboarding_surveys) store.onboarding_surveys = {};
+    if (!store.roadmaps) store.roadmaps = {};
+    if (!store.roadmap_progress) store.roadmap_progress = {};
+
+    store.onboarding_surveys = { ...cloudSurveys, ...store.onboarding_surveys };
+
+    Object.entries(cloudRoadmaps).forEach(([uid, list]) => {
+      const existing = store.roadmaps![uid] || [];
+      const map = new Map<string, any>();
+      [...existing, ...list].forEach((item: any) => {
+        const k = item.id || `${item.created_at}_${item.user_id}`;
+        if (!map.has(k)) map.set(k, item);
+      });
+      store.roadmaps![uid] = Array.from(map.values()).sort(
+        (a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+      );
+    });
+
+    Object.entries(cloudProgress).forEach(([uid, pMap]) => {
+      store.roadmap_progress![uid] = { ...(pMap || {}), ...(store.roadmap_progress![uid] || {}) };
+    });
+
+    saveLocalStore(store);
+    isCloudRoadmapHydrated = true;
+    console.log(`[Roadmap] Hydrated ${Object.keys(store.onboarding_surveys || {}).length} surveys, ${Object.keys(store.roadmaps || {}).length} roadmap users from storage.`);
+  } catch (err) {
+    console.warn("[Roadmap] Cloud hydration notice:", err);
+  }
+}
+
+async function syncRoadmapToCloud(store: LocalStore): Promise<void> {
+  try {
+    const adminSb = getSupabaseAdminClient();
+    if (!adminSb) return;
+
+    const snapshot = {
+      onboarding_surveys: store.onboarding_surveys || {},
+      roadmaps: store.roadmaps || {},
+      roadmap_progress: store.roadmap_progress || {},
+      updated_at: new Date().toISOString()
+    };
+
+    const payload = Buffer.from(JSON.stringify(snapshot));
+    await adminSb.storage
+      .from("ptc-mistake-bank")
+      .upload("roadmap_persistent.json", payload, {
+        upsert: true,
+        contentType: "application/json"
+      });
+  } catch (err) {
+    console.warn("[Roadmap] Cloud sync notice:", err);
+  }
+}
+
 
 
 // 2. Upsert user profile
@@ -7530,9 +7655,12 @@ app.post("/api/onboarding/save", async (req, res) => {
   // 2. Persist in LocalStore fallback
   const store = getLocalStore();
   if (!store.progress) store.progress = {};
-  if (!(store as any).onboarding_surveys) (store as any).onboarding_surveys = {};
-  (store as any).onboarding_surveys[userId] = surveyData;
+  if (!store.onboarding_surveys) store.onboarding_surveys = {};
+  store.onboarding_surveys[userId] = surveyData;
   saveLocalStore(store);
+
+  // Sync to Cloud Storage snapshot to guarantee cross-deploy persistence
+  syncRoadmapToCloud(store).catch(err => console.warn("[Roadmap] Cloud sync notice on save:", err));
 
   return res.json({ success: true, survey: surveyData });
 });
@@ -7545,6 +7673,7 @@ app.get("/api/onboarding/get", async (req, res) => {
   }
 
   const userId = auth.user.id;
+  await hydrateRoadmapFromCloud();
   let survey: any = null;
 
   const adminSb = getSupabaseAdminClient();
@@ -7852,10 +7981,13 @@ RULES:
   }
 
   const store = getLocalStore();
-  if (!(store as any).roadmaps) (store as any).roadmaps = {};
-  if (!(store as any).roadmaps[userId]) (store as any).roadmaps[userId] = [];
-  (store as any).roadmaps[userId].unshift(roadmapRecord);
+  if (!store.roadmaps) store.roadmaps = {};
+  if (!store.roadmaps[userId]) store.roadmaps[userId] = [];
+  store.roadmaps[userId].unshift(roadmapRecord);
   saveLocalStore(store);
+
+  // Sync to Cloud Storage snapshot to guarantee cross-deploy persistence
+  syncRoadmapToCloud(store).catch(err => console.warn("[Roadmap] Cloud sync notice on generate:", err));
 
   incrementRoadmapRateLimit(userId);
 
@@ -7874,6 +8006,7 @@ app.get("/api/roadmap/data", async (req, res) => {
   }
 
   const userId = auth.user.id;
+  await hydrateRoadmapFromCloud();
   let survey: any = null;
   let roadmap: any = null;
   let progressMap: Record<string, boolean> = {};
@@ -7966,10 +8099,13 @@ app.post("/api/roadmap/progress", async (req, res) => {
   }
 
   const store = getLocalStore();
-  if (!(store as any).roadmap_progress) (store as any).roadmap_progress = {};
-  if (!(store as any).roadmap_progress[userId]) (store as any).roadmap_progress[userId] = {};
-  (store as any).roadmap_progress[userId][String(taskId)] = isDone;
+  if (!store.roadmap_progress) store.roadmap_progress = {};
+  if (!store.roadmap_progress[userId]) store.roadmap_progress[userId] = {};
+  store.roadmap_progress[userId][String(taskId)] = isDone;
   saveLocalStore(store);
+
+  // Sync to Cloud Storage snapshot to guarantee cross-deploy persistence
+  syncRoadmapToCloud(store).catch(err => console.warn("[Roadmap] Cloud sync notice on progress:", err));
 
   return res.json({ success: true, taskId, done: isDone });
 });
@@ -7997,8 +8133,9 @@ app.use(express.static(path.join(process.cwd(), "public"), {
 }));
 
 async function startServer() {
-  // Restore all persistent mistake bank data immediately on boot
+  // Restore all persistent mistake bank and roadmap data immediately on boot
   hydrateMistakeBankFromCloud().catch(err => console.warn("[Mistake Bank] Boot hydration notice:", err));
+  hydrateRoadmapFromCloud().catch(err => console.warn("[Roadmap] Boot hydration notice:", err));
 
   if (process.env.NODE_ENV !== "production") {
     console.log("Starting server in DEVELOPMENT mode with Vite integration...");
