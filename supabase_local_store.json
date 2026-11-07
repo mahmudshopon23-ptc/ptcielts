@@ -1,7 +1,139 @@
 {
   "users": {},
   "scores": [],
-  "progress": {},
+  "progress": {
+    "ptc_guest_n3fl6d16o_1": {
+      "user_id": "ptc_guest_n3fl6d16o",
+      "test_id": 1,
+      "answers": {
+        "1_1": "TRUE",
+        "1_2": "TRUE",
+        "1_3": "TRUE",
+        "1_4": "TRUE",
+        "1_5": "TRUE",
+        "1_6": "",
+        "1_7": "",
+        "1_8": "",
+        "1_9": "",
+        "1_10": "A",
+        "1_11": "A",
+        "1_12": "A",
+        "1_13": "A",
+        "1_14": "B",
+        "1_15": "B",
+        "1_16": "B",
+        "1_17": "B",
+        "1_18": "B",
+        "1_19": "B",
+        "1_20": "D",
+        "1_21": "D",
+        "1_22": "D",
+        "1_23": "C",
+        "1_24": "C",
+        "1_25": "C",
+        "1_26": "C",
+        "1_27": "G",
+        "1_28": "G",
+        "1_29": "G",
+        "1_30": "G",
+        "1_31": "G",
+        "1_32": "G",
+        "1_33": "G",
+        "1_34": "",
+        "1_35": "",
+        "1_36": "",
+        "1_37": "NO",
+        "1_38": "NO",
+        "1_39": "NO",
+        "1_40": "NO"
+      },
+      "flags": {},
+      "highlights": [
+        {
+          "id": "1788367114826",
+          "end": 229,
+          "note": "",
+          "text": "variability",
+          "color": "yellow",
+          "start": 218,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        },
+        {
+          "id": "1788367117258",
+          "end": 212,
+          "note": "",
+          "text": "heart",
+          "color": "yellow",
+          "start": 207,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        },
+        {
+          "id": "1788367119920",
+          "end": 197,
+          "note": "",
+          "text": "sensors",
+          "color": "yellow",
+          "start": 190,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        },
+        {
+          "id": "1788367122670",
+          "end": 206,
+          "note": "",
+          "text": "track",
+          "color": "yellow",
+          "start": 201,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        },
+        {
+          "id": "1788367125420",
+          "end": 244,
+          "note": "",
+          "text": "electrodermal",
+          "color": "yellow",
+          "start": 231,
+          "testId": 1,
+          "passageId": 1,
+          "paragraphId": "I"
+        }
+      ],
+      "q_highlights": [
+        {
+          "id": "1788367129115",
+          "end": 22,
+          "note": "",
+          "text": "following",
+          "color": "yellow",
+          "start": 13,
+          "testId": 1,
+          "questionId": 12
+        },
+        {
+          "id": "1788367145572",
+          "end": 41,
+          "note": "",
+          "text": "'social thinning",
+          "color": "yellow",
+          "start": 25,
+          "testId": 1,
+          "questionId": 12
+        }
+      ],
+      "time_left": 1258,
+      "elapsed_time": 186,
+      "is_submitted": false,
+      "is_simulated": false,
+      "updated_at": "2026-11-07T13:22:37.700Z"
+    }
+  },
   "mistake_bank": [
     {
       "id": "test-1",
@@ -138,7 +270,1743 @@
       "user_id": "candidate_pg_test_1",
       "question_no": "10",
       "correct_answer": "PUBLIC_SCHEMA_VERIFIED"
+    },
+    {
+      "id": "78987a7d-eb08-4648-a014-5f3628e55f19",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "listening",
+      "test_id": 67,
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "test_name": "Final Verify 67",
+      "topic_tag": "mcq",
+      "created_at": "2026-10-30T16:08:42.140Z",
+      "is_reviewed": false,
+      "question_no": "1",
+      "user_answer": "a",
+      "correct_answer": "b",
+      "question_prompt": "v1"
+    },
+    {
+      "id": "9fb847f3-6fd1-4f76-ae82-9574468c950b",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "1",
+      "question_prompt": "Early research into extreme-environment psychology was based entirely on personal narratives of survival.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "FALSE",
+      "topic_tag": "TFNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "42255933-438d-4197-9a3a-83144ffa7a3c",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "2",
+      "question_prompt": "The 'Resilience Reservoir' model was developed at a single European research institution.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "TRUE",
+      "topic_tag": "TFNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "f01e8aff-6ed7-4b14-84f7-9455e0b420aa",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "3",
+      "question_prompt": "Crew members on the International Space Station showed consistent psychological performance throughout their missions.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "FALSE",
+      "topic_tag": "TFNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "d977bbe5-2e9d-4fa7-83e7-7e6e15021a46",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "4",
+      "question_prompt": "The Oslo study found that sleep disruption in Antarctic crews affected teamwork as well as individual cognition.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "TRUE",
+      "topic_tag": "TFNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "a17806f0-060b-4543-aac4-138d618eaf6d",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "5",
+      "question_prompt": "Dr. Marchetti's research was conducted exclusively at a field site in North America.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "NOT GIVEN",
+      "topic_tag": "TFNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "39246dba-1ca8-4aad-9515-7d58030df625",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "6",
+      "question_prompt": "The 'Resilience Reservoir' model describes psychological resources as finite. These resources include [cognitive flexibility], the capacity to regulate emotions, access to social support, and physical wellbeing.",
+      "user_answer": "a",
+      "correct_answer": "cognitive flexibility",
+      "topic_tag": "SUMMARY_COMPLETION",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "82862e3a-951d-4f71-bc7a-cacea93acc82",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "7",
+      "question_prompt": "The model suggests that restorative activities such as obtaining adequate sleep and engaging in [personally significant tasks] can replenish these resources.",
+      "user_answer": "a",
+      "correct_answer": "personally significant tasks",
+      "topic_tag": "SUMMARY_COMPLETION",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "66507f97-5e7d-4670-8938-000b4d56c43c",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "8",
+      "question_prompt": "However, if stress continues without sufficient [recovery], even resilient individuals may experience psychological breakdown.",
+      "user_answer": "a",
+      "correct_answer": "recovery",
+      "topic_tag": "SUMMARY_COMPLETION",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "7f43d18e-5652-4eeb-9a0d-a995579f7d93",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "9",
+      "question_prompt": "The model provides a useful framework for understanding why the [resilience] of individuals may alter over time.",
+      "user_answer": "a",
+      "correct_answer": "resilience",
+      "topic_tag": "SUMMARY_COMPLETION",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "b7c4344c-c519-45ea-8863-9bb55ad2a705",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "10",
+      "question_prompt": "According to Paragraph E, what did the study at Concordia Research Station find regarding sleep disruption?",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "C",
+      "topic_tag": "MULTIPLE_CHOICE",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "f6c40d21-41e6-429e-9467-acb2c7d43160",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "11",
+      "question_prompt": "What did Dr. Elena Marchetti observe about small, isolated groups in her simulated Mars missions research?",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "B",
+      "topic_tag": "MULTIPLE_CHOICE",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "4b6d27a5-62c6-4054-a3b8-e7d1db86e900",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "12",
+      "question_prompt": "Which of the following slower-down methods for 'social thinning' is highlighted in Dr. Marchetti's findings?",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "B",
+      "topic_tag": "MULTIPLE_CHOICE",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "b538ba11-81ca-4a08-aa16-4650f17bc8f0",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "13",
+      "question_prompt": "What did the research published during the COVID-19 pandemic confirm about protective factors?",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "C",
+      "topic_tag": "MULTIPLE_CHOICE",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "bb164e36-6829-4552-8e50-9ffcae2486b5",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "14",
+      "question_prompt": "A reference to a change in infrastructure that directly contributed to urban economic decline.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "B",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "336799a0-610e-4172-8a09-560f6edfae5b",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "15",
+      "question_prompt": "A comparison between rapid and gradual forms of urban industrial collapse.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "D",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "a15e69ea-edd2-4eec-a89b-d451924e647a",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "16",
+      "question_prompt": "The identification of a weapon used in the destruction of an ancient city.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "A",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "2756b074-5b7a-4b5a-b7d4-9fe50689d4dd",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "17",
+      "question_prompt": "An example of an urban economic system that demonstrated flexibility through decentralisation.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "C",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "1067482c-6302-4e62-a97e-2638796dbf89",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "18",
+      "question_prompt": "A description of how industrial sites from the twentieth century have been preserved in their original state.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "D",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "36d07ad0-0c92-4ec7-b756-df76a2647e0d",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "19",
+      "question_prompt": "A mention of the role of capital reallocation in successful urban economic transformation.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "E",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "082a0a4e-9f23-4aeb-a641-3d3b7434a2fc",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "20",
+      "question_prompt": "According to the passage, what was the primary reason for Ostia's decline?",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "C",
+      "topic_tag": "MULTIPLE_CHOICE",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "a3bf9d54-16f4-440e-b447-d5bfb648eee5",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "21",
+      "question_prompt": "What does the passage suggest about the Flemish guild system?",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "B",
+      "topic_tag": "MULTIPLE_CHOICE",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "5a1de59a-580c-478e-95c1-7151722f110f",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "22",
+      "question_prompt": "How does Dr. Thornton's research contribute to the study of industrial decline?",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "C",
+      "topic_tag": "MULTIPLE_CHOICE",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "6904d618-ac8f-4bae-8eb5-ae2920bd80a0",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "23",
+      "question_prompt": "The destruction of Tell Hamoukar []",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "A",
+      "topic_tag": "MATCHING_ENDINGS",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "6ba339fc-76d5-4b70-a758-061014ebe58b",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "24",
+      "question_prompt": "The resilience of the Flemish cloth towns []",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "D",
+      "topic_tag": "MATCHING_ENDINGS",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "2217d1fc-a3fb-4003-a776-703c0d958066",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "25",
+      "question_prompt": "The transition of London's economy []",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "B",
+      "topic_tag": "MATCHING_ENDINGS",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "5afd9fea-a246-4439-b03f-d3942143312a",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "26",
+      "question_prompt": "The urban decline of Ostia []",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "G",
+      "topic_tag": "MATCHING_ENDINGS",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "2466a5ad-7a9d-4728-a63f-44ec57df97ac",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "27",
+      "question_prompt": "A description of a technique used to assess consciousness levels in non-responsive patients.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "C",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "90d65021-291a-49e0-803b-1c30463370d2",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "28",
+      "question_prompt": "A philosophical objection to Integrated Information Theory concerning the possible consciousness of non-biological systems.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "D",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "aaf3bd92-85ca-4eec-ab61-085977ea093d",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "29",
+      "question_prompt": "An account of how one theory fails to address the fundamental question of why subjective experience exists.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "F",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "18784e3a-ecc6-4e60-965f-ddc76b422e25",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "30",
+      "question_prompt": "A reference to the potential ethical consequences of a complete scientific understanding of consciousness.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "H",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "3db7acfc-9ab9-4c53-9a45-3f9ef48813a2",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "31",
+      "question_prompt": "A comparison of the explanatory strengths of two major theories of consciousness.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "G",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "4dccc187-c086-4f09-91bf-ee6c391dcc8f",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "32",
+      "question_prompt": "A statement that the degree of integrated information in a simple electronic device is essentially zero.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "B",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "5238d0fa-5c7e-481c-b3ff-b1bec2671024",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "33",
+      "question_prompt": "A proposal regarding the possible extension of conscious experience beyond the brain.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "G",
+      "topic_tag": "MATCHING_INFO",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "b25601e8-13fa-4317-8dd1-35d67175a20d",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "34",
+      "question_prompt": "In IIT, the symbol Φ is used to denote the amount of [integrated information] in a physical system.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "integrated information",
+      "topic_tag": "SENTENCE_COMPLETION",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "b5b9821d-555b-4dc4-89d4-e77afe911843",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "35",
+      "question_prompt": "The 'qualitative structure' of integrated information is described as having a distinct [shape] in a high-dimensional space.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "shape",
+      "topic_tag": "SENTENCE_COMPLETION",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "657c45e6-efac-42fd-b325-a82cf813ba7d",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "36",
+      "question_prompt": "Massimini's PCI technique uses a magnetic pulse and [electroencephalography] to measure brain responses.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "electroencephalography",
+      "topic_tag": "SENTENCE_COMPLETION",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "95e85d81-8e76-423e-8d48-e5c1cd84a91d",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "37",
+      "question_prompt": "Integrated Information Theory has been more influential than Global Workspace Theory in clinical settings.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "NOT GIVEN",
+      "topic_tag": "YNNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "c8bcddf1-55d5-4d3c-a5ea-c21691e02ff3",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "38",
+      "question_prompt": "The author believes that the 'hard problem' of consciousness is now solvable using existing scientific methods.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "NO",
+      "topic_tag": "YNNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "de97e6d2-9e75-462d-9811-e270a2f397fa",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "39",
+      "question_prompt": "Critics of IIT claim that it has failed to provide detailed explanations of qualitative differences between conscious experiences.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "YES",
+      "topic_tag": "YNNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
+    },
+    {
+      "id": "9d6e111d-57cb-4422-a72d-49b21a5682bb",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "reading",
+      "test_id": 1,
+      "test_name": "Reading Test 1",
+      "question_no": "40",
+      "question_prompt": "The Global Workspace Theory provides a complete answer to the question of why consciousness accompanies certain neural processes.",
+      "user_answer": "Unanswered (Skipped)",
+      "correct_answer": "NO",
+      "topic_tag": "YNNG",
+      "is_reviewed": false,
+      "created_at": "2026-11-04T16:41:27.289Z"
     }
   ],
-  "module_attempts": []
+  "module_attempts": [
+    {
+      "id": "49c47953-55a4-4597-9983-5907581a33a5",
+      "user_id": "9463500c-f4e6-49eb-b970-11e2a7fde599",
+      "email": "ieltsptcofficial@gmail.com",
+      "module": "writing",
+      "test_id": 1,
+      "test_name": "Writing Test 1",
+      "band": 6,
+      "criteria": {
+        "taskAchievement": 6.5,
+        "coherence": 6.5,
+        "lexical": 6.5,
+        "grammar": 6.5,
+        "feedback": "The candidate's Task 1 response has a word count of 160 and lacks a clear overview, resulting in a band score of 6.0. Task 2 has a word count of 270 and presents a clear position, but the development of ideas is somewhat uneven, leading to a band score of 6.5."
+      },
+      "created_at": "2026-11-01T21:55:31.380Z"
+    },
+    {
+      "id": "1637c308-fee7-4302-bde1-bd80795c112c",
+      "band": 7,
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "writing",
+      "test_id": 3,
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "criteria": {
+        "grammar": 7,
+        "lexical": 7,
+        "feedback": "The candidate's Task 1 response is well-structured with a clear overview, achieving a band score of 7.0. Task 2 presents a clear position and well-supported arguments, earning a band score of 7.0 as well.",
+        "coherence": 7,
+        "taskAchievement": 7
+      },
+      "test_name": "Writing Test 3",
+      "created_at": "2026-11-01T00:50:51.604Z"
+    },
+    {
+      "id": "32dddb22-0619-43e8-98fb-d6f9c7a7d0d9",
+      "band": 7,
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "writing",
+      "test_id": 5,
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "criteria": {
+        "grammar": 7,
+        "lexical": 7,
+        "feedback": "The candidate's Task 1 response is clear and well-structured, achieving a band score of 7.0 due to a strong overview and coverage of key features. Task 2 is also well-developed, scoring 7.0, with a clear position and supported arguments.",
+        "coherence": 7,
+        "taskAchievement": 7
+      },
+      "test_name": "Writing Test 5",
+      "created_at": "2026-11-01T00:51:34.156Z"
+    }
+  ],
+  "onboarding_surveys": {
+    "bac3cfe1-8f4f-4f17-b8b3-554f35465f96": {
+      "user_id": "bac3cfe1-8f4f-4f17-b8b3-554f35465f96",
+      "full_name": "nothuman",
+      "email": "nothumanbd1@gmail.com",
+      "phone": "01703423364",
+      "whatsapp": "01703423364",
+      "exam_date": null,
+      "exam_purpose": "উচ্চশিক্ষা বা স্কলারশিপের জন্য",
+      "target_country": "যুক্তরাজ্য (UK)",
+      "target_band": "7.5",
+      "taken_before": false,
+      "previous_band": null,
+      "self_rating": "মাঝারি দক্ষতা আছে",
+      "occupation": "শিক্ষার্থী (Student)",
+      "daily_study_hours": "৪ ঘণ্টার বেশি",
+      "study_time_pref": "যখনই সুযোগ পাই",
+      "hardest_module": "রিডিং",
+      "second_hardest_module": "রাইটিং",
+      "weakness_details": [
+        "নির্ধারিত ৬০ মিনিটে সময় শেষ হয়ে যায়",
+        "বড় প্যাসেজের মূল ভাব ধরতে পারি না",
+        "List of Headings ও Matching এ সমস্যা হয়"
+      ],
+      "speaking_partner": false,
+      "biggest_challenge": null,
+      "created_at": "2026-11-07T11:16:01.781Z",
+      "updated_at": "2026-11-07T11:16:01.781Z"
+    },
+    "e6fae782-9490-4625-a07b-7dc62cd62d0d": {
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "full_name": "PtcAudit QA",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "phone": "01700000000",
+      "whatsapp": "01700000000",
+      "exam_date": null,
+      "exam_purpose": "উচ্চশিক্ষার জন্য",
+      "target_country": "যুক্তরাজ্য (UK)",
+      "target_band": "7.5",
+      "taken_before": false,
+      "previous_band": null,
+      "self_rating": "মাঝারি",
+      "occupation": "ছাত্র/ছাত্রী",
+      "daily_study_hours": "১-২ ঘণ্টা",
+      "study_time_pref": "রাত",
+      "hardest_module": "রাইটিং",
+      "second_hardest_module": "স্পিকিং",
+      "weakness_details": [
+        "বাক্য গঠন ও গ্রামারে ভুল হয়"
+      ],
+      "speaking_partner": true,
+      "biggest_challenge": "Bolte giye atke jai",
+      "created_at": "2026-11-07T13:08:40.078Z",
+      "updated_at": "2026-11-07T13:08:40.078Z"
+    }
+  },
+  "roadmaps": {
+    "bac3cfe1-8f4f-4f17-b8b3-554f35465f96": [
+      {
+        "id": "a9fbc64c-ea21-4fee-9d57-6f1f2511eb78",
+        "user_id": "bac3cfe1-8f4f-4f17-b8b3-554f35465f96",
+        "content": {
+          "summary": "This personalized 8-week study roadmap focuses on enhancing your reading and writing skills, addressing your specific weaknesses in time management and comprehension. With over 4 hours of study capacity daily, the plan incorporates rigorous tasks and drills to ensure you achieve your target band of 7.5 effectively.",
+          "totalWeeks": 8,
+          "examDate": "",
+          "weeks": [
+            {
+              "weekNumber": 1,
+              "title": "Reading Comprehension Mastery",
+              "focusModules": [
+                "Reading",
+                "Writing"
+              ],
+              "goal": "Improve reading speed and comprehension for longer passages.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 3 Passages focused on Main Ideas & Headings (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w1_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Outline 2 essays on Education & Technology + Write 1 Complete Response (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w1_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Watch Video Course: Strategies for Reading Comprehension (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w1_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Full Reading Mock Test 1 (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w1_t3"
+                },
+                {
+                  "type": "rest",
+                  "label": "Reflect on Reading Strategies & Note Key Takeaways (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w1_t4"
+                }
+              ],
+              "milestone": "Complete all tasks and review performance in reading comprehension."
+            },
+            {
+              "weekNumber": 2,
+              "title": "Advanced Writing Techniques",
+              "focusModules": [
+                "Writing",
+                "Reading"
+              ],
+              "goal": "Enhance coherence and cohesion in writing tasks.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Analyze 3 sample essays for coherence (45 mins)",
+                  "estMinutes": 45,
+                  "id": "w2_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 2 Passages focused on True/False/Not Given (Timed: 40 mins)",
+                  "estMinutes": 40,
+                  "id": "w2_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Watch Video Course: Writing Task 2 Structure & Coherence (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w2_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Full Writing Mock Test 1 (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w2_t3"
+                },
+                {
+                  "type": "rest",
+                  "label": "Review Writing Mistakes & Plan Improvements (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w2_t4"
+                }
+              ],
+              "milestone": "Achieve a clearer understanding of writing coherence."
+            },
+            {
+              "weekNumber": 3,
+              "title": "Reading Speed and Accuracy",
+              "focusModules": [
+                "Reading"
+              ],
+              "goal": "Increase reading speed while maintaining comprehension.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 4 Passages with Focus on Speed Reading Techniques (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w3_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 2 Passages focused on List of Headings (Timed: 40 mins)",
+                  "estMinutes": 40,
+                  "id": "w3_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Watch Video Course: Speed Reading Techniques (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w3_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Full Reading Mock Test 2 (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w3_t3"
+                },
+                {
+                  "type": "rest",
+                  "label": "Analyze Reading Test Results & Identify Weak Areas (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w3_t4"
+                }
+              ],
+              "milestone": "Demonstrate improved reading speed and accuracy."
+            },
+            {
+              "weekNumber": 4,
+              "title": "Integrated Writing and Reading Skills",
+              "focusModules": [
+                "Writing",
+                "Reading"
+              ],
+              "goal": "Combine reading comprehension with writing skills.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Write 2 essays based on reading passages (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w4_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 3 Passages focused on Matching Headings (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w4_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Watch Video Course: Linking Ideas in Writing (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w4_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Full Writing Mock Test 2 (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w4_t3"
+                },
+                {
+                  "type": "rest",
+                  "label": "Reflect on Integrated Skills & Plan Next Steps (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w4_t4"
+                }
+              ],
+              "milestone": "Achieve better integration of reading and writing skills."
+            },
+            {
+              "weekNumber": 5,
+              "title": "Mock Test Week",
+              "focusModules": [
+                "Reading",
+                "Writing"
+              ],
+              "goal": "Simulate exam conditions and review performance.",
+              "tasks": [
+                {
+                  "type": "mock",
+                  "label": "Full Mock Test 1: Reading & Writing (120 mins)",
+                  "estMinutes": 120,
+                  "id": "w5_t0"
+                },
+                {
+                  "type": "rest",
+                  "label": "Review Mock Test Results & Identify Key Areas for Improvement (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w5_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Focused Reading Drill: 2 Passages on Main Ideas (Timed: 40 mins)",
+                  "estMinutes": 40,
+                  "id": "w5_t2"
+                },
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Revise 1 essay based on feedback (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w5_t3"
+                },
+                {
+                  "type": "course",
+                  "label": "Watch Video Course: Analyzing Mock Test Performance (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w5_t4"
+                }
+              ],
+              "milestone": "Identify strengths and weaknesses from the mock test."
+            },
+            {
+              "weekNumber": 6,
+              "title": "Targeted Skill Enhancement",
+              "focusModules": [
+                "Reading",
+                "Writing"
+              ],
+              "goal": "Focus on specific weaknesses identified in the mock test.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 3 Passages focused on Difficult Vocabulary (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w6_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Write 2 essays on Complex Topics (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w6_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Watch Video Course: Overcoming Writing Challenges (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w6_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Full Reading Mock Test 3 (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w6_t3"
+                },
+                {
+                  "type": "rest",
+                  "label": "Review Performance & Adjust Study Plan (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w6_t4"
+                }
+              ],
+              "milestone": "Demonstrate improvement in targeted areas."
+            },
+            {
+              "weekNumber": 7,
+              "title": "Final Review and Strategy",
+              "focusModules": [
+                "Reading",
+                "Writing"
+              ],
+              "goal": "Consolidate knowledge and strategies for the exam.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 2 Passages focused on Time Management (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w7_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Finalize 2 essays with peer feedback (60 mins)",
+                  "estMinutes": 60,
+                  "id": "w7_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Watch Video Course: Exam Day Strategies (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w7_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Full Mock Test 2: Reading & Writing (120 mins)",
+                  "estMinutes": 120,
+                  "id": "w7_t3"
+                },
+                {
+                  "type": "rest",
+                  "label": "Reflect on Overall Progress & Final Adjustments (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w7_t4"
+                }
+              ],
+              "milestone": "Be fully prepared with strategies for the exam."
+            },
+            {
+              "weekNumber": 8,
+              "title": "Light Revision and Mindset Calibration",
+              "focusModules": [
+                "Reading",
+                "Writing"
+              ],
+              "goal": "Prepare mentally and review key concepts.",
+              "tasks": [
+                {
+                  "type": "rest",
+                  "label": "Light Reading: 2 Passages for Relaxation (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t0"
+                },
+                {
+                  "type": "rest",
+                  "label": "Writing Reflection: Review Key Writing Techniques (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t1"
+                },
+                {
+                  "type": "rest",
+                  "label": "Mindfulness Practice: Prepare for Exam Day (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t2"
+                },
+                {
+                  "type": "rest",
+                  "label": "Final Review of Mistake Bank Entries (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t3"
+                },
+                {
+                  "type": "rest",
+                  "label": "Plan Exam Day Logistics & Time Management (30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t4"
+                }
+              ],
+              "milestone": "Enter the exam with confidence and clarity."
+            }
+          ],
+          "examWeekAdvice": "Focus on light revision, maintain a positive mindset, and ensure you have all logistics planned for exam day."
+        },
+        "generated_from": {
+          "survey": {
+            "user_id": "bac3cfe1-8f4f-4f17-b8b3-554f35465f96",
+            "full_name": "nothuman",
+            "email": "nothumanbd1@gmail.com",
+            "phone": "01703423364",
+            "whatsapp": "01703423364",
+            "exam_date": null,
+            "exam_purpose": "উচ্চশিক্ষা বা স্কলারশিপের জন্য",
+            "target_country": "যুক্তরাজ্য (UK)",
+            "target_band": "7.5",
+            "taken_before": false,
+            "previous_band": null,
+            "self_rating": "মাঝারি দক্ষতা আছে",
+            "occupation": "শিক্ষার্থী (Student)",
+            "daily_study_hours": "৪ ঘণ্টার বেশি",
+            "study_time_pref": "যখনই সুযোগ পাই",
+            "hardest_module": "রিডিং",
+            "second_hardest_module": "রাইটিং",
+            "weakness_details": [
+              "নির্ধারিত ৬০ মিনিটে সময় শেষ হয়ে যায়",
+              "বড় প্যাসেজের মূল ভাব ধরতে পারি না",
+              "List of Headings ও Matching এ সমস্যা হয়"
+            ],
+            "speaking_partner": false,
+            "biggest_challenge": null,
+            "created_at": "2026-11-07T11:16:01.781Z",
+            "updated_at": "2026-11-07T11:16:01.781Z"
+          },
+          "performance": {
+            "latestBands": {
+              "listening": 0
+            },
+            "totalTestsCount": 1,
+            "mistakeStats": {
+              "listening": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "reading": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "writing": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "speaking": {
+                "count": 0,
+                "sampleTopics": []
+              }
+            }
+          },
+          "generated_at": "2026-11-07T12:37:12.997Z"
+        },
+        "created_at": "2026-11-07T12:37:12.997Z"
+      },
+      {
+        "id": "8a3d98bd-5658-4ef7-8e8e-0eefdbd4d0e5",
+        "user_id": "bac3cfe1-8f4f-4f17-b8b3-554f35465f96",
+        "content": {
+          "summary": "You are aiming for a band score of 7.5 in your IELTS exam, which is not yet scheduled. Your current performance shows that Listening is your weakest module, and you have expressed that Reading is the hardest for you. Let's focus on improving your Listening skills while also addressing your Reading weaknesses over the next 8 weeks.",
+          "totalWeeks": 8,
+          "examDate": "",
+          "weeks": [
+            {
+              "weekNumber": 1,
+              "title": "Foundation and Mock Test",
+              "focusModules": [
+                "Listening",
+                "Reading"
+              ],
+              "goal": "Establish a baseline and identify key weaknesses.",
+              "tasks": [
+                {
+                  "type": "mock",
+                  "label": "Full Mock Test",
+                  "estMinutes": 120,
+                  "id": "w1_t0"
+                },
+                {
+                  "type": "course",
+                  "label": "Listening Practice: Section 1",
+                  "estMinutes": 60,
+                  "id": "w1_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Reading Practice: Skimming Techniques",
+                  "estMinutes": 60,
+                  "id": "w1_t2"
+                }
+              ],
+              "milestone": "Complete a full mock test to assess your current level."
+            },
+            {
+              "weekNumber": 2,
+              "title": "Listening Focus",
+              "focusModules": [
+                "Listening"
+              ],
+              "goal": "Improve listening skills and comprehension.",
+              "tasks": [
+                {
+                  "type": "course",
+                  "label": "Listening Practice: Section 2",
+                  "estMinutes": 60,
+                  "id": "w2_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Listening Timed Drills",
+                  "estMinutes": 60,
+                  "id": "w2_t1"
+                },
+                {
+                  "type": "self",
+                  "label": "Record yourself summarizing a listening passage",
+                  "estMinutes": 30,
+                  "id": "w2_t2"
+                }
+              ],
+              "milestone": ""
+            },
+            {
+              "weekNumber": 3,
+              "title": "Reading Strategies",
+              "focusModules": [
+                "Reading"
+              ],
+              "goal": "Enhance reading skills and time management.",
+              "tasks": [
+                {
+                  "type": "course",
+                  "label": "Reading Practice: Matching Headings",
+                  "estMinutes": 60,
+                  "id": "w3_t0"
+                },
+                {
+                  "type": "course",
+                  "label": "Reading Practice: Identifying Main Ideas",
+                  "estMinutes": 60,
+                  "id": "w3_t1"
+                },
+                {
+                  "type": "self",
+                  "label": "Record yourself explaining a reading passage",
+                  "estMinutes": 30,
+                  "id": "w3_t2"
+                }
+              ],
+              "milestone": ""
+            },
+            {
+              "weekNumber": 4,
+              "title": "Integrated Skills",
+              "focusModules": [
+                "Listening",
+                "Reading"
+              ],
+              "goal": "Combine listening and reading skills.",
+              "tasks": [
+                {
+                  "type": "course",
+                  "label": "Listening Practice: Section 3",
+                  "estMinutes": 60,
+                  "id": "w4_t0"
+                },
+                {
+                  "type": "course",
+                  "label": "Reading Practice: Long Passages",
+                  "estMinutes": 60,
+                  "id": "w4_t1"
+                },
+                {
+                  "type": "self",
+                  "label": "Shadow a listening passage",
+                  "estMinutes": 30,
+                  "id": "w4_t2"
+                }
+              ],
+              "milestone": ""
+            },
+            {
+              "weekNumber": 5,
+              "title": "Writing Development",
+              "focusModules": [
+                "Writing"
+              ],
+              "goal": "Strengthen writing skills and coherence.",
+              "tasks": [
+                {
+                  "type": "course",
+                  "label": "Writing Task 1 Practice",
+                  "estMinutes": 60,
+                  "id": "w5_t0"
+                },
+                {
+                  "type": "course",
+                  "label": "Writing Task 2 Brainstorming",
+                  "estMinutes": 60,
+                  "id": "w5_t1"
+                },
+                {
+                  "type": "self",
+                  "label": "Record your writing ideas",
+                  "estMinutes": 30,
+                  "id": "w5_t2"
+                }
+              ],
+              "milestone": ""
+            },
+            {
+              "weekNumber": 6,
+              "title": "Mid-Point Mock Test",
+              "focusModules": [
+                "Listening",
+                "Reading",
+                "Writing"
+              ],
+              "goal": "Evaluate progress and adjust study plan.",
+              "tasks": [
+                {
+                  "type": "mock",
+                  "label": "Full Mock Test",
+                  "estMinutes": 120,
+                  "id": "w6_t0"
+                },
+                {
+                  "type": "course",
+                  "label": "Review Mistake Bank",
+                  "estMinutes": 60,
+                  "id": "w6_t1"
+                }
+              ],
+              "milestone": "Complete a full mock test to assess progress."
+            },
+            {
+              "weekNumber": 7,
+              "title": "Final Review and Practice",
+              "focusModules": [
+                "Listening",
+                "Reading"
+              ],
+              "goal": "Consolidate skills and prepare for exam conditions.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Listening Practice: Section 4",
+                  "estMinutes": 60,
+                  "id": "w7_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Reading Practice: Timed Tests",
+                  "estMinutes": 60,
+                  "id": "w7_t1"
+                },
+                {
+                  "type": "self",
+                  "label": "Record yourself discussing reading strategies",
+                  "estMinutes": 30,
+                  "id": "w7_t2"
+                }
+              ],
+              "milestone": ""
+            },
+            {
+              "weekNumber": 8,
+              "title": "Final Revision",
+              "focusModules": [
+                "All"
+              ],
+              "goal": "Light revision and exam logistics.",
+              "tasks": [
+                {
+                  "type": "rest",
+                  "label": "Rest and relax before the exam",
+                  "estMinutes": 0,
+                  "id": "w8_t0"
+                },
+                {
+                  "type": "course",
+                  "label": "Review key vocabulary",
+                  "estMinutes": 30,
+                  "id": "w8_t1"
+                }
+              ],
+              "milestone": ""
+            }
+          ],
+          "examWeekAdvice": "In the final week, focus on light revision and ensure you are well-rested before the exam. Review your key vocabulary and practice relaxation techniques to stay calm on exam day."
+        },
+        "generated_from": {
+          "survey": {
+            "user_id": "bac3cfe1-8f4f-4f17-b8b3-554f35465f96",
+            "full_name": "nothuman",
+            "email": "nothumanbd1@gmail.com",
+            "phone": "01703423364",
+            "whatsapp": "01703423364",
+            "exam_date": null,
+            "exam_purpose": "উচ্চশিক্ষা বা স্কলারশিপের জন্য",
+            "target_country": "যুক্তরাজ্য (UK)",
+            "target_band": "7.5",
+            "taken_before": false,
+            "previous_band": null,
+            "self_rating": "মাঝারি দক্ষতা আছে",
+            "occupation": "শিক্ষার্থী (Student)",
+            "daily_study_hours": "৪ ঘণ্টার বেশি",
+            "study_time_pref": "যখনই সুযোগ পাই",
+            "hardest_module": "রিডিং",
+            "second_hardest_module": "রাইটিং",
+            "weakness_details": [
+              "নির্ধারিত ৬০ মিনিটে সময় শেষ হয়ে যায়",
+              "বড় প্যাসেজের মূল ভাব ধরতে পারি না",
+              "List of Headings ও Matching এ সমস্যা হয়"
+            ],
+            "speaking_partner": false,
+            "biggest_challenge": null,
+            "created_at": "2026-11-07T11:16:01.781Z",
+            "updated_at": "2026-11-07T11:16:01.781Z"
+          },
+          "performance": {
+            "latestBands": {
+              "listening": 0
+            },
+            "totalTestsCount": 1,
+            "mistakeStats": {
+              "listening": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "reading": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "writing": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "speaking": {
+                "count": 0,
+                "sampleTopics": []
+              }
+            }
+          },
+          "generated_at": "2026-11-07T11:16:24.210Z"
+        },
+        "created_at": "2026-11-07T11:16:24.210Z"
+      }
+    ],
+    "e6fae782-9490-4625-a07b-7dc62cd62d0d": [
+      {
+        "id": "8310bf8d-ff66-4aa8-91c2-1c89c252f8bc",
+        "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+        "content": {
+          "summary": "This personalized study roadmap focuses on enhancing your writing and speaking skills, addressing your specific weaknesses in grammar and sentence structure. With a daily study capacity of 1-2 hours, the plan includes targeted tasks that will help you gradually build confidence and improve your performance in these modules over the next eight weeks.",
+          "totalWeeks": 8,
+          "examDate": "",
+          "weeks": [
+            {
+              "weekNumber": 1,
+              "title": "Foundations of Writing and Speaking",
+              "focusModules": [
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Achieve a foundational understanding of writing structure and improve speaking fluency.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Brainstorm 3 essay topics on Education & Write 1 Complete Response (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w1_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Speaking Practice: Record a 2-minute speech on your favorite hobby, focusing on fluency (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w1_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Grammar Review: Study sentence structure rules and common errors (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w1_t2"
+                }
+              ],
+              "milestone": "Complete 1 full writing task and 1 speaking practice session."
+            },
+            {
+              "weekNumber": 2,
+              "title": "Enhancing Writing Skills",
+              "focusModules": [
+                "Writing"
+              ],
+              "goal": "Improve coherence and cohesion in writing tasks.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Analyze 2 model essays for structure and coherence (Timed: 45 mins)",
+                  "estMinutes": 45,
+                  "id": "w2_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Writing Task 1: Describe a graph or chart, focusing on clear sentence structure (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w2_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Grammar Drill: Focus on common grammatical errors in writing (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w2_t2"
+                }
+              ],
+              "milestone": "Draft 2 writing tasks with improved coherence."
+            },
+            {
+              "weekNumber": 3,
+              "title": "Speaking Fluency Development",
+              "focusModules": [
+                "Speaking"
+              ],
+              "goal": "Enhance fluency and confidence in speaking.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Speaking Practice: Engage in a 5-minute conversation with a partner on a familiar topic (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w3_t0"
+                },
+                {
+                  "type": "course",
+                  "label": "Fluency Techniques: Study techniques to improve speaking fluency (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w3_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Speaking Task: Describe a recent event in detail, focusing on fluency (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w3_t2"
+                }
+              ],
+              "milestone": "Complete 2 speaking practice sessions with a partner."
+            },
+            {
+              "weekNumber": 4,
+              "title": "Integrated Writing and Speaking Practice",
+              "focusModules": [
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Combine writing and speaking skills for integrated practice.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Write a response to a prompt and summarize it verbally (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w4_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Speaking Practice: Discuss your written response with a partner (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w4_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Grammar Review: Focus on complex sentence structures (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w4_t2"
+                }
+              ],
+              "milestone": "Complete integrated writing and speaking tasks."
+            },
+            {
+              "weekNumber": 5,
+              "title": "Mock Test and Review",
+              "focusModules": [
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Simulate test conditions and review performance.",
+              "tasks": [
+                {
+                  "type": "mock",
+                  "label": "Full Writing Task 2 Mock Test: Complete under timed conditions (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w5_t0"
+                },
+                {
+                  "type": "mock",
+                  "label": "Speaking Mock Test: Record a full speaking test with a partner (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w5_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Mistake Bank Review: Analyze errors from previous writing tasks (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w5_t2"
+                }
+              ],
+              "milestone": "Complete mock tests and identify areas for improvement."
+            },
+            {
+              "weekNumber": 6,
+              "title": "Focused Improvement on Weaknesses",
+              "focusModules": [
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Target specific weaknesses identified in previous weeks.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Focus on grammar corrections in a previous essay (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w6_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Speaking Practice: Record responses to common IELTS speaking questions (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w6_t1"
+                },
+                {
+                  "type": "course",
+                  "label": "Grammar Drill: Focus on sentence structure and common errors (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w6_t2"
+                }
+              ],
+              "milestone": "Demonstrate improvement in writing and speaking tasks."
+            },
+            {
+              "weekNumber": 7,
+              "title": "Final Mock Tests and Review",
+              "focusModules": [
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Finalize preparation with comprehensive mock tests.",
+              "tasks": [
+                {
+                  "type": "mock",
+                  "label": "Full Writing Task 2 Mock Test: Complete under timed conditions (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w7_t0"
+                },
+                {
+                  "type": "mock",
+                  "label": "Speaking Mock Test: Record a full speaking test with a partner (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w7_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Mistake Bank Review: Re-attempt 5 recorded errors from writing tasks (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w7_t2"
+                }
+              ],
+              "milestone": "Complete final mock tests and review performance."
+            },
+            {
+              "weekNumber": 8,
+              "title": "Light Revision and Mindset Calibration",
+              "focusModules": [
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Prepare mentally and review key strategies.",
+              "tasks": [
+                {
+                  "type": "rest",
+                  "label": "Relaxation Techniques: Practice mindfulness or relaxation exercises (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t0"
+                },
+                {
+                  "type": "course",
+                  "label": "Final Review: Go over key writing and speaking strategies (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t1"
+                },
+                {
+                  "type": "rest",
+                  "label": "Light Practice: Engage in casual speaking with a partner (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t2"
+                }
+              ],
+              "milestone": "Feel confident and prepared for the exam."
+            }
+          ],
+          "examWeekAdvice": "Focus on light revision, practice relaxation techniques, and ensure you are familiar with the exam format. Prioritize a good night's sleep before the exam day."
+        },
+        "generated_from": {
+          "survey": {
+            "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+            "full_name": "PtcAudit QA",
+            "email": "ptcaudit2163013768@maxxspace.com",
+            "phone": "01700000000",
+            "whatsapp": "01700000000",
+            "exam_date": null,
+            "exam_purpose": "উচ্চশিক্ষার জন্য",
+            "target_country": "যুক্তরাজ্য (UK)",
+            "target_band": "7.5",
+            "taken_before": false,
+            "previous_band": null,
+            "self_rating": "মাঝারি",
+            "occupation": "ছাত্র/ছাত্রী",
+            "daily_study_hours": "১-২ ঘণ্টা",
+            "study_time_pref": "রাত",
+            "hardest_module": "রাইটিং",
+            "second_hardest_module": "স্পিকিং",
+            "weakness_details": [
+              "বাক্য গঠন ও গ্রামারে ভুল হয়"
+            ],
+            "speaking_partner": true,
+            "biggest_challenge": "Bolte giye atke jai",
+            "created_at": "2026-11-07T13:08:40.078Z",
+            "updated_at": "2026-11-07T13:08:40.078Z"
+          },
+          "performance": {
+            "latestBands": {
+              "reading": 0,
+              "listening": 0,
+              "writing": 2.5
+            },
+            "totalTestsCount": 7,
+            "mistakeStats": {
+              "listening": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "reading": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "writing": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "speaking": {
+                "count": 0,
+                "sampleTopics": []
+              }
+            }
+          },
+          "generated_at": "2026-11-07T13:09:09.223Z"
+        },
+        "created_at": "2026-11-07T13:09:09.223Z"
+      }
+    ]
+  },
+  "roadmap_progress": {
+    "bac3cfe1-8f4f-4f17-b8b3-554f35465f96": {
+      "w1_t0": true
+    }
+  }
 }
