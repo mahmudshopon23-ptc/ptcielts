@@ -6103,11 +6103,72 @@ app.get("/api/course/stream/:fileId", (req, res) => {
 // MANUAL PAYMENT SYSTEMS (bKash)
 // ==========================================
 
+function formatDhakaTime(date: Date = new Date()): string {
+  try {
+    const dtf = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true
+    });
+    const parts = dtf.formatToParts(date);
+    const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+    const period = (map.dayPeriod || "").toUpperCase();
+    return `${map.day}-${map.month}-${map.year} ${map.hour}:${map.minute} ${period}`.trim();
+  } catch {
+    return date.toISOString();
+  }
+}
+
+function sanitizeNotificationField(val: any, maxLen = 60): string {
+  if (val === null || val === undefined) return "";
+  return String(val)
+    .replace(/[\r\n\t\x00-\x1F\x7F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
 // 1. Submit manual bKash payment request
 app.post("/api/payments/manual-submit", async (req, res) => {
   const { userId, candidateName, candidateEmail, planId, planName, amount, transactionId, screenshot, senderNumber } = req.body;
-  if (!transactionId || !planId || !amount) {
-    return res.status(400).json({ error: "Missing required manual payment parameters." });
+
+  // S6. Strengthen input validation
+  // TrxID: alphanumeric and dash only, 6-24 chars
+  const rawTrxId = typeof transactionId === "string" ? transactionId.trim() : "";
+  if (!/^[a-zA-Z0-9-]{6,24}$/.test(rawTrxId)) {
+    return res.status(400).json({ error: "Invalid Transaction ID format. Must be 6-24 alphanumeric characters or dashes." });
+  }
+
+  // Sender number: 11-14 digits
+  const rawSender = typeof senderNumber === "string" ? senderNumber.trim() : "";
+  const cleanSender = rawSender.replace(/[\s+-]/g, "");
+  if (!/^\d{11,14}$/.test(cleanSender)) {
+    return res.status(400).json({ error: "Invalid sender number. Must be 11-14 digits." });
+  }
+
+  // Plan: must match one of the known plan identifiers
+  const KNOWN_PLANS = new Set([
+    "practice_1_month_699",
+    "complete_1_month_999",
+    "complete_3_months_2199",
+    "premium_1_month_499",
+    "practice_1_month",
+    "complete_1_month",
+    "complete_3_months"
+  ]);
+  const planKey = typeof planId === "string" ? planId.trim() : "";
+  if (!planKey || !KNOWN_PLANS.has(planKey)) {
+    return res.status(400).json({ error: "Invalid or unknown plan identifier." });
+  }
+
+  // Amount validation
+  const numAmount = Number(amount);
+  if (!amount || isNaN(numAmount) || numAmount <= 0) {
+    return res.status(400).json({ error: "Missing or invalid payment amount." });
   }
 
   const store = getLocalStore();
@@ -6116,7 +6177,7 @@ app.post("/api/payments/manual-submit", async (req, res) => {
   }
 
   // Check if transactionId is unique (within pending or approved manual payments)
-  const isDuplicate = store.manual_payments.some(p => p.transactionId === transactionId && p.status !== "rejected");
+  const isDuplicate = store.manual_payments.some(p => p.transactionId.toUpperCase() === rawTrxId.toUpperCase() && p.status !== "rejected");
   if (isDuplicate) {
     return res.status(400).json({ error: "This Transaction ID has already been submitted and is currently being processed." });
   }
@@ -6126,11 +6187,11 @@ app.post("/api/payments/manual-submit", async (req, res) => {
     userId: userId || "",
     candidateName: candidateName || "IELTS Candidate",
     candidateEmail: candidateEmail || "student@ptcielts.com",
-    planId,
-    planName: planName || planId,
-    amount: Number(amount),
-    transactionId,
-    senderNumber: senderNumber || "",
+    planId: planKey,
+    planName: planName || planKey,
+    amount: numAmount,
+    transactionId: rawTrxId,
+    senderNumber: cleanSender,
     screenshot: screenshot || null,
     status: "pending" as const,
     createdAt: new Date().toISOString()
@@ -6147,11 +6208,11 @@ app.post("/api/payments/manual-submit", async (req, res) => {
         .from("payments")
         .insert({
           user_id: userId || null,
-          amount: Number(amount),
+          amount: numAmount,
           payment_method: "bkash",
-          transaction_id: transactionId,
-          sender_number: senderNumber || null,
-          plan: planId || planName || "Premium",
+          transaction_id: rawTrxId,
+          sender_number: cleanSender,
+          plan: planKey,
           status: "pending",
           screenshot_url: screenshot || null
         });
@@ -6163,106 +6224,82 @@ app.post("/api/payments/manual-submit", async (req, res) => {
     console.warn("Note: Optional Supabase payments sync notice:", err.message || err);
   }
 
-  // Send email notification to Admin (ieltsptcofficial@gmail.com)
-  const ownerEmail = "ieltsptcofficial@gmail.com";
-  const user = process.env.SMTP_USER || process.env.EMAIL_USER || "ieltsptcofficial@gmail.com";
-  const pass = process.env.SMTP_PASS || process.env.EMAIL_PASS;
+  // Construct sanitized notification text (S3)
+  const sanitizedPlan = sanitizeNotificationField(planName || planKey, 60);
+  const sanitizedTrxId = sanitizeNotificationField(rawTrxId, 60);
+  const sanitizedSender = sanitizeNotificationField(cleanSender, 60);
+  const sanitizedEmail = sanitizeNotificationField(candidateEmail || "student@ptcielts.com", 60);
+  const dhakaTime = formatDhakaTime(new Date());
 
-  const emailHtml = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #e5e7eb; border-radius: 16px; background-color: #ffffff; color: #1f2937;">
-      <div style="text-align: center; border-bottom: 2px solid #e2126b; padding-bottom: 20px; margin-bottom: 20px;">
-        <h2 style="color: #002147; margin: 0; font-size: 24px; font-weight: 800;">PTC IELTS</h2>
-        <p style="margin: 5px 0 0 0; font-size: 13px; color: #e2126b; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">🔔 PENDING bKash PAYMENT SUBMISSION</p>
-      </div>
+  const notificationMessage = 
+`🔔 Notun Purchase Request!
+Plan: ${sanitizedPlan}
+TrxID: ${sanitizedTrxId}
+Sender: ${sanitizedSender}
+User: ${sanitizedEmail}
+Somoy: ${dhakaTime}
+→ Admin panel-e giye approve korun.`;
 
-      <p style="font-size: 14px; line-height: 1.5; color: #334155;">
-        A student has submitted a manual bKash payment. Please review and verify the transaction in your bKash merchant/personal statement.
-      </p>
-
-      <div style="background-color: #fcf6f8; border: 1px solid #fbcfe8; border-radius: 12px; padding: 18px; margin: 20px 0;">
-        <h3 style="margin-top: 0; color: #e2126b; font-size: 15px; font-weight: 700; border-bottom: 1px solid #fbcfe8; padding-bottom: 8px;">Payment Details</h3>
-        <table style="width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5;">
-          <tr>
-            <td style="padding: 6px 0; font-weight: bold; color: #64748b; width: 140px;">Selected Plan:</td>
-            <td style="padding: 6px 0; color: #0f172a; font-weight: 800;">${planName} (${planId.toUpperCase()})</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Amount Paid:</td>
-            <td style="padding: 6px 0; color: #e2126b; font-weight: 800; font-size: 14px;">${amount} ৳</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Transaction ID:</td>
-            <td style="padding: 6px 0; color: #0f172a; font-family: monospace; font-weight: 800; background-color: #f3f4f6; padding: 3px 8px; border-radius: 4px;">${transactionId}</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 0; font-weight: bold; color: #64748b;">bKash Number:</td>
-            <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">01703423364 (Personal)</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Submitted At:</td>
-            <td style="padding: 6px 0; color: #334155;">${new Date().toLocaleString()}</td>
-          </tr>
-        </table>
-      </div>
-
-      <div style="margin-bottom: 25px;">
-        <h3 style="margin-top: 0; color: #002147; font-size: 15px; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Student Candidate Profile</h3>
-        <table style="width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5;">
-          <tr>
-            <td style="padding: 6px 0; font-weight: bold; color: #64748b; width: 140px;">Student Name:</td>
-            <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${candidateName}</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Email Address:</td>
-            <td style="padding: 6px 0; color: #0f172a;"><a href="mailto:${candidateEmail}" style="color: #2563eb; text-decoration: none; font-weight: 600;">${candidateEmail}</a></td>
-          </tr>
-        </table>
-      </div>
-
-      ${screenshot ? `
-      <div style="margin-bottom: 25px; text-align: center;">
-        <h3 style="margin-top: 0; color: #002147; font-size: 15px; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; text-align: left;">Payment Screenshot</h3>
-        <div style="margin-top: 10px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; display: inline-block;">
-          <img src="${screenshot}" style="max-width: 100%; max-height: 350px; border-radius: 8px;" alt="bKash Screenshot Proof" />
-        </div>
-      </div>
-      ` : ""}
-
-      <div style="border-top: 1px solid #e2e8f0; padding-top: 15px; text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.4;">
-        <p style="margin: 0; font-weight: 600;">To approve this user, please log into the PTC IELTS platform as Admin and go to the Admin Payment Portal to click "Approve".</p>
-      </div>
-    </div>
-  `;
-
+  // 1) TELEGRAM (server-side fetch) - Fire-and-forget
   try {
-    const smtp = getSmtpTransporter();
+    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    const rawChatId = process.env.TELEGRAM_CHAT_ID?.trim();
+    const chatId = rawChatId ? Number(rawChatId) : NaN;
 
-    if (smtp) {
-      const { transporter, user } = smtp;
-
-      transporter.sendMail({
-        from: `"PTC IELTS Billing" <${user}>`,
-        to: ownerEmail,
-        subject: `🔔 Pending bKash payment: ${candidateName} (${planName})`,
-        html: emailHtml,
-      }).then(() => {
-        console.log(`[Manual Payment Notification] Sent notification to ${ownerEmail} for Txn: ${transactionId}`);
-      }).catch((err: any) => {
-        console.warn("[Manual Payment Notification] SMTP issue (ignored):", err.message || err);
+    if (botToken && !isNaN(chatId)) {
+      fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: notificationMessage
+        })
+      }).then((tgRes) => {
+        if (!tgRes.ok) {
+          console.warn("[Manual Payment Notification] notify_failed");
+        } else {
+          console.log("[Manual Payment Notification] Telegram notification sent successfully");
+        }
+      }).catch(() => {
+        console.warn("[Manual Payment Notification] notify_failed");
       });
-    } else {
-      console.log("--------------------------------------------------------------------------------");
-      console.log("[SMTP Service] Credentials missing. Manual Payment request received (Logged to Console):");
-      console.log(`  Txn ID:       ${transactionId}`);
-      console.log(`  Amount:       ${amount} ৳`);
-      console.log(`  Plan:         ${planName}`);
-      console.log(`  User:         ${candidateName} (${candidateEmail})`);
-      console.log("--------------------------------------------------------------------------------");
     }
-  } catch (err: any) {
-    console.warn("[Manual Payment Notification] SMTP issue (ignored):", err.message || err);
+  } catch {
+    console.warn("[Manual Payment Notification] notify_failed");
   }
 
+  // 2) EMAIL (nodemailer, Gmail SMTP) - Fire-and-forget
+  try {
+    const gmailUser = (process.env.GMAIL_USER || process.env.SMTP_USER)?.trim();
+    const gmailPass = (process.env.GMAIL_APP_PASS || process.env.SMTP_PASS)?.replace(/\s+/g, "");
+
+    if (gmailUser && gmailPass) {
+      const transporter = nodemailer.createTransport({
+        host: "smtp.gmail.com",
+        port: 587,
+        secure: false, // STARTTLS
+        auth: {
+          user: gmailUser,
+          pass: gmailPass
+        }
+      });
+
+      transporter.sendMail({
+        from: gmailUser,
+        to: gmailUser,
+        subject: "🔔 Notun Purchase Request — PTC IELTS",
+        text: notificationMessage
+      }).then(() => {
+        console.log("[Manual Payment Notification] Gmail notification sent successfully");
+      }).catch(() => {
+        console.warn("[Manual Payment Notification] notify_failed");
+      });
+    }
+  } catch {
+    console.warn("[Manual Payment Notification] notify_failed");
+  }
+
+  // S5. Response to student remains strictly unchanged
   res.json({ success: true, message: "Manual payment request submitted successfully as 'Pending'." });
 });
 

@@ -2401,5 +2401,21 @@
     "bac3cfe1-8f4f-4f17-b8b3-554f35465f96": {
       "w1_t0": true
     }
-  }
+  },
+  "manual_payments": [
+    {
+      "id": "pay-1794324662183-873",
+      "userId": "test-student-123",
+      "candidateName": "Test Student",
+      "candidateEmail": "teststudent@ptcielts.com",
+      "planId": "practice_1_month_699",
+      "planName": "1 Month Practice Pass",
+      "amount": 699,
+      "transactionId": "TESTNOTIF123",
+      "senderNumber": "01700000000",
+      "screenshot": null,
+      "status": "pending",
+      "createdAt": "2026-11-10T15:31:02.183Z"
+    }
+  ]
 }
