@@ -6142,6 +6142,76 @@ function sanitizeNotificationField(val: any, maxLen = 60): string {
   return escapeHtml(cleaned);
 }
 
+async function sendTelegramNotification(text: string): Promise<void> {
+  try {
+    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    const rawChatId = process.env.TELEGRAM_CHAT_ID?.trim();
+    const chatId = rawChatId ? Number(rawChatId) : NaN;
+
+    if (!botToken || isNaN(chatId)) {
+      console.warn("[Manual Payment Notification] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not configured, telegram alert skipped");
+      return;
+    }
+
+    const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        parse_mode: "HTML",
+        text,
+        reply_markup: {
+          inline_keyboard: [[{ text: "🏛 Admin Panel-e Approve korun →", url: "https://www.ptcielts.com/" }]]
+        }
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (!tgRes.ok) {
+      console.warn(`[Manual Payment Notification] Telegram delivery failed with HTTP status: ${tgRes.status}`);
+    } else {
+      console.log("[Manual Payment Notification] Telegram alert delivered successfully");
+    }
+  } catch (err: any) {
+    console.warn(`[Manual Payment Notification] Telegram delivery error: ${err?.code || err?.name || 'notify_failed'}`);
+  }
+}
+
+async function sendEmailNotification(html: string): Promise<void> {
+  try {
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    const recipientEmail = (process.env.GMAIL_USER || "ieltsptcofficial@gmail.com").trim();
+
+    if (!resendApiKey) {
+      console.warn("[Manual Payment Notification] RESEND_API_KEY not configured, email notification skipped");
+      return;
+    }
+
+    const resendRes = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: "PTC IELTS <onboarding@resend.dev>",
+        to: [recipientEmail],
+        subject: "🔔 Notun Purchase Request — PTC IELTS",
+        html
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (!resendRes.ok) {
+      console.warn(`[Manual Payment Notification] Resend delivery failed with HTTP status: ${resendRes.status}`);
+    } else {
+      console.log("[Manual Payment Notification] Resend email alert delivered successfully");
+    }
+  } catch (err: any) {
+    console.warn(`[Manual Payment Notification] Resend delivery error: ${err?.code || err?.name || 'notify_failed'}`);
+  }
+}
+
 // 1. Submit manual bKash payment request
 app.post("/api/payments/manual-submit", async (req, res) => {
   const { userId, candidateName, candidateEmail, planId, planName, amount, transactionId, screenshot, senderNumber } = req.body;
@@ -6254,37 +6324,6 @@ app.post("/api/payments/manual-submit", async (req, res) => {
 ━━━━━━━━━━━━━━━━━━
 ⏳ Status: <b>Pending</b> — verify kore approve/reject korun`;
 
-  try {
-    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-    const rawChatId = process.env.TELEGRAM_CHAT_ID?.trim();
-    const chatId = rawChatId ? Number(rawChatId) : NaN;
-
-    if (botToken && !isNaN(chatId)) {
-      fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          parse_mode: "HTML",
-          text: telegramMessage,
-          reply_markup: {
-            inline_keyboard: [[{ text: "🏛 Admin Panel-e Approve korun →", url: "https://www.ptcielts.com/" }]]
-          }
-        })
-      }).then((tgRes) => {
-        if (!tgRes.ok) {
-          console.warn(`[Manual Payment Notification] Telegram delivery failed with HTTP status: ${tgRes.status}`);
-        } else {
-          console.log("[Manual Payment Notification] Telegram alert delivered successfully");
-        }
-      }).catch((err: any) => {
-        console.warn(`[Manual Payment Notification] Telegram network error: ${err?.code || 'fetch_error'}`);
-      });
-    }
-  } catch {
-    console.warn("[Manual Payment Notification] notify_failed");
-  }
-
   // 2) EMAIL via Resend HTTP API (Vercel serverless compatible, no outbound SMTP needed)
   const emailHtmlTemplate = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;">
 <div style="padding:24px;">
@@ -6317,38 +6356,11 @@ app.post("/api/payments/manual-submit", async (req, res) => {
 </div>
 </body></html>`;
 
-  try {
-    const resendApiKey = process.env.RESEND_API_KEY?.trim();
-    const recipientEmail = (process.env.GMAIL_USER || "ieltsptcofficial@gmail.com").trim();
-
-    if (resendApiKey) {
-      fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${resendApiKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          from: "PTC IELTS <onboarding@resend.dev>",
-          to: [recipientEmail],
-          subject: "🔔 Notun Purchase Request — PTC IELTS",
-          html: emailHtmlTemplate
-        })
-      }).then((resendRes) => {
-        if (!resendRes.ok) {
-          console.warn(`[Manual Payment Notification] Resend delivery failed with HTTP status: ${resendRes.status}`);
-        } else {
-          console.log("[Manual Payment Notification] Resend email alert delivered successfully");
-        }
-      }).catch((err: any) => {
-        console.warn(`[Manual Payment Notification] Resend network error: ${err?.code || 'fetch_error'}`);
-      });
-    } else {
-      console.warn("[Manual Payment Notification] RESEND_API_KEY not configured, email notification skipped");
-    }
-  } catch {
-    console.warn("[Manual Payment Notification] notify_failed");
-  }
+  // Run both notification dispatches in parallel, awaiting completion before returning HTTP response
+  await Promise.allSettled([
+    sendTelegramNotification(telegramMessage),
+    sendEmailNotification(emailHtmlTemplate)
+  ]);
 
   // S5. Response to student remains strictly unchanged
   res.json({ success: true, message: "Manual payment request submitted successfully as 'Pending'." });
