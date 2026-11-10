@@ -6177,7 +6177,7 @@ async function sendTelegramNotification(text: string): Promise<void> {
   }
 }
 
-async function sendEmailNotification(html: string): Promise<void> {
+async function sendEmailNotification(subject: string, html: string): Promise<void> {
   try {
     const resendApiKey = process.env.RESEND_API_KEY?.trim();
     const recipientEmail = (process.env.GMAIL_USER || "ieltsptcofficial@gmail.com").trim();
@@ -6196,7 +6196,7 @@ async function sendEmailNotification(html: string): Promise<void> {
       body: JSON.stringify({
         from: "PTC IELTS <onboarding@resend.dev>",
         to: [recipientEmail],
-        subject: "🔔 Notun Purchase Request — PTC IELTS",
+        subject,
         html
       }),
       signal: AbortSignal.timeout(10000)
@@ -6356,10 +6356,13 @@ app.post("/api/payments/manual-submit", async (req, res) => {
 </div>
 </body></html>`;
 
+  const planLabel = (planName && String(planName).trim()) || (planKey && String(planKey).trim()) || "Premium Plan";
+  const emailSubject = `🔔 Purchase Request — ${planLabel} — TrxID: ${rawTrxId}`;
+
   // Run both notification dispatches in parallel, awaiting completion before returning HTTP response
   await Promise.allSettled([
     sendTelegramNotification(telegramMessage),
-    sendEmailNotification(emailHtmlTemplate)
+    sendEmailNotification(emailSubject, emailHtmlTemplate)
   ]);
 
   // S5. Response to student remains strictly unchanged
