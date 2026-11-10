@@ -8149,21 +8149,21 @@ app.use(express.static(path.join(process.cwd(), "public"), {
 }));
 
 async function startServer() {
-  // Restore all persistent mistake bank and roadmap data immediately on boot
+  // Restore all persistent mistake bank and roadmap data immediately on boot (non-blocking)
   hydrateMistakeBankFromCloud().catch(err => console.warn("[Mistake Bank] Boot hydration notice:", err));
   hydrateRoadmapFromCloud().catch(err => console.warn("[Roadmap] Boot hydration notice:", err));
 
-  if (process.env.NODE_ENV !== "production") {
-    console.log("Starting server in DEVELOPMENT mode with Vite integration...");
-    const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
-    console.log("Starting server in PRODUCTION mode...");
-    const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+  const distPath = path.join(process.cwd(), "dist");
+  const hasDist = fs.existsSync(path.join(distPath, "index.html"));
+  // In production container (Cloud Run, Vercel standalone, Docker) or when dist exists:
+  const isProduction = process.env.NODE_ENV === "production" || hasDist;
+
+  if (isProduction) {
+    console.log(`Starting server in PRODUCTION mode (serving pre-built assets from ${distPath})...`);
+    app.use(express.static(distPath, {
+      maxAge: "1d",
+      etag: true
+    }));
     app.get("*", (req, res) => {
       const indexPath = path.join(distPath, "index.html");
       if (fs.existsSync(indexPath)) {
@@ -8172,10 +8172,21 @@ async function startServer() {
         res.sendFile(path.join(process.cwd(), "index.html"));
       }
     });
+  } else {
+    try {
+      console.log("Starting server in DEVELOPMENT mode with Vite integration...");
+      const vite = await createViteServer({
+        server: { middlewareMode: true, hmr: false },
+        appType: "spa",
+      });
+      app.use(vite.middlewares);
+    } catch (viteErr) {
+      console.error("Vite dev server initialization warning (continuing without Vite):", viteErr);
+    }
   }
 
   const server = app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server successfully booted and listening at http://0.0.0.0:${PORT}`);
+    console.log(`Server successfully booted and listening at http://0.0.0.0:${PORT} [mode: ${isProduction ? 'PRODUCTION' : 'DEVELOPMENT'}]`);
   });
 
   server.on("error", (err: any) => {
