@@ -6103,6 +6103,15 @@ app.get("/api/course/stream/:fileId", (req, res) => {
 // MANUAL PAYMENT SYSTEMS (bKash)
 // ==========================================
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function formatDhakaTime(date: Date = new Date()): string {
   try {
     const dtf = new Intl.DateTimeFormat("en-GB", {
@@ -6125,11 +6134,12 @@ function formatDhakaTime(date: Date = new Date()): string {
 
 function sanitizeNotificationField(val: any, maxLen = 60): string {
   if (val === null || val === undefined) return "";
-  return String(val)
+  const cleaned = String(val)
     .replace(/[\r\n\t\x00-\x1F\x7F]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLen);
+  return escapeHtml(cleaned);
 }
 
 // 1. Submit manual bKash payment request
@@ -6224,23 +6234,26 @@ app.post("/api/payments/manual-submit", async (req, res) => {
     console.warn("Note: Optional Supabase payments sync notice:", err.message || err);
   }
 
-  // Construct sanitized notification text (S3)
+  // Construct sanitized & HTML-escaped notification values
   const sanitizedPlan = sanitizeNotificationField(planName || planKey, 60);
   const sanitizedTrxId = sanitizeNotificationField(rawTrxId, 60);
   const sanitizedSender = sanitizeNotificationField(cleanSender, 60);
   const sanitizedEmail = sanitizeNotificationField(candidateEmail || "student@ptcielts.com", 60);
   const dhakaTime = formatDhakaTime(new Date());
 
-  const notificationMessage = 
-`🔔 Notun Purchase Request!
-Plan: ${sanitizedPlan}
-TrxID: ${sanitizedTrxId}
-Sender: ${sanitizedSender}
-User: ${sanitizedEmail}
-Somoy: ${dhakaTime}
-→ Admin panel-e giye approve korun.`;
+  // 1) TELEGRAM — designed HTML message with inline keyboard action button
+  const telegramMessage = `🏫 <b>PTC IELTS ACADEMY</b>
 
-  // 1) TELEGRAM (server-side fetch) - Fire-and-forget
+🔔 <b>Notun Purchase Request!</b>
+━━━━━━━━━━━━━━━━━━
+📋 <b>Plan:</b> ${sanitizedPlan}
+🆔 <b>TrxID:</b> <code>${sanitizedTrxId}</code>
+📱 <b>Sender (bKash):</b> ${sanitizedSender}
+👤 <b>User:</b> ${sanitizedEmail}
+🕒 <b>Somoy:</b> ${dhakaTime}
+━━━━━━━━━━━━━━━━━━
+⏳ Status: <b>Pending</b> — verify kore approve/reject korun`;
+
   try {
     const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
     const rawChatId = process.env.TELEGRAM_CHAT_ID?.trim();
@@ -6252,48 +6265,86 @@ Somoy: ${dhakaTime}
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: chatId,
-          text: notificationMessage
+          parse_mode: "HTML",
+          text: telegramMessage,
+          reply_markup: {
+            inline_keyboard: [[{ text: "🏛 Admin Panel-e Approve korun →", url: "https://www.ptcielts.com/" }]]
+          }
         })
       }).then((tgRes) => {
         if (!tgRes.ok) {
-          console.warn("[Manual Payment Notification] notify_failed");
+          console.warn(`[Manual Payment Notification] Telegram delivery failed with HTTP status: ${tgRes.status}`);
         } else {
-          console.log("[Manual Payment Notification] Telegram notification sent successfully");
+          console.log("[Manual Payment Notification] Telegram alert delivered successfully");
         }
-      }).catch(() => {
-        console.warn("[Manual Payment Notification] notify_failed");
+      }).catch((err: any) => {
+        console.warn(`[Manual Payment Notification] Telegram network error: ${err?.code || 'fetch_error'}`);
       });
     }
   } catch {
     console.warn("[Manual Payment Notification] notify_failed");
   }
 
-  // 2) EMAIL (nodemailer, Gmail SMTP) - Fire-and-forget
+  // 2) EMAIL via Resend HTTP API (Vercel serverless compatible, no outbound SMTP needed)
+  const emailHtmlTemplate = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;">
+<div style="padding:24px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
+<tr><td style="background-color:#002147;background:linear-gradient(135deg,#002147 0%,#0a3d7a 55%,#1565c0 100%);padding:30px 24px;text-align:center;">
+<div style="color:#c5a059;font-size:18px;letter-spacing:3px;font-weight:bold;">PTC IELTS</div>
+<div style="color:#ffffff;font-size:10px;letter-spacing:4px;margin-top:2px;">A C A D E M Y</div>
+</td></tr>
+<tr><td style="padding:28px 32px 8px;">
+<div style="font-size:20px;font-weight:bold;color:#002147;">🔔 Notun Purchase Request</div>
+<div style="font-size:13px;color:#6b7280;margin-top:6px;">Ekjon student premium plan-er jonno payment request pathiyechhe. Niche details dekhun:</div>
+</td></tr>
+<tr><td style="padding:16px 32px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e7eb;border-radius:8px;border-collapse:collapse;">
+<tr style="background:#FAF8F3;"><td style="padding:10px 16px;font-size:11px;color:#6b7280;border-bottom:1px solid #e5e7eb;letter-spacing:1px;">PLAN</td><td style="padding:10px 16px;font-size:13px;font-weight:bold;color:#002147;border-bottom:1px solid #e5e7eb;">${sanitizedPlan}</td></tr>
+<tr><td style="padding:10px 16px;font-size:11px;color:#6b7280;border-bottom:1px solid #e5e7eb;letter-spacing:1px;">TRXID</td><td style="padding:10px 16px;font-size:13px;font-weight:bold;color:#002147;border-bottom:1px solid #e5e7eb;font-family:monospace;">${sanitizedTrxId}</td></tr>
+<tr style="background:#FAF8F3;"><td style="padding:10px 16px;font-size:11px;color:#6b7280;border-bottom:1px solid #e5e7eb;letter-spacing:1px;">SENDER (bKash)</td><td style="padding:10px 16px;font-size:13px;font-weight:bold;color:#002147;border-bottom:1px solid #e5e7eb;">${sanitizedSender}</td></tr>
+<tr><td style="padding:10px 16px;font-size:11px;color:#6b7280;border-bottom:1px solid #e5e7eb;letter-spacing:1px;">USER EMAIL</td><td style="padding:10px 16px;font-size:13px;font-weight:bold;color:#002147;border-bottom:1px solid #e5e7eb;">${sanitizedEmail}</td></tr>
+<tr style="background:#FAF8F3;"><td style="padding:10px 16px;font-size:11px;color:#6b7280;letter-spacing:1px;">SOMOY</td><td style="padding:10px 16px;font-size:13px;font-weight:bold;color:#002147;">${dhakaTime}</td></tr>
+</table>
+</td></tr>
+<tr><td style="padding:20px 32px 8px;">
+<a href="https://www.ptcielts.com/" style="display:inline-block;background-color:#002147;background:linear-gradient(135deg,#0a3d7a 0%,#1565c0 100%);color:#c5a059;font-weight:bold;font-size:14px;padding:13px 30px;border-radius:8px;text-decoration:none;">Admin Panel-e Approve korun →</a>
+<div style="font-size:11px;color:#9ca3af;margin-top:10px;">Status: Pending (verify kore approve/reject korun)</div>
+</td></tr>
+<tr><td style="padding:20px 32px 28px;border-top:1px solid #f3f4f6;">
+<div style="font-size:11px;color:#9ca3af;">Auto notification — PTC IELTS (ptcielts.com) · WhatsApp: 01854290006</div>
+</td></tr>
+</table>
+</div>
+</body></html>`;
+
   try {
-    const gmailUser = (process.env.GMAIL_USER || process.env.SMTP_USER)?.trim();
-    const gmailPass = (process.env.GMAIL_APP_PASS || process.env.SMTP_PASS)?.replace(/\s+/g, "");
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    const recipientEmail = (process.env.GMAIL_USER || "ieltsptcofficial@gmail.com").trim();
 
-    if (gmailUser && gmailPass) {
-      const transporter = nodemailer.createTransport({
-        host: "smtp.gmail.com",
-        port: 587,
-        secure: false, // STARTTLS
-        auth: {
-          user: gmailUser,
-          pass: gmailPass
+    if (resendApiKey) {
+      fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${resendApiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          from: "PTC IELTS <onboarding@resend.dev>",
+          to: [recipientEmail],
+          subject: "🔔 Notun Purchase Request — PTC IELTS",
+          html: emailHtmlTemplate
+        })
+      }).then((resendRes) => {
+        if (!resendRes.ok) {
+          console.warn(`[Manual Payment Notification] Resend delivery failed with HTTP status: ${resendRes.status}`);
+        } else {
+          console.log("[Manual Payment Notification] Resend email alert delivered successfully");
         }
+      }).catch((err: any) => {
+        console.warn(`[Manual Payment Notification] Resend network error: ${err?.code || 'fetch_error'}`);
       });
-
-      transporter.sendMail({
-        from: gmailUser,
-        to: gmailUser,
-        subject: "🔔 Notun Purchase Request — PTC IELTS",
-        text: notificationMessage
-      }).then(() => {
-        console.log("[Manual Payment Notification] Gmail notification sent successfully");
-      }).catch(() => {
-        console.warn("[Manual Payment Notification] notify_failed");
-      });
+    } else {
+      console.warn("[Manual Payment Notification] RESEND_API_KEY not configured, email notification skipped");
     }
   } catch {
     console.warn("[Manual Payment Notification] notify_failed");
