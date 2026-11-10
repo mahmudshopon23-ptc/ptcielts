@@ -938,6 +938,57 @@
       },
       "test_name": "Writing Test 5",
       "created_at": "2026-11-01T00:51:34.156Z"
+    },
+    {
+      "id": "833a7885-b66a-4e89-bef3-3e323be89c45",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "writing",
+      "test_id": 1,
+      "test_name": "Writing Test 1",
+      "band": 5.5,
+      "criteria": {
+        "taskAchievement": 4.5,
+        "coherence": 6.5,
+        "lexical": 6.5,
+        "grammar": 6.5,
+        "feedback": "The candidate's Task 1 response has a word count of 160 and lacks a clear overview, resulting in a band score of 6.0. Task 2 has a word count of 270 and presents a clear position, but the development of ideas is uneven, leading to a band score of 6.5."
+      },
+      "created_at": "2026-11-07T14:31:43.876Z"
+    },
+    {
+      "id": "0ce67ec2-d9e0-4953-97ea-98018169c76c",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "writing",
+      "test_id": 1,
+      "test_name": "Writing Test 1",
+      "band": 5.5,
+      "criteria": {
+        "taskAchievement": 4.5,
+        "coherence": 6.5,
+        "lexical": 6.5,
+        "grammar": 6.5,
+        "feedback": "The candidate's Task 1 response has a word count of 160 and lacks a clear overview, resulting in a band score of 6.0. Task 2 has a word count of 270 and presents a clear position, but the development of ideas is uneven, leading to a band score of 6.5."
+      },
+      "created_at": "2026-11-07T14:31:44.450Z"
+    },
+    {
+      "id": "21798b00-c81c-4d3e-85dc-39bcf7888ac8",
+      "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+      "email": "ptcaudit2163013768@maxxspace.com",
+      "module": "speaking",
+      "test_id": 1,
+      "test_name": "Speaking Test 1",
+      "band": 5,
+      "criteria": {
+        "fluency": 5,
+        "lexical": 5.5,
+        "grammar": 5,
+        "pronunciation": 5,
+        "feedback": "The candidate demonstrated several grammatical errors, including 'It is very big city' and 'He teach me,' which impacted clarity. The overall band is 5.0 due to the combination of fluency, lexical, and grammatical issues."
+      },
+      "created_at": "2026-11-07T14:31:53.731Z"
     }
   ],
   "onboarding_surveys": {
@@ -1696,6 +1747,348 @@
       }
     ],
     "e6fae782-9490-4625-a07b-7dc62cd62d0d": [
+      {
+        "id": "7b5759fd-9817-4fee-ae2c-b76dd4906d11",
+        "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+        "content": {
+          "summary": "This personalized study plan focuses on enhancing your writing and speaking skills, which are your declared hardest modules. With a daily study capacity of 1-2 hours, the tasks are designed to maximize your learning efficiency while addressing your specific weaknesses in grammar and sentence structure.",
+          "totalWeeks": 8,
+          "examDate": "",
+          "weeks": [
+            {
+              "weekNumber": 1,
+              "title": "Foundational Writing and Speaking Skills",
+              "focusModules": [
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Improve writing coherence and grammar accuracy; enhance speaking fluency.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Brainstorm 2 essay topics on Education & Write 1 Complete Response (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w1_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Speaking Practice: Record a 2-minute response on 'Your Favorite Hobby' and analyze for fluency (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w1_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Grammar Drill: Focus on sentence structure errors; complete 20 exercises (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w1_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Mock Speaking Test: 10-minute practice with a partner, focusing on fluency and coherence (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w1_t3"
+                }
+              ],
+              "milestone": "Complete a self-assessment of writing and speaking progress."
+            },
+            {
+              "weekNumber": 2,
+              "title": "Reading Comprehension and Vocabulary Building",
+              "focusModules": [
+                "Reading",
+                "Writing"
+              ],
+              "goal": "Enhance reading skills and vocabulary for writing.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 2 Passages focused on True/False/Not Given & Summary Completion (Timed: 40 mins)",
+                  "estMinutes": 40,
+                  "id": "w2_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Vocabulary Expansion: Learn 15 new academic words and use them in sentences (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w2_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Write a response using the new vocabulary (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w2_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Reading Mock Test: Complete a full reading section under timed conditions (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w2_t3"
+                }
+              ],
+              "milestone": "Assess vocabulary usage in writing and reading comprehension accuracy."
+            },
+            {
+              "weekNumber": 3,
+              "title": "Advanced Writing Techniques",
+              "focusModules": [
+                "Writing"
+              ],
+              "goal": "Develop advanced writing skills and coherence.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Analyze 2 Band 8.0 responses and identify key features (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w3_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Write 1 essay on 'The Impact of Technology on Society' (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w3_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Grammar Review: Focus on common grammatical errors in writing (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w3_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Peer Review: Exchange essays with a partner for feedback (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w3_t3"
+                }
+              ],
+              "milestone": "Receive feedback on writing and identify areas for improvement."
+            },
+            {
+              "weekNumber": 4,
+              "title": "Speaking Fluency and Confidence",
+              "focusModules": [
+                "Speaking"
+              ],
+              "goal": "Increase speaking fluency and reduce hesitation.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Speaking Practice: Discuss 5 common IELTS topics with a partner (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w4_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Fluency Drill: 5-minute impromptu speaking on random topics (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w4_t1"
+                },
+                {
+                  "type": "mock",
+                  "label": "Mock Speaking Test: Full 11-14 minute test with a partner (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w4_t2"
+                },
+                {
+                  "type": "practice",
+                  "label": "Self-Recording: Record a 5-minute speech and analyze for fluency (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w4_t3"
+                }
+              ],
+              "milestone": "Evaluate speaking fluency and identify improvement areas."
+            },
+            {
+              "weekNumber": 5,
+              "title": "Integrated Skills Practice",
+              "focusModules": [
+                "Listening",
+                "Reading",
+                "Writing"
+              ],
+              "goal": "Combine skills for better overall performance.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Listening Section 3 & 4: Complete exercises focusing on MCQs and note-taking (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w5_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Reading Drill: 2 Passages focused on Matching Information & Matching Endings (Timed: 40 mins)",
+                  "estMinutes": 40,
+                  "id": "w5_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Writing Task 2: Write a response based on a reading passage (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w5_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Full Mock Test: Complete a full reading and listening test (Timed: 90 mins)",
+                  "estMinutes": 90,
+                  "id": "w5_t3"
+                }
+              ],
+              "milestone": "Assess integrated skills performance and identify strengths/weaknesses."
+            },
+            {
+              "weekNumber": 6,
+              "title": "Focused Revision and Error Analysis",
+              "focusModules": [
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Revise key concepts and analyze mistakes.",
+              "tasks": [
+                {
+                  "type": "practice",
+                  "label": "Mistake Bank Surgery: Re-attempt 5 recorded writing errors with root-cause analysis (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w6_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Speaking Practice: Record a 3-minute response on 'Future Goals' and analyze for fluency (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w6_t1"
+                },
+                {
+                  "type": "practice",
+                  "label": "Grammar Review: Focus on complex sentence structures (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w6_t2"
+                },
+                {
+                  "type": "mock",
+                  "label": "Mock Speaking Test: 10-minute practice with a partner, focusing on fluency and coherence (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w6_t3"
+                }
+              ],
+              "milestone": "Identify progress in writing and speaking through error analysis."
+            },
+            {
+              "weekNumber": 7,
+              "title": "Mock Test and Feedback",
+              "focusModules": [
+                "Listening",
+                "Reading",
+                "Writing",
+                "Speaking"
+              ],
+              "goal": "Simulate exam conditions and receive feedback.",
+              "tasks": [
+                {
+                  "type": "mock",
+                  "label": "Full Mock Test: Complete all modules under timed conditions (Timed: 180 mins)",
+                  "estMinutes": 180,
+                  "id": "w7_t0"
+                },
+                {
+                  "type": "practice",
+                  "label": "Feedback Review: Analyze mock test results and identify key areas for improvement (Timed: 60 mins)",
+                  "estMinutes": 60,
+                  "id": "w7_t1"
+                }
+              ],
+              "milestone": "Receive comprehensive feedback on mock test performance."
+            },
+            {
+              "weekNumber": 8,
+              "title": "Final Revision and Exam Strategy",
+              "focusModules": [
+                "All"
+              ],
+              "goal": "Consolidate knowledge and prepare for exam day.",
+              "tasks": [
+                {
+                  "type": "rest",
+                  "label": "Light Review: Go over key vocabulary and writing structures (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t0"
+                },
+                {
+                  "type": "rest",
+                  "label": "Mindset Preparation: Practice relaxation techniques and exam strategies (Timed: 30 mins)",
+                  "estMinutes": 30,
+                  "id": "w8_t1"
+                }
+              ],
+              "milestone": "Finalize exam strategies and ensure readiness."
+            }
+          ],
+          "examWeekAdvice": "Focus on light revision, maintain a positive mindset, and practice time management for each section during the exam."
+        },
+        "generated_from": {
+          "survey": {
+            "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",
+            "full_name": "PtcAudit QA",
+            "email": "ptcaudit2163013768@maxxspace.com",
+            "phone": "01700000000",
+            "whatsapp": "01700000000",
+            "exam_date": null,
+            "exam_purpose": "উচ্চশিক্ষার জন্য",
+            "target_country": "যুক্তরাজ্য (UK)",
+            "target_band": "7.5",
+            "taken_before": false,
+            "previous_band": null,
+            "self_rating": "মাঝারি",
+            "occupation": "ছাত্র/ছাত্রী",
+            "daily_study_hours": "১-২ ঘণ্টা",
+            "study_time_pref": "রাত",
+            "hardest_module": "রাইটিং",
+            "second_hardest_module": "স্পিকিং",
+            "weakness_details": [
+              "বাক্য গঠন ও গ্রামারে ভুল হয়"
+            ],
+            "speaking_partner": true,
+            "biggest_challenge": "Bolte giye atke jai",
+            "created_at": "2026-11-07T13:08:40.078Z",
+            "updated_at": "2026-11-07T13:08:40.078Z"
+          },
+          "performance": {
+            "latestBands": {
+              "reading": 0,
+              "listening": 0,
+              "writing": 2.5
+            },
+            "totalTestsCount": 7,
+            "mistakeStats": {
+              "listening": {
+                "count": 1,
+                "sampleTopics": [
+                  "mcq"
+                ]
+              },
+              "reading": {
+                "count": 40,
+                "sampleTopics": [
+                  "TFNG",
+                  "SUMMARY_COMPLETION",
+                  "MULTIPLE_CHOICE",
+                  "MATCHING_INFO",
+                  "MATCHING_ENDINGS",
+                  "SENTENCE_COMPLETION",
+                  "YNNG"
+                ]
+              },
+              "writing": {
+                "count": 0,
+                "sampleTopics": []
+              },
+              "speaking": {
+                "count": 0,
+                "sampleTopics": []
+              }
+            }
+          },
+          "generated_at": "2026-11-07T14:31:20.958Z"
+        },
+        "created_at": "2026-11-07T14:31:20.958Z"
+      },
       {
         "id": "8310bf8d-ff66-4aa8-91c2-1c89c252f8bc",
         "user_id": "e6fae782-9490-4625-a07b-7dc62cd62d0d",

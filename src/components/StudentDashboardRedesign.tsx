@@ -37,6 +37,7 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { useSupabase } from "../context/SupabaseContext";
 import { supabase } from "../lib/supabase";
+import { roundToIeltsBand, formatIeltsBand } from "../utils/leaderboardScoring";
 
 interface StudentDashboardRedesignProps {
   historicalScores: any[];
@@ -263,6 +264,7 @@ export default function StudentDashboardRedesign({
   }, [realRecentTests]);
 
   // Calculate 100% authentic latest band per module for 4 skills (Listening, Reading, Writing, Speaking)
+  // Filtering out any 0.0 or invalid incomplete draft tests
   const skillsBandScores = useMemo(() => {
     let latestListening: number | null = null;
     let latestReading: number | null = null;
@@ -274,6 +276,7 @@ export default function StudentDashboardRedesign({
       const name = (t.testName || "").toLowerCase();
       const score = Number(t.score);
       const validScore = isNaN(score) ? 0 : score;
+      if (validScore <= 0) return; // Skip 0 or invalid bands
 
       if ((mod.includes("listening") || name.includes("listening")) && latestListening === null) {
         latestListening = validScore;
@@ -286,6 +289,11 @@ export default function StudentDashboardRedesign({
       }
     });
 
+    const validCompletedTests = realRecentTests.filter((t) => {
+      const sc = Number(t.score);
+      return !isNaN(sc) && sc > 0;
+    });
+
     return {
       listening: latestListening !== null ? latestListening : 0,
       reading: latestReading !== null ? latestReading : 0,
@@ -295,17 +303,39 @@ export default function StudentDashboardRedesign({
       readingStr: (latestReading !== null ? latestReading : 0).toFixed(1),
       writingStr: (latestWriting !== null ? latestWriting : 0).toFixed(1),
       speakingStr: (latestSpeaking !== null ? latestSpeaking : 0).toFixed(1),
-      totalTestsCount: realRecentTests.length
+      totalTestsCount: validCompletedTests.length
     };
   }, [realRecentTests]);
 
-  // Overall Average Band Score out of 9.0 (average of all real attempts)
+  // Method 2: Real 4-Skills Latest Overall Band Score with official IELTS 0.5 rounding rule
   const realOverallAverageBand = useMemo(() => {
-    if (realRecentTests.length === 0) return "0.0";
-    const total = realRecentTests.reduce((acc, curr) => acc + (Number(curr.score) || 0), 0);
-    const avg = total / realRecentTests.length;
-    return avg.toFixed(1);
-  }, [realRecentTests]);
+    const activeSkills = [
+      skillsBandScores.listening,
+      skillsBandScores.reading,
+      skillsBandScores.writing,
+      skillsBandScores.speaking
+    ].filter((b) => b > 0);
+
+    if (activeSkills.length > 0) {
+      const sum = activeSkills.reduce((a, b) => a + b, 0);
+      const rawAvg = sum / activeSkills.length;
+      return formatIeltsBand(roundToIeltsBand(rawAvg));
+    }
+
+    // Fallback if no specific module label matched but has valid tests (> 0)
+    const validScores = realRecentTests
+      .map((t) => Number(t.score))
+      .filter((s) => !isNaN(s) && s > 0);
+
+    if (validScores.length > 0) {
+      const sum = validScores.reduce((a, b) => a + b, 0);
+      const rawAvg = sum / validScores.length;
+      return formatIeltsBand(roundToIeltsBand(rawAvg));
+    }
+
+    return "0.0";
+  }, [skillsBandScores, realRecentTests]);
+
 
   // Band 9.0 Tracker progress percentage (current average / target band) * 100 capped at 100
   const targetBandNum = useMemo(() => {

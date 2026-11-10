@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { checkIsAdmin } from "../utils/admin";
 import SoftwareLogo from "./SoftwareLogo";
+import { roundToIeltsBand, formatIeltsBand } from "../utils/leaderboardScoring";
 import { 
   Crown,
   BookOpen, 
@@ -466,11 +467,63 @@ export default function Dashboard({
   const [searchQuery, setSearchQuery] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
 
-  // Score stats calculations
-  const completedMocksCount = historicalScores.length;
-  const averageBand = historicalScores.length > 0 
-    ? (historicalScores.reduce((acc, score) => acc + (score.band_score || 0), 0) / historicalScores.length).toFixed(1) 
-    : "0.0";
+  // Score stats calculations (Method 2: 4-Skills Latest Overall Band Score + Official IELTS Rounding)
+  const { averageBand, completedMocksCount } = useMemo(() => {
+    if (!historicalScores || historicalScores.length === 0) {
+      return { averageBand: "0.0", completedMocksCount: 0 };
+    }
+
+    const validScores = historicalScores.filter((s: any) => {
+      const b = parseFloat(String(s.band_score ?? s.band ?? s.score ?? "0"));
+      return !isNaN(b) && b > 0;
+    });
+
+    if (validScores.length === 0) {
+      return { averageBand: "0.0", completedMocksCount: 0 };
+    }
+
+    // Find latest valid score for each of the 4 skills (Listening, Reading, Writing, Speaking)
+    let latestListening: number | null = null;
+    let latestReading: number | null = null;
+    let latestWriting: number | null = null;
+    let latestSpeaking: number | null = null;
+
+    validScores.forEach((s: any) => {
+      const mod = String(s.module || s.attempt_type || s.test_name || "").toLowerCase();
+      const b = parseFloat(String(s.band_score ?? s.band ?? s.score ?? "0"));
+      if (isNaN(b) || b <= 0) return;
+
+      if (mod.includes("listen") && latestListening === null) {
+        latestListening = b;
+      } else if (mod.includes("read") && latestReading === null) {
+        latestReading = b;
+      } else if (mod.includes("writ") && latestWriting === null) {
+        latestWriting = b;
+      } else if (mod.includes("speak") && latestSpeaking === null) {
+        latestSpeaking = b;
+      }
+    });
+
+    const activeSkills = [latestListening, latestReading, latestWriting, latestSpeaking].filter(
+      (val): val is number => val !== null && val > 0
+    );
+
+    let rawAvg = 0;
+    if (activeSkills.length > 0) {
+      rawAvg = activeSkills.reduce((acc, curr) => acc + curr, 0) / activeSkills.length;
+    } else {
+      rawAvg = validScores.reduce((acc, s: any) => {
+        const b = parseFloat(String(s.band_score ?? s.band ?? s.score ?? "0"));
+        return acc + b;
+      }, 0) / validScores.length;
+    }
+
+    const rounded = roundToIeltsBand(rawAvg);
+    return {
+      averageBand: formatIeltsBand(rounded),
+      completedMocksCount: validScores.length
+    };
+  }, [historicalScores]);
 
   const handleNavClick = (id: string) => {
     const targetId = id;
@@ -2623,8 +2676,8 @@ export default function Dashboard({
             candidateEmail={user?.email || "student@ptcielts.com"}
             onSuccess={(detail) => {
               setManualSuccessDetail(detail);
-              setUnlockSuccessMessage(`আপনার বিকাশ TrxID (${detail.txn}) সফলভাবে পর্যালোচনার জন্য জমা হয়েছে!`);
-              setTimeout(() => setUnlockSuccessMessage(null), 8000);
+              setUnlockSuccessMessage(`আপনার বিকাশ TrxID (${detail.txn}) সফলভাবে জমা হয়েছে! সর্বোচ্চ ২৪ ঘণ্টার মধ্যে ভেরিফাই করে প্রিমিয়াম এক্সেস কনফার্ম করা হবে।`);
+              setTimeout(() => setUnlockSuccessMessage(null), 10000);
             }}
           />
         )}

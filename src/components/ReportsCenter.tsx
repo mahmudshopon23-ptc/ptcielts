@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import { roundToIeltsBand, formatIeltsBand } from "../utils/leaderboardScoring";
 import { 
   Award, 
   Activity, 
@@ -196,11 +197,63 @@ export default function ReportsCenter({
     setCalculatedResult(res);
   }, [listeningRaw, readingRaw, writingEst, speakingEst]);
 
-  // General computed stats
-  const completedMocks = displayScores.length;
-  const averageBand = completedMocks > 0 
-    ? (displayScores.reduce((acc, score) => acc + (parseFloat(score.band_score || score.band) || 0), 0) / completedMocks).toFixed(1) 
-    : "0.0";
+  // General computed stats (Method 2: 4-Skills Latest Overall Band Score + Official IELTS Rounding)
+  const { averageBand, completedMocks } = useMemo(() => {
+    if (!displayScores || displayScores.length === 0) {
+      return { averageBand: "0.0", completedMocks: 0 };
+    }
+
+    const validScores = displayScores.filter((s: any) => {
+      const b = parseFloat(String(s.band_score ?? s.band ?? s.score ?? "0"));
+      return !isNaN(b) && b > 0;
+    });
+
+    if (validScores.length === 0) {
+      return { averageBand: "0.0", completedMocks: 0 };
+    }
+
+    // Find latest valid score for each of the 4 skills (Listening, Reading, Writing, Speaking)
+    let latestListening: number | null = null;
+    let latestReading: number | null = null;
+    let latestWriting: number | null = null;
+    let latestSpeaking: number | null = null;
+
+    validScores.forEach((s: any) => {
+      const mod = String(s.module || s.attempt_type || s.test_name || "").toLowerCase();
+      const b = parseFloat(String(s.band_score ?? s.band ?? s.score ?? "0"));
+      if (isNaN(b) || b <= 0) return;
+
+      if (mod.includes("listen") && latestListening === null) {
+        latestListening = b;
+      } else if (mod.includes("read") && latestReading === null) {
+        latestReading = b;
+      } else if (mod.includes("writ") && latestWriting === null) {
+        latestWriting = b;
+      } else if (mod.includes("speak") && latestSpeaking === null) {
+        latestSpeaking = b;
+      }
+    });
+
+    const activeSkills = [latestListening, latestReading, latestWriting, latestSpeaking].filter(
+      (val): val is number => val !== null && val > 0
+    );
+
+    let rawAvg = 0;
+    if (activeSkills.length > 0) {
+      rawAvg = activeSkills.reduce((acc, curr) => acc + curr, 0) / activeSkills.length;
+    } else {
+      rawAvg = validScores.reduce((acc, s: any) => {
+        const b = parseFloat(String(s.band_score ?? s.band ?? s.score ?? "0"));
+        return acc + b;
+      }, 0) / validScores.length;
+    }
+
+    const rounded = roundToIeltsBand(rawAvg);
+    return {
+      averageBand: formatIeltsBand(rounded),
+      completedMocks: validScores.length
+    };
+  }, [displayScores]);
 
   if (activeNav === "reports_performance") {
     return (

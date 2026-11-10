@@ -8,7 +8,9 @@ import {
   MessageCircle, 
   UploadCloud, 
   Trash2, 
-  ImageIcon 
+  ImageIcon,
+  Clock,
+  ShieldCheck
 } from "lucide-react";
 import { BKASH_CONFIG } from "../constants/payment";
 
@@ -24,7 +26,7 @@ interface BkashPaymentModalProps {
   userId?: string;
   candidateName?: string;
   candidateEmail?: string;
-  onSuccess?: (detail: { txn: string; planName: string; amount: number }) => void;
+  onSuccess?: (detail: { txn: string; planName: string; amount: number; senderNumber?: string }) => void;
 }
 
 export default function BkashPaymentModal({
@@ -45,7 +47,7 @@ export default function BkashPaymentModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
-  const [successDetail, setSuccessDetail] = useState<{ txn: string; planName: string; amount: number } | null>(null);
+  const [successDetail, setSuccessDetail] = useState<{ txn: string; planName: string; amount: number; senderNumber?: string } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -120,7 +122,8 @@ export default function BkashPaymentModal({
       const detail = {
         txn: cleanTxn,
         planName: selectedPlan.name,
-        amount: selectedPlan.price
+        amount: selectedPlan.price,
+        senderNumber: senderNumber.trim() || undefined
       };
       setSuccessDetail(detail);
       setIsSuccess(true);
@@ -170,40 +173,97 @@ export default function BkashPaymentModal({
         {/* Content Body */}
         <div className="p-5 space-y-4 overflow-y-auto flex-1">
           
-          {/* Success View */}
+          {/* Success View — Clean, Minimalistic & Clear 24-Hour Confirmation Card */}
           {isSuccess ? (
-            <div className="py-6 text-center space-y-3.5">
-              <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800">
-                <CheckCircle2 className="w-6 h-6 stroke-[2.2]" />
+            <div className="py-1 text-center space-y-3.5">
+              
+              {/* Status Icon */}
+              <div className="w-11 h-11 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-450 flex items-center justify-center mx-auto border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs">
+                <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />
               </div>
 
               <div className="space-y-1">
-                <h4 className="text-sm font-bold text-stone-900 dark:text-white">
-                  রিকোয়েস্ট সফলভাবে জমা হয়েছে
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                  <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                  <span>ম্যানুয়াল ভেরিফিকেশন চলছে</span>
+                </div>
+                <h4 className="text-sm font-bold text-stone-900 dark:text-white pt-0.5">
+                  পেমেন্ট রিকোয়েস্ট সফলভাবে জমা হয়েছে
                 </h4>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 max-w-xs mx-auto leading-relaxed">
-                  আপনার TrxID <strong className="font-mono text-stone-800 dark:text-stone-200">{successDetail?.txn}</strong> ভেরিফিকেশনের জন্য গ্রহণ করা হয়েছে। সাধারণত ৫–১৫ মিনিটের মধ্যে প্রো এক্সেস চালু হয়ে যায়।
+              </div>
+
+              {/* 24-Hour Confirmation Notice */}
+              <div className="p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/60 text-left space-y-1.5">
+                <div className="flex items-center gap-1.5 text-blue-900 dark:text-blue-200 font-bold text-xs">
+                  <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                  <span>সর্বোচ্চ ২৪ ঘণ্টার মধ্যে অ্যাকাউন্ট কনফার্ম করা হবে</span>
+                </div>
+                <p className="text-[11px] text-blue-800/90 dark:text-blue-300/90 leading-relaxed">
+                  যেহেতু এটি একটি ম্যানুয়াল বিকাশ ট্রানজেকশন, আমাদের টিম আপনার পাঠানো তথ্য যাচাই করে <strong>সর্বোচ্চ ২৪ ঘণ্টার ভেতরে</strong> অর্ডার কনফার্ম করবে এবং আপনার অ্যাকাউন্টে প্রিমিয়াম এক্সেস চালু করে দেওয়া হবে।
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 text-[11px] space-y-1.5 text-left">
-                <div className="flex justify-between">
-                  <span className="text-stone-500">প্ল্যান:</span>
+              {/* Submitted Details Receipt Card */}
+              <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 text-[11px] space-y-2 text-left">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 pb-1 border-b border-stone-200/70 dark:border-stone-700/70">
+                  জমা দেওয়া তথ্যের রসিদ
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-stone-500 dark:text-stone-400">প্ল্যান:</span>
                   <span className="font-semibold text-stone-800 dark:text-stone-200">{successDetail?.planName}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-stone-500">টাকার পরিমাণ:</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-stone-500 dark:text-stone-400">টাকার পরিমাণ:</span>
                   <span className="font-mono font-bold text-stone-900 dark:text-white">৳{successDetail?.amount}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-stone-500 dark:text-stone-400">Transaction ID:</span>
+                  <span className="font-mono font-bold text-stone-900 dark:text-white bg-stone-200/80 dark:bg-stone-700 px-1.5 py-0.5 rounded text-[10px] tracking-wider">
+                    {successDetail?.txn}
+                  </span>
+                </div>
+                {successDetail?.senderNumber && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-stone-500 dark:text-stone-400">প্রেরক বিকাশ নম্বর:</span>
+                    <span className="font-mono text-stone-800 dark:text-stone-200">{successDetail.senderNumber}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center pt-1 border-t border-stone-200/70 dark:border-stone-700/70">
+                  <span className="text-stone-500 dark:text-stone-400">অর্ডার স্ট্যাটাস:</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400 text-[10px]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    যাচাইকরণাধীন (Pending Verification)
+                  </span>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full py-2.5 px-4 bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900 rounded-xl text-xs font-semibold transition cursor-pointer"
-              >
-                ড্যাশবোর্ডে ফিরে যান
-              </button>
+              {/* Informational Guidance */}
+              <p className="text-[10.5px] text-stone-500 dark:text-stone-400 leading-relaxed px-1">
+                আপনার আর কিছু করার প্রয়োজন নেই। যাচাই সম্পন্ন হওয়ামাত্রই ড্যাশবোর্ডে স্বয়ংক্রিয়ভাবে প্রিমিয়াম ফিচারসমূহ আনলক হয়ে যাবে।
+              </p>
+
+              {/* Action Buttons */}
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full py-2.5 px-4 bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900 rounded-xl text-xs font-semibold transition cursor-pointer shadow-2xs"
+                >
+                  ঠিক আছে, ড্যাশবোর্ডে ফিরে যান
+                </button>
+
+                <a
+                  href={`https://wa.me/8801854290006?text=${encodeURIComponent(
+                    `Hello PTC IELTS, I have submitted a manual bKash payment for verification.\n\nPlan: ${successDetail?.planName}\nAmount: ৳${successDetail?.amount}\nTrxID: ${successDetail?.txn}${successDetail?.senderNumber ? `\nSender: ${successDetail.senderNumber}` : ""}\n\nPlease confirm my premium access.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2 px-3 bg-stone-100 hover:bg-stone-200/80 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-300 rounded-xl text-[11px] font-medium transition cursor-pointer flex items-center justify-center gap-1.5 border border-stone-200 dark:border-stone-700"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>জরুরি প্রয়োজনে WhatsApp সাপোর্ট (+8801854290006)</span>
+                </a>
+              </div>
             </div>
           ) : (
             <>
@@ -432,15 +492,15 @@ export default function BkashPaymentModal({
 
               {/* Minimal Footer Support */}
               <div className="pt-2 border-t border-stone-150 dark:border-stone-800 flex items-center justify-between text-[10px] text-stone-400">
-                <span>ভেরিফিকেশন: ৫–১৫ মিনিট</span>
+                <span>ভেরিফিকেশন: সর্বোচ্চ ২৪ ঘণ্টা</span>
                 <a
-                  href="https://wa.me/8801703423364?text=Hello%20PTC%20IELTS%20Support,%20I%20have%20submitted%20a%20bKash%20payment"
+                  href="https://wa.me/8801854290006?text=Hello%20PTC%20IELTS%20Support,%20I%20have%20submitted%20a%20bKash%20payment"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-stone-500 dark:text-stone-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition flex items-center gap-1"
                 >
                   <MessageCircle className="w-3 h-3" />
-                  <span>WhatsApp সাহায্য</span>
+                  <span>WhatsApp সাহায্য (+8801854290006)</span>
                 </a>
               </div>
             </>
