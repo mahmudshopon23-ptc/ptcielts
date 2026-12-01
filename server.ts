@@ -8268,6 +8268,10 @@ async function startServer() {
       etag: true
     }));
     app.get("*", (req, res) => {
+      const isRootRoute = req.path === "/" || req.path === "/index.html";
+      if (!isRootRoute) {
+        res.status(404);
+      }
       const indexPath = path.join(distPath, "index.html");
       if (fs.existsSync(indexPath)) {
         res.sendFile(indexPath);

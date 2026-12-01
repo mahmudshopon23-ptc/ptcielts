@@ -47,15 +47,23 @@ export const authService = {
   },
 
   /**
-   * Email & Password Sign Up (with full name and optional default values)
+   * Email & Password Sign Up (with full name, mobile, and optional metadata)
    */
-  async signUpWithEmailAndPassword(email: string, password: string, fullName: string) {
+  async signUpWithEmailAndPassword(
+    email: string,
+    password: string,
+    fullName: string,
+    mobile?: string,
+    extraData?: Record<string, any>
+  ) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
           full_name: fullName,
+          ...(mobile ? { mobile, mobile_number: mobile } : {}),
+          ...extraData,
         },
       },
     });

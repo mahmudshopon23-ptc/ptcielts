@@ -101,7 +101,7 @@ export default function TopNavbar({
             <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
               PTC IELTS
             </span>
-            <span className="text-[10px] font-semibold text-slate-400 tracking-wider uppercase -mt-0.5">
+            <span className="text-[12px] sm:text-xs font-semibold text-slate-400 tracking-wider uppercase -mt-0.5">
               Academy
             </span>
           </div>
@@ -484,6 +484,7 @@ export default function TopNavbar({
           {/* Dark Mode Toggle */}
           <button
             onClick={() => setDarkMode(!darkMode)}
+            aria-label="Toggle dark mode"
             className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all duration-200 cursor-pointer"
             title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >

@@ -53,9 +53,17 @@ interface SupabaseContextType {
   saveProgress: (progress: ProgressData) => Promise<void>;
   fetchProgress: (testId: number, attemptType?: "individual" | "full_mock", moduleName?: string, fullMockId?: number) => Promise<ProgressData | null>;
   updateProfileName: (name: string) => Promise<void>;
-  signInWithEmail: (email: string, name: string, mobileNumber?: string, targetBand?: string, examDate?: string) => Promise<any>;
+  signInWithEmail: (
+    email: string,
+    name: string,
+    mobileNumber?: string,
+    targetBand?: string,
+    examDate?: string,
+    password?: string,
+    isSignUpMode?: boolean
+  ) => Promise<any>;
   signInWithPassword: (email: string, password: string) => Promise<any>;
-  signUpWithEmail: (email: string, password: string, fullName: string) => Promise<any>;
+  signUpWithEmail: (email: string, password: string, fullName: string, mobile?: string) => Promise<any>;
   sendPasswordReset: (email: string) => Promise<void>;
   upgradeSubscription: (plan: string) => Promise<void>;
   unlockFreeTest: (testId: number) => Promise<void>;
@@ -347,7 +355,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             localStorage.setItem("ielts_candidate_name", dispName);
             localStorage.setItem("ielts_local_user_email", userEmail);
             
-            let resolvedMobile = meta.mobile_number || "";
+            let resolvedMobile = (userProfile as any)?.mobile_number || meta.mobile_number || meta.mobile || "";
             if (!resolvedMobile) {
               try {
                 const pending = sessionStorage.getItem("ptc_pending_mobile");
@@ -436,15 +444,17 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         if (!userProfile && active) {
           try {
+            const metaMobile = session.user.user_metadata?.mobile_number || session.user.user_metadata?.mobile;
             await supabase.from("profiles").upsert({
               id: userId,
               email: userEmail,
               full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || "IELTS Candidate",
+              ...(metaMobile ? { mobile_number: metaMobile } : {}),
               role: "student",
               plan: "Free",
               free_mock_used: false,
               subscription_status: "free"
-            });
+            } as any);
             userProfile = await authService.getUserProfile(userId);
           } catch (e) {
             console.error("Supabase profile setup failed in onAuthStateChange:", e);
@@ -461,7 +471,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           localStorage.setItem("ielts_candidate_name", dispName);
           localStorage.setItem("ielts_local_user_email", userEmail);
 
-          let resolvedMobile = meta.mobile_number || "";
+          let resolvedMobile = (userProfile as any)?.mobile_number || meta.mobile_number || meta.mobile || "";
           if (!resolvedMobile) {
             try {
               const pending = sessionStorage.getItem("ptc_pending_mobile");
@@ -598,63 +608,69 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   /**
-   * Sign in / sign up using email & password
+   * Sign in / sign up using Supabase Auth (email & password)
    */
   const signInWithEmail = async (
-    email: string, 
-    name: string, 
-    mobile?: string, 
-    band?: string, 
-    dateStr?: string, 
+    email: string,
+    name: string,
+    mobile?: string,
+    band?: string,
+    dateStr?: string,
     password?: string,
     isSignUpMode: boolean = false
   ) => {
     setAuthLoading(true);
     try {
       const cleanEmail = email.trim().toLowerCase();
+      const cleanPassword = password ? password.trim() : "";
 
-      // Password checking and persistence
-      const storedPwdKey = `ielts_user_pwd_${cleanEmail}`;
-      const existingPwd = localStorage.getItem(storedPwdKey);
-
-      if (!isSignUpMode && existingPwd) {
-        if (password && password.trim() !== existingPwd) {
-          throw new Error("Incorrect password for this account. Please verify your password.");
-        }
-      } else if (isSignUpMode && password && password.trim().length >= 6) {
-        localStorage.setItem(storedPwdKey, password.trim());
+      if (!cleanPassword || cleanPassword.length < 6) {
+        throw new Error("Password must be at least 6 characters.");
       }
 
-      const accountPassword = password && password.trim().length >= 4 
-        ? password.trim() 
-        : (existingPwd || `PtcIeltsSecure_${cleanEmail.replace(/[^a-zA-Z0-9]/g, "")}_2026`);
-      
       let finalUser: any = null;
-      try {
-        // Attempt login first
-        const data = await authService.signInWithEmailAndPassword(cleanEmail, accountPassword);
+      let activeSession: any = null;
+
+      if (isSignUpMode) {
+        const extraData: Record<string, any> = {};
+        if (band) extraData.target_band = band;
+        if (dateStr) extraData.exam_date = dateStr;
+
+        const data = await authService.signUpWithEmailAndPassword(
+          cleanEmail,
+          cleanPassword,
+          name,
+          mobile,
+          extraData
+        );
         finalUser = data.user;
-      } catch (err: any) {
-        // If user not found or invalid credentials on initial attempt, sign them up with the set password
-        if (err.message?.includes("Invalid login credentials") || err.status === 400 || err.message?.includes("User not found")) {
-          try {
-            const data = await authService.signUpWithEmailAndPassword(cleanEmail, accountPassword, name);
-            finalUser = data.user;
-          } catch (signUpErr: any) {
-            if (err.message?.includes("Invalid login credentials") && password) {
-              throw new Error("Incorrect password or invalid credentials for existing account.");
-            }
-            throw signUpErr;
-          }
-        } else {
-          throw err;
-        }
+        activeSession = data.session;
+      } else {
+        const data = await authService.signInWithEmailAndPassword(cleanEmail, cleanPassword);
+        finalUser = data.user;
+        activeSession = data.session;
       }
 
-      // Update user details in Supabase Auth and fetch database profile
-      if (finalUser) {
-        const updateData: any = { full_name: name };
+      const { data: { session } } = await supabase.auth.getSession();
+      const verifiedSession = activeSession || session;
+
+      if (!verifiedSession) {
+        if (isSignUpMode && finalUser) {
+          throw new Error("Account created! Please check your email to verify your account before signing in.");
+        }
+        throw new Error("Authentication failed. No active session was established.");
+      }
+
+      const { data: { user: verifiedUser } } = await supabase.auth.getUser();
+      const authedUser = verifiedUser || finalUser || verifiedSession.user;
+
+      if (authedUser) {
+        const updateData: any = {};
+        if (isSignUpMode && name) {
+          updateData.full_name = name;
+        }
         if (mobile) {
+          updateData.mobile = mobile;
           updateData.mobile_number = mobile;
           setMobileNumberState(mobile);
           localStorage.setItem("ielts_mobile_number", mobile);
@@ -669,10 +685,18 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           setExamDateState(dateStr);
           localStorage.setItem("ielts_exam_date", dateStr);
         }
-        await supabase.auth.updateUser({ data: updateData });
+        if (Object.keys(updateData).length > 0) {
+          await supabase.auth.updateUser({ data: updateData });
+        }
 
-        const userId = finalUser.id;
-        const userEmail = finalUser.email || cleanEmail;
+        const userId = authedUser.id;
+        const userEmail = authedUser.email || cleanEmail;
+        const resolvedName =
+          (isSignUpMode ? name : "") ||
+          authedUser.user_metadata?.full_name ||
+          authedUser.user_metadata?.name ||
+          name ||
+          "IELTS Candidate";
 
         let userProfile = await authService.getUserProfile(userId);
         if (!userProfile) {
@@ -680,12 +704,13 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             await supabase.from("profiles").upsert({
               id: userId,
               email: userEmail,
-              full_name: name || "IELTS Candidate",
+              full_name: resolvedName,
+              ...(mobile ? { mobile_number: mobile } : {}),
               role: "student",
               plan: "Free",
               free_mock_used: false,
               subscription_status: "free"
-            });
+            } as any);
             userProfile = await authService.getUserProfile(userId);
           } catch (pErr) {
             console.error("Profile setup failed in signInWithEmail:", pErr);
@@ -699,24 +724,25 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           setProfile(userProfile);
         }
 
+        const displayCandidateName = userProfile?.full_name || resolvedName || userEmail.split("@")[0];
         setIsGuestMode(false);
-        setCandidateNameState(name || userProfile?.full_name || userEmail.split("@")[0]);
-        localStorage.setItem("ielts_candidate_name", name || userProfile?.full_name || userEmail.split("@")[0]);
+        setCandidateNameState(displayCandidateName);
+        localStorage.setItem("ielts_candidate_name", displayCandidateName);
         localStorage.setItem("ielts_local_user_email", userEmail);
 
         setUser({
           uid: userId,
-          displayName: name || userProfile?.full_name || userEmail.split("@")[0],
+          displayName: displayCandidateName,
           isAnonymous: false,
           email: userEmail,
-          photoURL: userProfile?.avatar_url || finalUser.user_metadata?.avatar_url || null,
+          photoURL: userProfile?.avatar_url || authedUser.user_metadata?.avatar_url || null,
           subscriptionStatus: isAdminAcc ? "premium" : (userProfile?.subscription_status === "active" ? (userProfile?.plan?.toLowerCase() || "premium") : "free"),
           unlocked_test_id: 1,
           role: userRole
         });
       }
 
-      return finalUser;
+      return authedUser;
     } catch (e: any) {
       console.warn("signInWithEmail error:", e);
       throw e;
@@ -744,10 +770,10 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   /**
    * Real Email & Password Sign Up
    */
-  const signUpWithEmail = async (email: string, password: string, fullName: string) => {
+  const signUpWithEmail = async (email: string, password: string, fullName: string, mobile?: string) => {
     setAuthLoading(true);
     try {
-      const data = await authService.signUpWithEmailAndPassword(email, password, fullName);
+      const data = await authService.signUpWithEmailAndPassword(email, password, fullName, mobile);
       return data.user;
     } catch (err) {
       console.error("signUpWithEmail failed:", err);

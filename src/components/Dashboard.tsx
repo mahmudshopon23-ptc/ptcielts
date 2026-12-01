@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { checkIsAdmin } from "../utils/admin";
 import SoftwareLogo from "./SoftwareLogo";
 import { roundToIeltsBand, formatIeltsBand } from "../utils/leaderboardScoring";
@@ -32,8 +32,6 @@ import {
   FileCheck,
   Lock,
   Unlock,
-  Eye,
-  EyeOff,
   Mail,
   Phone,
   Coins,
@@ -88,6 +86,7 @@ import RoadmapView from "./roadmap/RoadmapView";
 import PremiumFeatureGate from "./PremiumFeatureGate";
 import TopNavbar from "./TopNavbar";
 import BkashPaymentModal from "./BkashPaymentModal";
+import AuthModal from "./AuthModal";
 import { PaymentMethodLogo, BkashBadge } from "./BkashBadge";
 import { BKASH_CONFIG } from "../constants/payment";
 import { getListeningShortFormatted } from "../data/listeningData";
@@ -291,8 +290,6 @@ export default function Dashboard({
     user, 
     profile,
     authLoading,
-    signIn,
-    signInWithEmail, 
     upgradeSubscription, 
     unlockFreeTest, 
     signOut,
@@ -552,7 +549,6 @@ export default function Dashboard({
   const [paymentStep, setPaymentStep] = useState<"methods" | "success" | "manual_bkash">("manual_bkash");
   const [paymentMethod, setPaymentMethod] = useState<"bkash">("bkash");
   const [mobileWalletNumber, setMobileWalletNumber] = useState("");
-  const [paymentPin, setPaymentPin] = useState("");
   const [paymentError, setPaymentError] = useState("");
   const [paymentLoading, setPaymentLoading] = useState(false);
 
@@ -570,70 +566,22 @@ export default function Dashboard({
   const [adminActionLoading, setAdminActionLoading] = useState<string | null>(null);
   const [adminMessage, setAdminMessage] = useState("");
 
-  const [authEmail, setAuthEmail] = useState("");
   const [authName, setAuthName] = useState("");
   const [authMobile, setAuthMobile] = useState("");
-  const [authTargetBand, setAuthTargetBand] = useState("7.5");
-  const [authExamDate, setAuthExamDate] = useState("");
   const [authError, setAuthError] = useState("");
   const [authIsLoading, setAuthIsLoading] = useState(false);
-
-  const handleGatedLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!authEmail.trim() || !authName.trim() || !authMobile.trim() || !authTargetBand || !authExamDate) {
-      setAuthError("All registration fields are required to secure your student workspace.");
-      return;
-    }
-    setAuthIsLoading(true);
-    setAuthError("");
-    try {
-      await signInWithEmail(authEmail, authName, authMobile, authTargetBand, authExamDate);
-    } catch (err: any) {
-      const errMsg = err?.message || "";
-      if (errMsg.includes("security purposes") || errMsg.includes("rate limit") || errMsg.includes("after")) {
-        setAuthError("Auth rate limit exceeded: Please wait a moment before trying again.");
-      } else {
-        setAuthError(errMsg || "Verification failed. Please check your credentials.");
-      }
-    } finally {
-      setAuthIsLoading(false);
-    }
-  };
 
   const [showFreeUnlockConfirmId, setShowFreeUnlockConfirmId] = useState<number | null>(null);
   const [unlockSuccessMessage, setUnlockSuccessMessage] = useState("");
 
-  const [authSubTab, setAuthSubTab] = useState<"login" | "signup">("login");
-  const [authModeTab, setAuthModeTab] = useState<"gmail" | "email" | "phone">("gmail");
-  const [showGoogleChooser, setShowGoogleChooser] = useState(false);
-  const [showCustomGoogleInput, setShowCustomGoogleInput] = useState(false);
-  const [customGoogleEmail, setCustomGoogleEmail] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
-  const [showAuthPassword, setShowAuthPassword] = useState(false);
+  const handleCloseAuthModal = useCallback(() => {
+    setShowAuthModal(false);
+  }, []);
 
-  const handleSelectGoogleAccount = async (email: string, name: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-
-    let effectivePassword = authPassword.trim();
-    if (!effectivePassword || effectivePassword.length < 6) {
-      effectivePassword = "ptc_google_student_pass";
-      setAuthPassword("ptc_google_student_pass");
-    }
-
-    setAuthIsLoading(true);
-    setAuthError("");
-    try {
-      await signInWithEmail(email, name, undefined, undefined, undefined, effectivePassword, authSubTab === "signup");
-      setUnlockSuccessMessage(`Successfully authenticated as ${email}!`);
-      setShowAuthModal(false);
-      setShowGoogleChooser(false);
-      setTimeout(() => setUnlockSuccessMessage(""), 5000);
-    } catch (err: any) {
-      setAuthError(err?.message || "Failed to authenticate selected account.");
-    } finally {
-      setAuthIsLoading(false);
-    }
-  };
+  const handleAuthSuccess = useCallback((message: string) => {
+    setUnlockSuccessMessage(message);
+    setTimeout(() => setUnlockSuccessMessage(""), 5000);
+  }, []);
 
   const userPlan = (user?.subscriptionStatus || profile?.plan || "").toLowerCase();
   const isPremium = isAdmin || Boolean(
@@ -1012,7 +960,7 @@ export default function Dashboard({
       </AnimatePresence>
 
       {/* Main Workspace Frame */}
-      <main className="flex-1 min-w-0 flex flex-col h-screen relative overflow-y-auto overflow-x-hidden">
+      <main id="main-content" className="flex-1 min-w-0 flex flex-col h-screen relative overflow-y-auto overflow-x-hidden">
         
         {/* Premium Sticky Top Navigation Header matching screenshot */}
         <TopNavbar
@@ -2208,295 +2156,11 @@ export default function Dashboard({
       </main>
 
         {/* ================= ULTRA-CLEAN MINIMALIST AUTHENTICATION MODAL ================= */}
-        <AnimatePresence>
-          {showAuthModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              {/* Backdrop */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setShowAuthModal(false)}
-                className="absolute inset-0 bg-stone-950/60 backdrop-blur-sm"
-              />
-              
-              {/* Modal Body */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: 12 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="relative bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl overflow-hidden text-left"
-              >
-                {/* Subtle top glow */}
-                <div className="absolute -top-12 left-1/2 -translate-x-1/2 h-24 w-48 bg-blue-500/10 dark:bg-blue-400/5 rounded-full blur-2xl pointer-events-none"></div>
-                
-                {/* Close Button */}
-                <button
-                  onClick={() => setShowAuthModal(false)}
-                  className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 hover:text-stone-600 transition cursor-pointer"
-                  aria-label="Close"
-                >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-
-                <div className="space-y-6">
-                  {/* Header */}
-                  <div className="text-center space-y-2">
-                    <div className="inline-flex h-12 w-12 rounded-2xl bg-stone-100 dark:bg-stone-800 items-center justify-center border border-stone-200 dark:border-stone-700 p-0.5 shadow-xs overflow-hidden mx-auto">
-                      <SoftwareLogo className="h-full w-full object-cover rounded-[14px]" />
-                    </div>
-                    <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100 tracking-tight font-sans">
-                      {authSubTab === "signup" ? "Create Account" : "Welcome Back"}
-                    </h3>
-                    <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto leading-relaxed">
-                      {authSubTab === "signup" 
-                        ? "Sign up with Gmail or email to unlock your 1 Free Mock Test."
-                        : "Sign in with Gmail or email to access your mock tests and scores."}
-                    </p>
-                  </div>
-
-                  {authError && (
-                    <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 rounded-xl text-xs text-rose-600 dark:text-rose-400 font-medium leading-normal text-center animate-fade-in">
-                      {authError}
-                    </div>
-                  )}
-
-                  {/* Top Level Mode Choice: Google / Gmail Fast Auth or Form */}
-                  <div className="space-y-4">
-                    {/* Primary Google / Gmail OAuth Button */}
-                    <button
-                      type="button"
-                      disabled={authIsLoading}
-                      onClick={async () => {
-                        setAuthIsLoading(true);
-                        setAuthError("");
-                        try {
-                          if (authMobile.trim()) {
-                            try {
-                              sessionStorage.setItem("ptc_pending_mobile", authMobile.trim());
-                            } catch (e) {}
-                          }
-                          await signIn();
-                          setShowAuthModal(false);
-                        } catch (err: any) {
-                          setAuthError(err?.message || "Google Sign-In failed. Please try again.");
-                        } finally {
-                          setAuthIsLoading(false);
-                        }
-                      }}
-                      className="w-full py-3 px-4 bg-stone-50 hover:bg-stone-100 dark:bg-stone-800/60 dark:hover:bg-stone-800 border border-stone-250 dark:border-stone-700/80 text-stone-800 dark:text-stone-200 rounded-2xl text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-3 shadow-2xs hover:shadow-xs active:scale-[0.99]"
-                    >
-                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
-                        <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.67 1.47 15.02 1 12 1 7.35 1 3.4 3.65 1.55 7.5l3.87 3C6.35 7.37 9.01 5.04 12 5.04z" />
-                        <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.35H12v4.45h6.44c-.28 1.47-1.11 2.71-2.36 3.55l3.66 2.84c2.14-1.97 3.39-4.88 3.39-8.49z" />
-                        <path fill="#FBBC05" d="M5.42 10.5C5.15 11.3 5 12.14 5 13s.15 1.7.42 2.5l-3.87 3C.57 16.7 0 14.92 0 13s.57-3.7 1.55-5.5l3.87 3z" />
-                        <path fill="#34A853" d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.66-2.84c-1.01.68-2.32 1.09-4.27 1.09-3 0-5.65-2.33-6.55-5.46L1.58 15.8C3.42 19.65 7.37 23 12 23z" />
-                      </svg>
-                      <span>Continue with Google / Gmail</span>
-                    </button>
-
-                    {/* Minimalist Divider */}
-                    <div className="relative flex items-center justify-center py-1">
-                      <div className="border-t border-stone-200 dark:border-stone-800 w-full"></div>
-                      <span className="bg-white dark:bg-stone-900 px-3 text-[11px] text-stone-400 font-medium absolute">or continue with email</span>
-                    </div>
-
-                    {/* Email / Password Form */}
-                    <form 
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        const cleanEmail = authEmail.trim().toLowerCase();
-
-                        if (!authEmail.trim()) {
-                          setAuthError("Please enter your email address.");
-                          return;
-                        }
-                        if (authSubTab === "signup") {
-                          if (!authName.trim()) {
-                            setAuthError("Please enter your full name.");
-                            return;
-                          }
-                          const cleanMobile = authMobile.trim();
-                          const bdPhoneRegex = /^01[3-9]\d{8}$/;
-                          if (!cleanMobile) {
-                            setAuthError("Please enter your mobile number.");
-                            return;
-                          }
-                          if (!bdPhoneRegex.test(cleanMobile)) {
-                            setAuthError("Please enter a valid 11-digit mobile number (e.g. 017XXXXXXXX).");
-                            return;
-                          }
-                        }
-                        if (!authPassword.trim() || authPassword.trim().length < 6) {
-                          setAuthError("Password must be at least 6 characters.");
-                          return;
-                        }
-
-                        setAuthIsLoading(true);
-                        setAuthError("");
-                        try {
-                          const displayName = authName.trim() || cleanEmail.split("@")[0];
-                          await signInWithEmail(
-                            cleanEmail, 
-                            displayName, 
-                            authSubTab === "signup" ? authMobile.trim() : undefined, 
-                            undefined, 
-                            undefined, 
-                            authPassword, 
-                            authSubTab === "signup"
-                          );
-                          setUnlockSuccessMessage("Logged in successfully!");
-                          setShowAuthModal(false);
-                          setTimeout(() => setUnlockSuccessMessage(""), 5000);
-                        } catch (err: any) {
-                          setAuthError(err?.message || "Authentication failed. Please try again.");
-                        } finally {
-                          setAuthIsLoading(false);
-                        }
-                      }}
-                      className="space-y-3 pt-1"
-                    >
-                      {authSubTab === "signup" && (
-                        <>
-                          {/* Full Name */}
-                          <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                              Full Name <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                                <User className="h-4 w-4" />
-                              </span>
-                              <input
-                                type="text"
-                                required
-                                value={authName}
-                                onChange={(e) => setAuthName(e.target.value)}
-                                placeholder="Your full name"
-                                className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Mobile Number */}
-                          <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                              Mobile Number <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative flex items-center">
-                              <div className="absolute left-2.5 flex items-center space-x-1 px-2 py-1 rounded-md bg-stone-200/70 dark:bg-stone-800 text-[11px] font-bold text-stone-700 dark:text-stone-300">
-                                <span>🇧🇩</span>
-                                <span>+880</span>
-                              </div>
-                              <input
-                                type="tel"
-                                required
-                                value={authMobile}
-                                onChange={(e) => setAuthMobile(e.target.value)}
-                                placeholder="01XXXXXXXXX"
-                                className="w-full pl-22 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs font-mono font-bold text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
-                              />
-                            </div>
-                          </div>
-                        </>
-                      )}
-
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                          Email Address <span className="text-rose-500">*</span>
-                        </label>
-                        <div className="relative">
-                          <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                            <Mail className="h-4 w-4" />
-                          </span>
-                          <input
-                            type="email"
-                            required
-                            value={authEmail}
-                            onChange={(e) => setAuthEmail(e.target.value)}
-                            placeholder="name@example.com"
-                            className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block">
-                            Password <span className="text-rose-500">*</span>
-                          </label>
-                        </div>
-                        <div className="relative">
-                          <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                            <Lock className="h-4 w-4" />
-                          </span>
-                          <input
-                            type={showAuthPassword ? "text" : "password"}
-                            required
-                            minLength={6}
-                            value={authPassword}
-                            onChange={(e) => setAuthPassword(e.target.value)}
-                            placeholder={authSubTab === "signup" ? "Enter password (min 6 characters)" : "Enter password"}
-                            className="w-full pl-9 pr-10 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition font-mono"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowAuthPassword(!showAuthPassword)}
-                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
-                          >
-                            {showAuthPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={authIsLoading}
-                        className="w-full py-3 bg-stone-900 hover:bg-stone-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white rounded-xl text-xs font-semibold transition duration-150 cursor-pointer shadow-xs mt-3 flex items-center justify-center gap-2 active:scale-[0.99]"
-                      >
-                        {authIsLoading ? (
-                          <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                        ) : (
-                          <span>{authSubTab === "signup" ? "Create Account" : "Sign In"}</span>
-                        )}
-                      </button>
-                    </form>
-                  </div>
-
-                  {/* Footer Switcher */}
-                  <div className="text-center pt-2 border-t border-stone-100 dark:border-stone-800/80 text-xs text-stone-500">
-                    {authSubTab === "signup" ? (
-                      <p>
-                        Already have an account?{" "}
-                        <button
-                          type="button"
-                          onClick={() => { setAuthSubTab("login"); setAuthError(""); }}
-                          className="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                        >
-                          Sign In
-                        </button>
-                      </p>
-                    ) : (
-                      <p>
-                        Don&apos;t have an account?{" "}
-                        <button
-                          type="button"
-                          onClick={() => { setAuthSubTab("signup"); setAuthError(""); }}
-                          className="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                        >
-                          Sign Up
-                        </button>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+        <AuthModal
+          isOpen={showAuthModal}
+          onClose={handleCloseAuthModal}
+          onSuccess={handleAuthSuccess}
+        />
 
         {/* ================= MANDATORY PROFILE COMPLETION MODAL (FOR GOOGLE & USERS WITHOUT MOBILE) ================= */}
         <AnimatePresence>

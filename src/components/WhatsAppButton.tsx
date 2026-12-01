@@ -35,7 +35,7 @@ export default function WhatsAppButton() {
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Contact PTC IELTS Support on WhatsApp"
+        aria-label="Contact PTC IELTS on WhatsApp"
         className="relative flex items-center justify-center w-14 h-14 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-full shadow-2xl shadow-emerald-500/30 hover:scale-108 active:scale-95 transition-all duration-300 group cursor-pointer"
       >
         {/* Subtle glowing ring background */}

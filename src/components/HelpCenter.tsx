@@ -452,6 +452,7 @@ export default function HelpCenter({
               <span className="text-xs font-bold text-stone-800 dark:text-stone-200">Workspace theme dark</span>
               <button 
                 onClick={() => setDarkMode(!darkMode)}
+                aria-label="Toggle dark mode"
                 className="p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-50"
               >
                 {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}

@@ -33,6 +33,7 @@ import ListeningPanel from "./components/ListeningPanel";
 import SpeakingPanel from "./components/SpeakingPanel";
 import SubmissionDeskPanel from "./components/SubmissionDeskPanel";
 import WhatsAppButton from "./components/WhatsAppButton";
+import NotFoundPage from "./components/NotFoundPage";
 import { playSwitchSound, playSubmitSound } from "./utils/audio";
 
 // Memory storage cache as a safe fallback for environments where localStorage is blocked / restricted (e.g., cross-origin iframes)
@@ -65,6 +66,41 @@ const safeParseJson = (key: string, fallback: any): any => {
 };
 
 export default function App() {
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    if (typeof window === "undefined") return "/";
+    return window.location.pathname.replace(/\/+$/, "") || "/";
+  });
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname.replace(/\/+$/, "") || "/");
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const isKnownRoute = currentPath === "/" || currentPath === "/index.html";
+
+  const handleBackToHomeFrom404 = () => {
+    if (typeof window !== "undefined") {
+      window.history.pushState({}, "", "/");
+    }
+    setCurrentPath("/");
+    setActiveModule(null);
+    setMode("dashboard");
+  };
+
+  useEffect(() => {
+    // Purge any legacy plaintext passwords stored by older builds
+    try {
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('ielts_user_pwd_'))
+        .forEach(k => localStorage.removeItem(k));
+    } catch (e) {
+      console.warn('localStorage cleanup failed', e);
+    }
+  }, []);
+
   // 1. Mock Test Selector State
   const [selectedTestId, setSelectedTestId] = useState<number>(() => {
     return parseInt(safeGetItem("ielts_selected_test_id") || "1", 10) || 1;
@@ -1160,6 +1196,14 @@ export default function App() {
     setMode("dashboard");
     setActiveModule(null);
   };
+
+  if (!isKnownRoute) {
+    return (
+      <div className={`${darkMode ? "dark" : ""}`}>
+        <NotFoundPage onBackToHome={handleBackToHomeFrom404} />
+      </div>
+    );
+  }
 
   return (
     <div className={`bg-stone-50 ${mode === "exam" && activeModule === "reading" ? "h-screen overflow-hidden" : "min-h-screen"} flex flex-col dark:bg-stone-900 transition-colors duration-200 ${darkMode ? "dark" : ""} ${isFullscreen && !isNativeFullscreen ? "simulated-fullscreen" : ""}`} id="app-root-wrapper">

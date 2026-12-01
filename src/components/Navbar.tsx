@@ -286,6 +286,7 @@ export default function Navbar({
           {setDarkMode && (
             <button
               onClick={() => setDarkMode(!darkMode)}
+              aria-label="Toggle dark mode"
               className="rounded-xl p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
               title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >

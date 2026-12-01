@@ -238,6 +238,7 @@ export default function ReadingReportModal({
                 
                 <button
                   onClick={() => setShowExplanationDrawer(false)}
+                  aria-label="Close dialog"
                   className="p-1.5 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition cursor-pointer"
                 >
                   <X className="h-5 w-5" />

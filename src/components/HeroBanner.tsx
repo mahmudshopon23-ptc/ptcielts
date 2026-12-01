@@ -160,6 +160,7 @@ export default function HeroBanner({ onStartPractice, onOpenDemo }: HeroBannerPr
             >
               <button
                 onClick={() => setShowDemoModal(false)}
+                aria-label="Close dialog"
                 className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="h-5 w-5" />

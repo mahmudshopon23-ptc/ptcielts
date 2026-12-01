@@ -163,6 +163,7 @@ export default function BkashPaymentModal({
 
           <button
             onClick={onClose}
+            aria-label="Close dialog"
             className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
             title="বন্ধ করুন"
           >

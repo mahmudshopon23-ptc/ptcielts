@@ -286,7 +286,7 @@ function DashboardHome({
             </div>
             <div className="w-full md:w-1/2 p-4 sm:p-6 flex items-center justify-center gap-6 sm:gap-10">
               <div className="text-center">
-                <p className="text-[10px] text-slate-400 font-mono font-bold tracking-widest uppercase mb-1">BEFORE</p>
+                <p className="text-[12px] sm:text-xs text-slate-400 font-mono font-bold tracking-widest uppercase mb-1">BEFORE</p>
                 <span className="text-4xl sm:text-5xl font-black text-slate-700 dark:text-slate-300 font-mono">5.5</span>
               </div>
               <motion.div
@@ -296,7 +296,7 @@ function DashboardHome({
                 <ArrowRight className="w-8 h-8 text-blue-500 dark:text-sky-400 shrink-0" />
               </motion.div>
               <div className="text-center">
-                <p className="text-[10px] text-blue-600 dark:text-sky-400 font-mono font-bold tracking-widest uppercase mb-1">AFTER</p>
+                <p className="text-[12px] sm:text-xs text-blue-600 dark:text-sky-400 font-mono font-bold tracking-widest uppercase mb-1">AFTER</p>
                 <span className="text-4xl sm:text-5xl font-black text-blue-600 dark:text-sky-400 font-mono">7.0</span>
               </div>
             </div>
@@ -1314,11 +1314,12 @@ function DashboardHome({
               <Mail className="w-3.5 h-3.5" />
             </a>
             <a 
-              href="https://facebook.com" 
+              href="https://www.facebook.com/careerandabroad" 
               target="_blank" 
-              rel="noreferrer" 
+              rel="noopener noreferrer" 
               className="w-8 h-8 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-500 hover:bg-blue-600 hover:text-white transition"
               title="Official Facebook Page"
+              aria-label="Official Facebook Page"
             >
               <Globe className="w-3.5 h-3.5" />
             </a>
@@ -1343,6 +1344,7 @@ function DashboardHome({
             >
               <button
                 onClick={() => setShowDemoModal(false)}
+                aria-label="Close dialog"
                 className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
