@@ -43,12 +43,22 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
   const { user } = useSupabase();
   const [payments, setPayments] = useState<ManualPayment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [actionState, setActionState] = useState<{ trxId: string; type: "approve" | "reject" } | null>(null);
   const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedScreenshot, setSelectedScreenshot] = useState<string | null>(null);
   const [copiedTrxId, setCopiedTrxId] = useState<string | null>(null);
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ type, message });
+  };
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const getAuthHeaders = async () => {
     let token = "";
@@ -67,8 +77,10 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
     };
   };
 
-  const fetchPayments = async () => {
-    setLoading(true);
+  const fetchPayments = async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setError("");
     try {
       const headers = await getAuthHeaders();
@@ -83,7 +95,9 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
     } catch (err: any) {
       setError(err.message || "Unable to fetch payment verification requests");
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
@@ -103,9 +117,7 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
   }, [selectedScreenshot]);
 
   const handleApprove = async (payment: ManualPayment) => {
-    setActionLoading(payment.transactionId);
-    setError("");
-    setSuccessMsg("");
+    setActionState({ trxId: payment.transactionId, type: "approve" });
     try {
       const headers = await getAuthHeaders();
       const res = await fetch("/api/payments/manual-approve", {
@@ -121,23 +133,26 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
       const text = await res.text();
       const data = text ? JSON.parse(text) : {};
       if (res.ok && data.success) {
-        setSuccessMsg(`Approved ${payment.transactionId} — candidate access upgraded.`);
+        // Remove only the processed row so AnimatePresence fades it out and remaining rows glide up smoothly
+        setPayments((prev) =>
+          prev.filter(
+            (p) => p.transactionId !== payment.transactionId && p.id !== payment.id
+          )
+        );
+        showToast("success", `Approved ${payment.transactionId} — candidate access upgraded.`);
         if (onApprovalChange) onApprovalChange();
-        await fetchPayments();
       } else {
         throw new Error(data.error || "Approval failed.");
       }
     } catch (err: any) {
-      setError(err.message || "Failed to approve payment request");
+      showToast("error", err.message || "Failed to approve payment request");
     } finally {
-      setActionLoading(null);
+      setActionState(null);
     }
   };
 
   const handleReject = async (payment: ManualPayment) => {
-    setActionLoading(payment.transactionId);
-    setError("");
-    setSuccessMsg("");
+    setActionState({ trxId: payment.transactionId, type: "reject" });
     try {
       const headers = await getAuthHeaders();
       const res = await fetch("/api/payments/manual-reject", {
@@ -151,15 +166,20 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
       const text = await res.text();
       const data = text ? JSON.parse(text) : {};
       if (res.ok && data.success) {
-        setSuccessMsg(`Rejected payment request ${payment.transactionId}.`);
-        await fetchPayments();
+        // Remove only the rejected row so AnimatePresence fades it out and remaining rows glide up smoothly
+        setPayments((prev) =>
+          prev.filter(
+            (p) => p.transactionId !== payment.transactionId && p.id !== payment.id
+          )
+        );
+        showToast("success", `Rejected payment request ${payment.transactionId}.`);
       } else {
         throw new Error(data.error || "Rejection failed.");
       }
     } catch (err: any) {
-      setError(err.message || "Failed to reject payment request");
+      showToast("error", err.message || "Failed to reject payment request");
     } finally {
-      setActionLoading(null);
+      setActionState(null);
     }
   };
 
@@ -238,7 +258,7 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
 
           <button
             type="button"
-            onClick={fetchPayments}
+            onClick={() => fetchPayments(false)}
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           >
@@ -247,7 +267,7 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
           </button>
         </div>
 
-        {/* Summary Metrics Bar (single elevation, hairline dividers) */}
+        {/* Summary Metrics Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800 bg-slate-50/50 dark:bg-slate-950/30">
           <div className="px-6 py-4 flex items-center justify-between sm:block">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pending Requests</p>
@@ -281,7 +301,7 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
         </div>
       </section>
 
-      {/* Feedback Alerts */}
+      {/* Fetch Error Banner */}
       {error && (
         <div
           role="alert"
@@ -296,26 +316,6 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
             onClick={() => setError("")}
             aria-label="Dismiss error"
             className="p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/40 transition cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      {successMsg && (
-        <div
-          role="status"
-          className="px-4 py-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl flex items-center justify-between gap-3 text-sm text-emerald-700 dark:text-emerald-300"
-        >
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span className="font-medium">{successMsg}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSuccessMsg("")}
-            aria-label="Dismiss notice"
-            className="p-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -374,7 +374,12 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
             ))}
           </div>
         ) : filteredPayments.length === 0 ? (
-          <div className="px-6 py-16 text-center flex flex-col items-center justify-center space-y-3">
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+            className="px-6 py-16 text-center flex flex-col items-center justify-center space-y-3"
+          >
             <div className="h-12 w-12 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400">
               <CheckCircle2 className="h-6 w-6" />
             </div>
@@ -399,40 +404,237 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
             ) : (
               <button
                 type="button"
-                onClick={fetchPayments}
+                onClick={() => fetchPayments(false)}
                 className="mt-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Check Again
               </button>
             )}
-          </div>
+          </motion.div>
         ) : (
           <>
-            {/* Desktop Table */}
+            {/* Desktop Grid-Aligned Animated Table (prevents row jumping & cleanly collapses removed rows) */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50/80 dark:bg-slate-950/50 border-b border-slate-100 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    <th className="py-3.5 px-6">Student</th>
-                    <th className="py-3.5 px-5">Plan &amp; Amount</th>
-                    <th className="py-3.5 px-5">bKash TrxID</th>
-                    <th className="py-3.5 px-5">Receipt</th>
-                    <th className="py-3.5 px-6 text-right">Decision</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filteredPayments.map((payment) => {
-                    const isActioning = actionLoading === payment.transactionId;
-                    const isCopied = copiedTrxId === payment.transactionId;
+              <div className="min-w-[820px]">
+                {/* Header Row */}
+                <div className="grid grid-cols-[minmax(240px,2.2fr)_minmax(150px,1.25fr)_minmax(190px,1.5fr)_90px_196px] items-center gap-4 px-6 py-3.5 bg-slate-50/80 dark:bg-slate-950/50 border-b border-slate-100 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <div>Student</div>
+                  <div>Plan &amp; Amount</div>
+                  <div>bKash TrxID</div>
+                  <div>Receipt</div>
+                  <div className="text-right">Decision</div>
+                </div>
 
-                    return (
-                      <tr
-                        key={payment.transactionId}
-                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
-                      >
-                        {/* Student */}
-                        <td className="py-4 px-6 align-middle">
-                          <div className="flex items-center gap-3">
+                {/* Animated Rows */}
+                <div>
+                  <AnimatePresence initial={false}>
+                    {filteredPayments.map((payment) => {
+                      const isRowBusy = actionState?.trxId === payment.transactionId;
+                      const isApproving = isRowBusy && actionState?.type === "approve";
+                      const isRejecting = isRowBusy && actionState?.type === "reject";
+                      const isCopied = copiedTrxId === payment.transactionId;
+
+                      return (
+                        <motion.div
+                          key={payment.transactionId}
+                          layout="position"
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{
+                            opacity: 0,
+                            height: 0,
+                            transition: {
+                              opacity: { duration: 0.16, ease: "easeOut" },
+                              height: { duration: 0.24, delay: 0.05, ease: [0.22, 1, 0.36, 1] }
+                            }
+                          }}
+                          transition={{
+                            layout: { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+                          }}
+                          className="overflow-hidden border-b border-slate-100 dark:border-slate-800 last:border-b-0"
+                        >
+                          <div className="grid grid-cols-[minmax(240px,2.2fr)_minmax(150px,1.25fr)_minmax(190px,1.5fr)_90px_196px] items-center gap-4 px-6 py-4 hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                            {/* Student */}
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs font-bold shrink-0">
+                                {getInitials(payment.candidateName)}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                  {payment.candidateName || "Candidate"}
+                                </p>
+                                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                  <span className="truncate max-w-[175px]">{payment.candidateEmail}</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500 tabular-nums whitespace-nowrap shrink-0">
+                                    <Calendar className="h-3 w-3" />
+                                    {formatTimestamp(payment.submittedAt || payment.timestamp)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Plan & Amount */}
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                {payment.planName}
+                              </p>
+                              <p className="text-xs font-mono font-bold tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
+                                ৳{Number(payment.amount || 0).toLocaleString()} BDT
+                              </p>
+                            </div>
+
+                            {/* bKash TrxID & Sender */}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <code className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono font-semibold text-xs tracking-wide rounded-lg truncate">
+                                  {payment.transactionId}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyTrxId(payment.transactionId)}
+                                  aria-label="Copy transaction ID"
+                                  title={isCopied ? "Copied" : "Copy TrxID"}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+                                >
+                                  {isCopied ? (
+                                    <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                  ) : (
+                                    <Copy className="h-3.5 w-3.5" />
+                                  )}
+                                </button>
+                              </div>
+
+                              <div className="mt-1.5 flex items-center gap-2 text-xs">
+                                {payment.senderNumber && (
+                                  <>
+                                    <span className="inline-flex items-center gap-1 font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                      <Phone className="h-3 w-3" />
+                                      {payment.senderNumber}
+                                    </span>
+                                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                                  </>
+                                )}
+                                {payment.status === "pending" && (
+                                  <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                                    <Clock className="h-3 w-3" /> Pending
+                                  </span>
+                                )}
+                                {payment.status === "approved" && (
+                                  <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                    <CheckCircle2 className="h-3 w-3" /> Approved
+                                  </span>
+                                )}
+                                {payment.status === "rejected" && (
+                                  <span className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                                    <XCircle className="h-3 w-3" /> Rejected
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Screenshot Preview */}
+                            <div>
+                              {payment.screenshot ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedScreenshot(payment.screenshot || null)}
+                                  aria-label="View payment receipt"
+                                  className="relative group h-11 w-16 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden cursor-pointer block"
+                                >
+                                  <img
+                                    src={payment.screenshot}
+                                    alt="Payment receipt thumbnail"
+                                    className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                  <span className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition duration-150 flex items-center justify-center text-white">
+                                    <Eye className="h-4 w-4" />
+                                  </span>
+                                </button>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                                  <ImageOff className="h-3.5 w-3.5" />
+                                  <span>None</span>
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Actions (fixed min-widths prevent sibling shift while loading) */}
+                            <div className="flex items-center justify-end gap-2">
+                              {payment.status === "pending" ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleReject(payment)}
+                                    disabled={isRowBusy}
+                                    className="min-w-[80px] px-3.5 py-2 min-h-[38px] bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-900/50 text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                  >
+                                    {isRejecting && (
+                                      <span className="h-3.5 w-3.5 border-2 border-rose-400/40 border-t-rose-600 rounded-full animate-spin" />
+                                    )}
+                                    <span>Reject</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApprove(payment)}
+                                    disabled={isRowBusy}
+                                    className="min-w-[104px] px-4 py-2 min-h-[38px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs"
+                                  >
+                                    {isApproving ? (
+                                      <span className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                    ) : (
+                                      <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                                    )}
+                                    <span>Approve</span>
+                                  </button>
+                                </>
+                              ) : (
+                                <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
+                                  Archived
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile Animated Card List */}
+            <div className="md:hidden">
+              <AnimatePresence initial={false}>
+                {filteredPayments.map((payment) => {
+                  const isRowBusy = actionState?.trxId === payment.transactionId;
+                  const isApproving = isRowBusy && actionState?.type === "approve";
+                  const isRejecting = isRowBusy && actionState?.type === "reject";
+                  const isCopied = copiedTrxId === payment.transactionId;
+
+                  return (
+                    <motion.div
+                      key={payment.transactionId}
+                      layout="position"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{
+                        opacity: 0,
+                        height: 0,
+                        transition: {
+                          opacity: { duration: 0.16, ease: "easeOut" },
+                          height: { duration: 0.24, delay: 0.05, ease: [0.22, 1, 0.36, 1] }
+                        }
+                      }}
+                      transition={{
+                        layout: { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+                      }}
+                      className="overflow-hidden border-b border-slate-100 dark:border-slate-800 last:border-b-0"
+                    >
+                      <div className="p-4 space-y-3.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
                             <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs font-bold shrink-0">
                               {getInitials(payment.candidateName)}
                             </div>
@@ -440,260 +642,144 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
                               <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                                 {payment.candidateName || "Candidate"}
                               </p>
-                              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                                <span className="truncate max-w-[200px]">{payment.candidateEmail}</span>
-                                <span aria-hidden="true">·</span>
-                                <span className="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500 tabular-nums whitespace-nowrap">
-                                  <Calendar className="h-3 w-3" />
-                                  {formatTimestamp(payment.submittedAt || payment.timestamp)}
-                                </span>
-                              </div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                                {payment.candidateEmail}
+                              </p>
                             </div>
                           </div>
-                        </td>
-
-                        {/* Plan & Amount */}
-                        <td className="py-4 px-5 align-middle">
-                          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                            {payment.planName}
-                          </p>
-                          <p className="text-xs font-mono font-bold tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
-                            ৳{Number(payment.amount || 0).toLocaleString()} BDT
-                          </p>
-                        </td>
-
-                        {/* bKash TrxID & Sender */}
-                        <td className="py-4 px-5 align-middle">
-                          <div className="flex items-center gap-1.5">
-                            <code className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono font-semibold text-xs tracking-wide rounded-lg">
-                              {payment.transactionId}
-                            </code>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyTrxId(payment.transactionId)}
-                              aria-label="Copy transaction ID"
-                              title={isCopied ? "Copied" : "Copy TrxID"}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                            >
-                              {isCopied ? (
-                                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                              ) : (
-                                <Copy className="h-3.5 w-3.5" />
-                              )}
-                            </button>
+                          <div className="text-right shrink-0">
+                            <p className="text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                              ৳{Number(payment.amount || 0).toLocaleString()}
+                            </p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500">BDT</p>
                           </div>
+                        </div>
 
-                          <div className="mt-1.5 flex items-center gap-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">{payment.planName}</span>
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Calendar className="h-3 w-3" />
+                            {formatTimestamp(payment.submittedAt || payment.timestamp)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 pt-1">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <code className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono font-semibold text-xs rounded-lg">
+                                {payment.transactionId}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyTrxId(payment.transactionId)}
+                                aria-label="Copy transaction ID"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                              >
+                                {isCopied ? (
+                                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            </div>
                             {payment.senderNumber && (
-                              <>
-                                <span className="inline-flex items-center gap-1 font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                                  <Phone className="h-3 w-3" />
-                                  {payment.senderNumber}
-                                </span>
-                                <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
-                              </>
-                            )}
-                            {payment.status === "pending" && (
-                              <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
-                                <Clock className="h-3 w-3" /> Pending
-                              </span>
-                            )}
-                            {payment.status === "approved" && (
-                              <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                                <CheckCircle2 className="h-3 w-3" /> Approved
-                              </span>
-                            )}
-                            {payment.status === "rejected" && (
-                              <span className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400">
-                                <XCircle className="h-3 w-3" /> Rejected
-                              </span>
+                              <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                Sender: {payment.senderNumber}
+                              </p>
                             )}
                           </div>
-                        </td>
 
-                        {/* Screenshot Preview */}
-                        <td className="py-4 px-5 align-middle">
-                          {payment.screenshot ? (
+                          {payment.screenshot && (
                             <button
                               type="button"
                               onClick={() => setSelectedScreenshot(payment.screenshot || null)}
                               aria-label="View payment receipt"
-                              className="relative group h-11 w-16 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden cursor-pointer block"
+                              className="h-11 w-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer"
                             >
                               <img
                                 src={payment.screenshot}
                                 alt="Payment receipt thumbnail"
-                                className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                                className="h-full w-full object-cover"
                                 referrerPolicy="no-referrer"
                               />
-                              <span className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition duration-150 flex items-center justify-center text-white">
-                                <Eye className="h-4 w-4" />
-                              </span>
                             </button>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
-                              <ImageOff className="h-3.5 w-3.5" />
-                              <span>No receipt</span>
-                            </span>
                           )}
-                        </td>
-
-                        {/* Actions */}
-                        <td className="py-4 px-6 align-middle text-right">
-                          {payment.status === "pending" ? (
-                            <div className="inline-flex items-center justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleReject(payment)}
-                                disabled={isActioning}
-                                className="px-3.5 py-2 min-h-[38px] bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-900/50 text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                              >
-                                {isActioning ? "..." : "Reject"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleApprove(payment)}
-                                disabled={isActioning}
-                                className="px-4 py-2 min-h-[38px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap shadow-xs"
-                              >
-                                {isActioning ? (
-                                  <span className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                ) : (
-                                  <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                                )}
-                                <span>Approve</span>
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
-                              Archived
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile Card List */}
-            <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
-              {filteredPayments.map((payment) => {
-                const isActioning = actionLoading === payment.transactionId;
-                const isCopied = copiedTrxId === payment.transactionId;
-
-                return (
-                  <div key={payment.transactionId} className="p-4 space-y-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs font-bold shrink-0">
-                          {getInitials(payment.candidateName)}
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                            {payment.candidateName || "Candidate"}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                            {payment.candidateEmail}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-white">
-                          ৳{Number(payment.amount || 0).toLocaleString()}
-                        </p>
-                        <p className="text-xs text-slate-400 dark:text-slate-500">BDT</p>
-                      </div>
-                    </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">{payment.planName}</span>
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Calendar className="h-3 w-3" />
-                        {formatTimestamp(payment.submittedAt || payment.timestamp)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 pt-1">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <code className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono font-semibold text-xs rounded-lg">
-                            {payment.transactionId}
-                          </code>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyTrxId(payment.transactionId)}
-                            aria-label="Copy transaction ID"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                          >
-                            {isCopied ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </div>
-                        {payment.senderNumber && (
-                          <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                            Sender: {payment.senderNumber}
+                        {payment.status === "pending" ? (
+                          <div className="grid grid-cols-2 gap-2.5 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleReject(payment)}
+                              disabled={isRowBusy}
+                              className="min-h-[44px] px-3 py-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                            >
+                              {isRejecting && (
+                                <span className="h-3.5 w-3.5 border-2 border-rose-400/40 border-t-rose-600 rounded-full animate-spin" />
+                              )}
+                              <span>Reject</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleApprove(payment)}
+                              disabled={isRowBusy}
+                              className="min-h-[44px] px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                            >
+                              {isApproving ? (
+                                <span className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                              ) : (
+                                <Check className="h-4 w-4 stroke-[2.5]" />
+                              )}
+                              <span>Approve</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
+                            Status: {payment.status}
                           </p>
                         )}
                       </div>
-
-                      {payment.screenshot && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedScreenshot(payment.screenshot || null)}
-                          aria-label="View payment receipt"
-                          className="h-11 w-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer"
-                        >
-                          <img
-                            src={payment.screenshot}
-                            alt="Payment receipt thumbnail"
-                            className="h-full w-full object-cover"
-                            referrerPolicy="no-referrer"
-                          />
-                        </button>
-                      )}
-                    </div>
-
-                    {payment.status === "pending" ? (
-                      <div className="grid grid-cols-2 gap-2.5 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => handleReject(payment)}
-                          disabled={isActioning}
-                          className="min-h-[44px] px-3 py-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50"
-                        >
-                          {isActioning ? "..." : "Reject"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleApprove(payment)}
-                          disabled={isActioning}
-                          className="min-h-[44px] px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
-                        >
-                          {isActioning ? (
-                            <span className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          ) : (
-                            <Check className="h-4 w-4 stroke-[2.5]" />
-                          )}
-                          <span>Approve</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
-                        Status: {payment.status}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
             </div>
           </>
         )}
       </section>
+
+      {/* Non-intrusive floating toast so row list never jumps down on Approve/Reject */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            role={toast.type === "error" ? "alert" : "status"}
+            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 text-sm font-medium max-w-md ${
+              toast.type === "error"
+                ? "bg-rose-50 dark:bg-rose-950 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200"
+                : "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200"
+            }`}
+          >
+            {toast.type === "error" ? (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            )}
+            <span>{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer shrink-0"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Screenshot Modal Lightbox */}
       <AnimatePresence>
