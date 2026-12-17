@@ -6,6 +6,7 @@ import { subscriptionService } from "../services/subscription";
 
 import { CrownId } from "../components/CrownBadge";
 import { checkIsAdmin } from "../utils/admin";
+import { evaluateProfileEntitlement } from "../lib/billing";
 
 export interface ScoreData {
   testName: string;
@@ -122,15 +123,14 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         supabase.auth.updateUser({
           data: { avatar_url: avatar }
         }).catch(e => console.warn(e));
-      }
 
-      Promise.resolve(
-        supabase.from("profiles").upsert({
-          id: currentUid,
-          avatar_url: avatar,
-          updated_at: new Date().toISOString()
-        }, { onConflict: "id" })
-      ).catch(e => console.warn(e));
+        Promise.resolve(
+          supabase.from("profiles").update({
+            avatar_url: avatar,
+            updated_at: new Date().toISOString()
+          }).eq("id", currentUid)
+        ).catch(e => console.warn(e));
+      }
 
       Promise.resolve(
         supabase.from("users").upsert({
@@ -204,13 +204,12 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const currentUid = user?.uid || (typeof window !== "undefined" ? localStorage.getItem("ielts_local_user_id") : null);
-    if (currentUid) {
+    if (currentUid && user && !user.isAnonymous) {
       Promise.resolve(
-        supabase.from("profiles").upsert({
-          id: currentUid,
+        supabase.from("profiles").update({
           equipped_crown: crown,
           updated_at: new Date().toISOString()
-        }, { onConflict: "id" })
+        }).eq("id", currentUid)
       ).catch(e => console.warn(e));
 
       Promise.resolve(
@@ -328,20 +327,16 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           
           if (!userProfile && active) {
             try {
-              const { error } = await supabase.from("profiles").upsert({
+              const { error } = await supabase.from("profiles").insert({
                 id: userId,
                 email: userEmail,
-                full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || "IELTS Candidate",
-                role: "student",
-                plan: "Free",
-                free_mock_used: false,
-                subscription_status: "free"
+                full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || "IELTS Candidate"
               });
               if (!error) {
                 userProfile = await authService.getUserProfile(userId);
               }
             } catch (e) {
-              console.error("Profile upsert failed in initSession:", e);
+              console.error("Profile insert failed in initSession:", e);
             }
           }
 
@@ -381,10 +376,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               localStorage.setItem("ielts_exam_date", meta.exam_date);
             }
             
-            // Role strictly comes from the database profile
-            const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : "student";
-            const sub = await subscriptionService.getUserSubscription(userId);
-            const unlockedId = userProfile?.unlocked_test_id ? Number(userProfile.unlocked_test_id) : 1;
+            // Role & entitlements strictly come from the database profile
+            const entitlement = evaluateProfileEntitlement(userProfile);
+            const unlockedId = entitlement.isPremium ? 10 : (entitlement.unlockedTestIds.find(id => id > 1) || 1);
 
             setUser({
               uid: userId,
@@ -392,9 +386,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               isAnonymous: false,
               email: userEmail,
               photoURL: userProfile?.avatar_url || meta.avatar_url || meta.picture || null,
-              subscriptionStatus: sub.status,
+              subscriptionStatus: entitlement.status,
               unlocked_test_id: unlockedId,
-              role: userRole
+              role: entitlement.role
             });
           }
         } else {
@@ -445,15 +439,11 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (!userProfile && active) {
           try {
             const metaMobile = session.user.user_metadata?.mobile_number || session.user.user_metadata?.mobile;
-            await supabase.from("profiles").upsert({
+            await supabase.from("profiles").insert({
               id: userId,
               email: userEmail,
               full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || "IELTS Candidate",
-              ...(metaMobile ? { mobile_number: metaMobile } : {}),
-              role: "student",
-              plan: "Free",
-              free_mock_used: false,
-              subscription_status: "free"
+              ...(metaMobile ? { mobile_number: metaMobile } : {})
             } as any);
             userProfile = await authService.getUserProfile(userId);
           } catch (e) {
@@ -496,10 +486,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             localStorage.setItem("ielts_exam_date", meta.exam_date);
           }
 
-          // Role strictly comes from the database profile
-          const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : "student";
-          const sub = await subscriptionService.getUserSubscription(userId);
-          const unlockedId = userProfile?.unlocked_test_id ? Number(userProfile.unlocked_test_id) : 1;
+          // Role & entitlements strictly come from the database profile
+          const entitlement = evaluateProfileEntitlement(userProfile);
+          const unlockedId = entitlement.isPremium ? 10 : (entitlement.unlockedTestIds.find(id => id > 1) || 1);
 
           setUser({
             uid: userId,
@@ -507,9 +496,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             isAnonymous: false,
             email: userEmail,
             photoURL: userProfile?.avatar_url || meta.avatar_url || meta.picture || null,
-            subscriptionStatus: sub.status,
+            subscriptionStatus: entitlement.status,
             unlocked_test_id: unlockedId,
-            role: userRole
+            role: entitlement.role
           });
         }
       } else {
@@ -701,15 +690,11 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         let userProfile = await authService.getUserProfile(userId);
         if (!userProfile) {
           try {
-            await supabase.from("profiles").upsert({
+            await supabase.from("profiles").insert({
               id: userId,
               email: userEmail,
               full_name: resolvedName,
-              ...(mobile ? { mobile_number: mobile } : {}),
-              role: "student",
-              plan: "Free",
-              free_mock_used: false,
-              subscription_status: "free"
+              ...(mobile ? { mobile_number: mobile } : {})
             } as any);
             userProfile = await authService.getUserProfile(userId);
           } catch (pErr) {
@@ -717,8 +702,8 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         }
 
-        const userRole: "admin" | "student" = userProfile?.role === "admin" ? "admin" : "student";
-        const isAdminAcc = userRole === "admin";
+        const entitlement = evaluateProfileEntitlement(userProfile);
+        const unlockedId = entitlement.isPremium ? 10 : (entitlement.unlockedTestIds.find(id => id > 1) || 1);
 
         if (userProfile) {
           setProfile(userProfile);
@@ -736,9 +721,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           isAnonymous: false,
           email: userEmail,
           photoURL: userProfile?.avatar_url || authedUser.user_metadata?.avatar_url || null,
-          subscriptionStatus: isAdminAcc ? "premium" : (userProfile?.subscription_status === "active" ? (userProfile?.plan?.toLowerCase() || "premium") : "free"),
-          unlocked_test_id: 1,
-          role: userRole
+          subscriptionStatus: entitlement.status,
+          unlocked_test_id: unlockedId,
+          role: entitlement.role
         });
       }
 
@@ -796,94 +781,47 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   /**
-   * Upgrade user plan
+   * Refresh server-verified subscription status (client-side upgrades are disabled)
    */
-  const upgradeSubscription = async (plan: string) => {
-    if (!user) return;
+  const upgradeSubscription = async (_plan: string) => {
+    if (!user || isGuestMode || user.isAnonymous) return;
 
-    const previousStatus = user.subscriptionStatus;
-    setUser(prev => prev ? { ...prev, subscriptionStatus: plan.toLowerCase() } : null);
-
-    if (!isGuestMode && user && !user.isAnonymous) {
-      try {
-        await subscriptionService.upgradeUserPlan(user.uid, plan);
-        // Refresh local profile
-        const updatedProfile = await authService.getUserProfile(user.uid);
-        if (updatedProfile) setProfile(updatedProfile);
-      } catch (error) {
-        console.error("Supabase plan upgrade failed:", error);
-      }
-    }
-
-    // Trigger automated email confirmation alerts in the background
     try {
-      let amountStr = "৳ 999 BDT";
-      if (plan.includes("699")) {
-        amountStr = "৳ 699 BDT";
-      } else if (plan.includes("999")) {
-        amountStr = "৳ 999 BDT";
-      } else if (plan.includes("2199")) {
-        amountStr = "৳ 2,199 BDT";
+      const updatedProfile = await authService.getUserProfile(user.uid);
+      if (updatedProfile) {
+        setProfile(updatedProfile);
+        const entitlement = evaluateProfileEntitlement(updatedProfile);
+        const unlockedId = entitlement.isPremium ? 10 : (entitlement.unlockedTestIds.find(id => id > 1) || 1);
+        setUser(prev =>
+          prev
+            ? {
+                ...prev,
+                subscriptionStatus: entitlement.status,
+                unlocked_test_id: unlockedId,
+                role: entitlement.role
+              }
+            : null
+        );
       }
-
-      const paymentMethodStr = localStorage.getItem("ptc_payment_method") || "bKash";
-      const walletNumberStr = localStorage.getItem("ptc_wallet_number") || "";
-
-      let token = "";
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        token = sessionData.session?.access_token || "";
-      } catch (tokenErr) {
-        console.warn("[Purchase Notification] Could not retrieve session token:", tokenErr);
-      }
-
-      fetch("/api/notify-purchase", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({
-          candidateName: candidateName || "Mahmud Hossain Shopon",
-          candidateEmail: user.email || "guest@ptcielts.com",
-          candidateMobile: mobileNumber || "",
-          targetBand: targetBand || "7.5",
-          examDate: examDate || "",
-          planId: plan,
-          amountPaid: amountStr,
-          paymentMethod: paymentMethodStr,
-          walletNumber: walletNumberStr
-        })
-      })
-      .then(res => res.json())
-      .then(data => {
-        console.log("[Purchase Notification API Response]", data);
-      })
-      .catch(fetchErr => {
-        console.warn("[Purchase Notification API Fetch Error]", fetchErr);
-      });
-    } catch (e) {
-      console.warn("[Purchase Notification Trigger Error]", e);
+    } catch (error) {
+      console.error("Failed to refresh subscription state:", error);
     }
   };
 
   /**
-   * Mark free mock as used / completed
+   * Mark free mock as used (ordinary profile field; never mutates unlocked_test_id in DB)
    */
-  const unlockFreeTest = async (testId: number) => {
-    if (!user) return;
+  const unlockFreeTest = async (_testId: number) => {
+    if (!user || isGuestMode || user.isAnonymous) return;
 
-    setUser(prev => prev ? { ...prev, unlocked_test_id: testId } : null);
-
-    if (!isGuestMode && user && !user.isAnonymous) {
-      try {
-        localStorage.setItem(`ielts_unlocked_test_choice_${user.uid}`, testId.toString());
-        await authService.markFreeMockUsed(user.uid);
-        const updatedProfile = await authService.getUserProfile(user.uid);
-        if (updatedProfile) setProfile(updatedProfile);
-      } catch (error) {
-        console.error("Supabase free mock mark failed:", error);
+    try {
+      await authService.markFreeMockUsed(user.uid);
+      const updatedProfile = await authService.getUserProfile(user.uid);
+      if (updatedProfile) {
+        setProfile(updatedProfile);
       }
+    } catch (error) {
+      console.error("Supabase free mock mark failed:", error);
     }
   };
 

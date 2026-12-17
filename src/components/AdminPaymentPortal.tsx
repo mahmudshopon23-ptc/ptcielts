@@ -125,8 +125,6 @@ export default function AdminPaymentPortal({ onApprovalChange }: AdminPaymentPor
         headers,
         body: JSON.stringify({
           paymentId: payment.id,
-          userId: payment.userId,
-          planId: payment.planId,
           transactionId: payment.transactionId
         })
       });

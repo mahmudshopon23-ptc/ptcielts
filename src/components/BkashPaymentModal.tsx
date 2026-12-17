@@ -13,6 +13,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { BKASH_CONFIG } from "../constants/payment";
+import { supabase } from "../lib/supabase";
 
 interface BkashPaymentModalProps {
   isOpen: boolean;
@@ -91,16 +92,21 @@ export default function BkashPaymentModal({
     setErrorMessage("");
 
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) {
+        setErrorMessage("পেমেন্ট সাবমিট করার আগে অনুগ্রহ করে আপনার অ্যাকাউন্টে লগইন করুন।");
+        return;
+      }
+
       const res = await fetch("/api/payments/manual-submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${accessToken}`
+        },
         body: JSON.stringify({
-          userId,
-          candidateName,
-          candidateEmail,
           planId: selectedPlan.id,
-          planName: selectedPlan.name,
-          amount: selectedPlan.price,
           transactionId: cleanTxn,
           senderNumber: senderNumber.trim() || undefined,
           screenshot: screenshotBase64 || undefined

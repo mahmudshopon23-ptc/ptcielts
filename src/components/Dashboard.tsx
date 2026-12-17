@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { checkIsAdmin } from "../utils/admin";
 import SoftwareLogo from "./SoftwareLogo";
 import { roundToIeltsBand, formatIeltsBand } from "../utils/leaderboardScoring";
+import { evaluateProfileEntitlement } from "../lib/billing";
 import { 
   Crown,
   BookOpen, 
@@ -583,19 +584,17 @@ export default function Dashboard({
     setTimeout(() => setUnlockSuccessMessage(""), 5000);
   }, []);
 
-  const userPlan = (user?.subscriptionStatus || profile?.plan || "").toLowerCase();
-  const isPremium = isAdmin || Boolean(
-    user && !user.isAnonymous && (
-      user?.subscriptionStatus === "active" || 
-      profile?.subscription_status === "active" ||
-      (userPlan !== "free" && userPlan !== "")
-    )
+  const entitlement = useMemo(
+    () => (!user || user.isAnonymous ? null : evaluateProfileEntitlement(profile)),
+    [user, profile]
   );
+  const isPremium = isAdmin || Boolean(entitlement?.isPremium);
+  const userPlan = (entitlement?.hasActiveSubscription ? entitlement.plan : "").toLowerCase();
 
   // Academic Course access is granted for complete/scholar plans or admins (not on practice-only 699 plan)
   const hasCourseAccess = isAdmin || (
-    isPremium && 
-    !userPlan.includes("practice") && 
+    Boolean(entitlement?.hasActiveSubscription) &&
+    !userPlan.includes("practice") &&
     !userPlan.includes("699")
   );
 
@@ -661,26 +660,21 @@ export default function Dashboard({
       return folderId === 1;
     }
 
-    // Admin accounts or active Premium subscribers have full access to all tests
+    // Admin accounts or active non-expired Premium subscribers have full access to all tests
     if (isAdmin || isPremium) {
       return true;
     }
 
     // Standard registered candidate (Free Tier)
-    // 1. Test 1 (Mock Test 1) is always unlocked as the free test
     if (folderId === 1) {
       return true;
     }
 
-    // 2. Check if user has unlocked a specific test ID as their 1 Free Test claim
-    const savedUnlockedId = user.unlocked_test_id || 
-      Number(localStorage.getItem(`ielts_unlocked_test_choice_${user.uid}`));
-
-    if (savedUnlockedId && savedUnlockedId === folderId) {
+    // Only honor profile-backed free unlocked test when subscription is not expired
+    if (entitlement && !entitlement.isExpired && entitlement.unlockedTestIds.includes(folderId)) {
       return true;
     }
 
-    // All remaining tests are locked for standard free users
     return false;
   };
 
@@ -692,10 +686,7 @@ export default function Dashboard({
     }
 
     if (!isFolderUnlocked(testId)) {
-      const hasUsedClaim = Boolean(
-        user.unlocked_test_id || 
-        localStorage.getItem(`ielts_unlocked_test_choice_${user.uid}`)
-      );
+      const hasUsedClaim = Boolean(profile?.free_mock_used);
 
       if (!hasUsedClaim) {
         setShowFreeUnlockConfirmId(testId);
@@ -1948,7 +1939,7 @@ export default function Dashboard({
                   ]
                 }
               ].map((plan) => {
-                const isActivePlan = user?.subscriptionStatus === plan.id;
+                const isActivePlan = Boolean(entitlement?.hasActiveSubscription && entitlement.plan === plan.id);
 
                 if (plan.popular) {
                   return (
@@ -2218,16 +2209,13 @@ export default function Dashboard({
                         setCandidateName(nameToSave);
                         setMobileNumber(cleanMobile);
                         if (user?.uid) {
-                          await supabase.from("profiles").upsert({
-                            id: user.uid,
-                            email: user.email || "",
-                            full_name: nameToSave,
-                            role: "student",
-                            plan: "Free",
-                            free_mock_used: false,
-                            subscription_status: "free",
-                            mobile_number: cleanMobile
-                          } as any);
+                          await supabase
+                            .from("profiles")
+                            .update({
+                              full_name: nameToSave,
+                              mobile_number: cleanMobile
+                            } as any)
+                            .eq("id", user.uid);
                           await supabase.auth.updateUser({
                             data: {
                               full_name: nameToSave,

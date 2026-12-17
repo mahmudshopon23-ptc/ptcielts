@@ -1,22 +1,26 @@
 import { useSupabase } from "../context/SupabaseContext";
+import { evaluateProfileEntitlement } from "../lib/billing";
 
 export function useSubscription() {
   const {
     user,
+    profile,
     upgradeSubscription,
     unlockFreeTest
   } = useSupabase();
 
-  const role = (user && !user.isAnonymous) ? (user.role || "student") : "student";
-  const subscriptionStatus = (user?.subscriptionStatus || "free").toLowerCase();
-  const isAdminUser = Boolean(user && !user.isAnonymous && role === "admin");
-  const hasActiveSubscription = subscriptionStatus === "active" || subscriptionStatus === "premium" || subscriptionStatus === "pro" || subscriptionStatus === "vip";
+  const isRealUser = Boolean(user && !user.isAnonymous);
+  const entitlement = isRealUser ? evaluateProfileEntitlement(profile) : null;
+  const role = isRealUser ? (entitlement?.role || user?.role || "student") : "student";
+  const subscriptionStatus = isRealUser ? (entitlement?.status || "free") : "free";
+  const isAdminUser = Boolean(isRealUser && role === "admin");
+  const hasActiveSubscription = Boolean(isRealUser && entitlement?.hasActiveSubscription);
   const isPremium = isAdminUser || hasActiveSubscription;
-  const freeMockUsed = Boolean(user?.unlocked_test_id && user.unlocked_test_id > 1);
+  const freeMockUsed = Boolean(profile?.free_mock_used);
 
   return {
     role,
-    plan: subscriptionStatus,
+    plan: hasActiveSubscription ? (entitlement?.plan || "Free") : "Free",
     subscriptionStatus,
     hasActiveSubscription,
     isPremium,
@@ -27,4 +31,3 @@ export function useSubscription() {
     isFreeTrialAvailable: !freeMockUsed
   };
 }
-

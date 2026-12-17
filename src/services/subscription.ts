@@ -1,4 +1,9 @@
 import { supabase } from "../lib/supabase";
+import {
+  CanonicalSubscriptionStatus,
+  evaluateProfileEntitlement,
+  ProfileEntitlementInput,
+} from "../lib/billing";
 
 export interface SupabaseSubscription {
   id: string;
@@ -13,7 +18,7 @@ export interface UserSubscription {
   id?: string;
   userId: string;
   plan: string;
-  status: "free" | "pending" | "active" | "expired" | "cancelled" | "rejected";
+  status: CanonicalSubscriptionStatus;
   startDate?: string | null;
   endDate?: string | null;
   expiresAt?: string | null;
@@ -35,121 +40,103 @@ export interface UserEntitlements {
   role: "admin" | "student";
   isPremium: boolean;
   unlockedTestIds: number[];
-  subscriptionStatus: "active" | "free" | "pending" | "expired" | "cancelled" | "rejected";
+  subscriptionStatus: CanonicalSubscriptionStatus;
   plan: string;
   subscriptionEnd?: string | null;
 }
 
+function emptyUserSubscription(userId: string): UserSubscription {
+  return {
+    userId,
+    plan: "Free",
+    status: "free",
+    startDate: null,
+    endDate: null,
+    expiresAt: null,
+    isActive: false,
+  };
+}
+
+export function buildUserSubscriptionFromProfile(
+  userId: string,
+  profile?: ProfileEntitlementInput | null,
+  nowMs: number = Date.now()
+): UserSubscription {
+  if (!userId || !profile) {
+    return emptyUserSubscription(userId);
+  }
+
+  const entitlement = evaluateProfileEntitlement(profile, nowMs);
+  return {
+    userId,
+    plan: entitlement.plan,
+    status: entitlement.status,
+    startDate: entitlement.startDate,
+    endDate: entitlement.endDate,
+    expiresAt: entitlement.endDate,
+    isActive: entitlement.hasActiveSubscription,
+  };
+}
+
+export function buildUserEntitlementsFromProfile(
+  userId: string,
+  profile?: ProfileEntitlementInput | null,
+  nowMs: number = Date.now()
+): UserEntitlements {
+  if (!userId || !profile) {
+    return {
+      userId,
+      role: "student",
+      isPremium: false,
+      unlockedTestIds: [1],
+      subscriptionStatus: "free",
+      plan: "Free",
+      subscriptionEnd: null,
+    };
+  }
+
+  const entitlement = evaluateProfileEntitlement(profile, nowMs);
+  return {
+    userId,
+    role: entitlement.role,
+    isPremium: entitlement.isPremium,
+    unlockedTestIds: entitlement.unlockedTestIds,
+    subscriptionStatus: entitlement.status,
+    plan: entitlement.plan,
+    subscriptionEnd: entitlement.endDate,
+  };
+}
+
 export const subscriptionService = {
   /**
-   * Centralized method to query user subscription status from the database.
-   * Subscription status is evaluated mathematically against expiration dates.
+   * Canonical subscription lookup reading strictly from public.profiles.
+   * Access is active only when plan != 'Free', subscription_status == 'active',
+   * and subscription_end is either null or in the future.
    */
   async getUserSubscription(userId: string): Promise<UserSubscription> {
     if (!userId) {
-      return {
-        userId: "",
-        plan: "Free",
-        status: "free",
-        startDate: null,
-        endDate: null,
-        expiresAt: null,
-        isActive: false
-      };
+      return emptyUserSubscription("");
     }
 
-    try {
-      // 1. Query public.subscriptions table for the latest subscription
-      const { data: subData, error: subError } = await supabase
-        .from("subscriptions")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!subError && subData) {
-        const rawStatus = (subData.status || "free").toLowerCase() as any;
-        const plan = subData.plan || "Free";
-        const startDate = subData.starts_at || subData.start_date || subData.created_at || null;
-        const endDate = subData.expires_at || subData.end_date || null;
-
-        let isActive = rawStatus === "active";
-        if (isActive && endDate) {
-          const expTime = new Date(endDate).getTime();
-          if (!isNaN(expTime) && expTime <= Date.now()) {
-            isActive = false;
-          }
-        }
-
-        const finalStatus = (rawStatus === "active" && !isActive) ? "expired" : rawStatus;
-
-        return {
-          id: subData.id,
-          userId,
-          plan,
-          status: finalStatus,
-          startDate,
-          endDate,
-          expiresAt: endDate,
-          isActive
-        };
-      }
-    } catch (e) {
-      console.warn("getUserSubscription query error:", e);
-    }
-
-    // 2. Fallback to public.profiles table
     try {
       const { data: profile, error: profError } = await supabase
         .from("profiles")
-        .select("subscription_status, plan, subscription_start, subscription_end")
+        .select("role, subscription_status, plan, subscription_start, subscription_end, unlocked_test_id")
         .eq("id", userId)
         .maybeSingle();
 
       if (!profError && profile) {
-        const rawStatus = (profile.subscription_status || "free").toLowerCase() as any;
-        const plan = profile.plan || "Free";
-        const startDate = profile.subscription_start || null;
-        const endDate = profile.subscription_end || null;
-
-        let isActive = rawStatus === "active" && plan !== "Free";
-        if (isActive && endDate) {
-          const expTime = new Date(endDate).getTime();
-          if (!isNaN(expTime) && expTime <= Date.now()) {
-            isActive = false;
-          }
-        }
-
-        const finalStatus = (rawStatus === "active" && !isActive) ? "expired" : rawStatus;
-
-        return {
-          userId,
-          plan: isActive ? plan : "Free",
-          status: finalStatus,
-          startDate,
-          endDate,
-          expiresAt: endDate,
-          isActive
-        };
+        return buildUserSubscriptionFromProfile(userId, profile);
       }
     } catch (e) {
       console.warn("getUserSubscription profiles query error:", e);
     }
 
-    return {
-      userId,
-      plan: "Free",
-      status: "free",
-      startDate: null,
-      endDate: null,
-      expiresAt: null,
-      isActive: false
-    };
+    return emptyUserSubscription(userId);
   },
 
   /**
-   * Centralized helper: checks if status = 'active' AND (expires_at is null OR expires_at > now())
+   * Centralized helper: checks if status = 'active', plan != 'Free', AND (subscription_end is null OR subscription_end > now())
    */
   async hasActiveSubscription(userId: string): Promise<boolean> {
     if (!userId) return false;
@@ -158,159 +145,70 @@ export const subscriptionService = {
   },
 
   /**
-   * Fetch user entitlements from the database (single source of truth for test & feature access)
+   * Fetch user entitlements from public.profiles (single source of truth for test & feature access)
    */
   async getUserEntitlements(userId: string): Promise<UserEntitlements> {
     if (!userId) {
-      return {
-        userId: "",
-        role: "student",
-        isPremium: false,
-        unlockedTestIds: [1],
-        subscriptionStatus: "free",
-        plan: "Free",
-        subscriptionEnd: null
-      };
+      return buildUserEntitlementsFromProfile("", null);
     }
 
     try {
-      const { data: profile } = await supabase
+      const { data: profile, error } = await supabase
         .from("profiles")
-        .select("id, role, plan, subscription_status, subscription_end, unlocked_test_id, free_mock_used, email")
+        .select("id, role, plan, subscription_status, subscription_start, subscription_end, unlocked_test_id, free_mock_used, email")
         .eq("id", userId)
         .maybeSingle();
 
-      const sub = await this.getUserSubscription(userId);
-      const role: "admin" | "student" = profile?.role === "admin" ? "admin" : "student";
-
-      // Admin role bypasses test restrictions for administrative view,
-      // but subscription status itself remains sub.status!
-      const canAccessAllTests = role === "admin" || sub.isActive;
-
-      let unlockedTestIds: number[] = [];
-      if (canAccessAllTests) {
-        unlockedTestIds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-      } else {
-        // Free candidate access: Test 1 is always unlocked, plus unlocked_test_id if present
-        const customUnlocked = profile?.unlocked_test_id ? Number(profile.unlocked_test_id) : 1;
-        unlockedTestIds = Array.from(new Set([1, customUnlocked]));
+      if (!error && profile) {
+        return buildUserEntitlementsFromProfile(userId, profile);
       }
-
-      return {
-        userId,
-        role,
-        isPremium: canAccessAllTests,
-        unlockedTestIds,
-        subscriptionStatus: sub.status,
-        plan: sub.isActive ? sub.plan : "Free",
-        subscriptionEnd: sub.expiresAt
-      };
     } catch (err) {
       console.warn("getUserEntitlements DB query error:", err);
     }
 
-    // Default safe entitlement fallback
+    return buildUserEntitlementsFromProfile(userId, null);
+  },
+
+  /**
+   * Read-only compatibility helper returning active profile subscription state without touching subscriptions table.
+   */
+  async getSubscription(userId: string): Promise<SupabaseSubscription | null> {
+    const sub = await this.getUserSubscription(userId);
+    if (!sub.isActive) return null;
     return {
-      userId,
-      role: "student",
-      isPremium: false,
-      unlockedTestIds: [1],
-      subscriptionStatus: "free",
-      plan: "Free",
-      subscriptionEnd: null
+      id: userId,
+      user_id: userId,
+      plan: sub.plan,
+      status: sub.status,
+      start_date: sub.startDate || "",
+      end_date: sub.endDate || "",
     };
   },
 
   /**
-   * Fetch current subscription for user
+   * Browser-side plan upgrades are intentionally disabled.
+   * Paid plan upgrades occur strictly on the server after admin verification.
    */
-  async getSubscription(userId: string): Promise<SupabaseSubscription | null> {
-    const { data, error } = await supabase
-      .from("subscriptions")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("status", "active")
-      .order("end_date", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (error) {
-      console.warn("Subscriptions query notice:", error.message);
-      return null;
-    }
-    return data as SupabaseSubscription | null;
+  async upgradeUserPlan(_userId: string, _plan: string, _durationDays?: number): Promise<boolean> {
+    console.warn("Client-side plan upgrades are disabled; subscriptions are activated strictly server-side.");
+    return false;
   },
 
   /**
-   * Upgrade user profile plan and insert active subscription log
-   */
-  async upgradeUserPlan(userId: string, plan: string, durationDays?: number): Promise<boolean> {
-    const days = durationDays || (plan.includes("3_months") || plan.includes("2199") || plan.includes("90") ? 90 : 30);
-    const now = new Date();
-    const startDate = now.toISOString();
-    const endDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
-
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({
-        plan: plan as any,
-        subscription_status: "active",
-        subscription_start: startDate,
-        subscription_end: endDate
-      })
-      .eq("id", userId);
-
-    if (profileError) {
-      console.warn("Profile plan upgrade update notice:", profileError.message);
-      return false;
-    }
-
-    const { error: subError } = await supabase
-      .from("subscriptions")
-      .insert({
-        user_id: userId,
-        plan,
-        status: "active",
-        start_date: startDate,
-        end_date: endDate
-      });
-
-    if (subError) {
-      console.warn("Subscription record creation notice:", subError.message);
-    }
-
-    return true;
-  },
-
-  /**
-   * Log a payment transaction in public.payments table
+   * Direct browser-side payment inserts are intentionally disabled.
+   * Manual payments must be submitted through POST /api/payments/manual-submit.
    */
   async recordPayment(
-    userId: string,
-    amount: number,
-    paymentMethod: string,
-    transactionId: string,
-    senderNumber?: string,
-    plan: string = "Premium",
-    status: string = "pending"
+    _userId: string,
+    _amount: number,
+    _paymentMethod: string,
+    _transactionId: string,
+    _senderNumber?: string,
+    _plan: string = "Free",
+    _status: string = "pending"
   ): Promise<boolean> {
-    const { error } = await supabase
-      .from("payments")
-      .insert({
-        user_id: userId,
-        amount,
-        payment_method: paymentMethod,
-        transaction_id: transactionId,
-        sender_number: senderNumber || null,
-        plan,
-        status
-      });
-
-    if (error) {
-      console.warn("Supabase payments table log notice:", error.message);
-      return false;
-    }
-    return true;
+    console.warn("Direct client-side payment inserts are disabled; use /api/payments/manual-submit.");
+    return false;
   },
 
   /**
@@ -318,6 +216,5 @@ export const subscriptionService = {
    */
   async checkSubscriptionActive(userId: string): Promise<boolean> {
     return await this.hasActiveSubscription(userId);
-  }
+  },
 };
-

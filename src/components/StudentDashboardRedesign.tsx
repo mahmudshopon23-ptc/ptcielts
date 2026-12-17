@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useSupabase } from "../context/SupabaseContext";
+import { evaluateProfileEntitlement } from "../lib/billing";
 import { supabase } from "../lib/supabase";
 import { roundToIeltsBand, formatIeltsBand } from "../utils/leaderboardScoring";
 
@@ -76,16 +77,16 @@ export default function StudentDashboardRedesign({
 
   const isRealUser = Boolean(user && !user.isAnonymous);
 
-  const calculatedIsAdmin = Boolean(user && !user.isAnonymous && (profile?.role === "admin" || user?.role === "admin"));
-  const rawPlan = (user?.subscriptionStatus || profile?.plan || "").toLowerCase();
-  const isUserPremium = calculatedIsAdmin || Boolean(
-    (user as any)?.isPremium ||
-    (profile as any)?.is_premium ||
-    (rawPlan !== "free" && rawPlan !== "")
-  );
+  const entitlement = isRealUser ? evaluateProfileEntitlement(profile) : null;
+  const calculatedIsAdmin = Boolean(isRealUser && (entitlement?.isAdmin || user?.role === "admin"));
+  const isUserPremium = calculatedIsAdmin || Boolean(entitlement?.isPremium);
+  const rawPlan = (entitlement?.hasActiveSubscription ? entitlement.plan : "").toLowerCase();
 
   const getPlanDisplayName = () => {
     if (calculatedIsAdmin) return "PTC Admin All-Access";
+    if (!entitlement?.hasActiveSubscription) {
+      return entitlement?.isExpired ? "Subscription Expired" : "Free Student Tier";
+    }
     if (rawPlan.includes("2199") || rawPlan.includes("scholar") || rawPlan.includes("3_month")) {
       return "3 Months Complete Scholar";
     }
@@ -95,13 +96,10 @@ export default function StudentDashboardRedesign({
     if (rawPlan.includes("699") || rawPlan.includes("practice_1_month")) {
       return "1 Month Practice Pass";
     }
-    if (profile?.plan && profile.plan !== "Free" && profile.plan !== "free") {
-      return profile.plan;
+    if (entitlement.plan && entitlement.plan.toLowerCase() !== "free") {
+      return entitlement.plan;
     }
-    if (isUserPremium) {
-      return "PTC Premium Plan";
-    }
-    return "Free Student Tier";
+    return "PTC Premium Plan";
   };
 
   // User's chosen target band (persisted in ptc_target_band, default 7.5)
